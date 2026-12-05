@@ -35,6 +35,7 @@ export async function api(path, body, options = {}) {
     .json()
     .catch(() => ({ error: "Máy chủ trả về dữ liệu không hợp lệ." }));
   if (!response.ok) {
+    // Gửi kèm token của request để tab không xóa phiên mới vì phản hồi 401 đến muộn của phiên cũ.
     if (response.status === 401 && token)
       window.dispatchEvent(new CustomEvent("auction:session-expired", { detail: { token } }));
     throw new ApiError(

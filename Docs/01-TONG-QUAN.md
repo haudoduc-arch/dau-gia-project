@@ -65,7 +65,8 @@ Nếu mất kết nối, giao diện báo trạng thái và tự đồng bộ l�
 
 ## Những màn hình đã có
 
-- **Khám phá:** tìm sản phẩm, lọc theo danh mục/trạng thái và sắp xếp.
+- **Khám phá:** tìm sản phẩm, lọc theo danh mục/trạng thái, chọn vị trí và bán kính 0,1–500 km, sắp xếp gần nhất.
+- **Đăng bán:** tải ảnh từ máy lên Cloudinary, chọn địa điểm giao nhận và thiết lập điều kiện phiên. Sản phẩm đã duyệt có biểu tượng tick xanh trên ảnh; biểu tượng thể hiện đã duyệt đăng bán, không phải chứng nhận chất lượng.
 - **Chi tiết sản phẩm:** ảnh, mô tả, thông số, quy chế, đồng hồ, giá, lịch sử, kết quả và sản phẩm liên quan.
 - **Hồ sơ:** tài khoản, ví/cọc, phiên đã tham gia, phiên đã bán, đơn hàng, lịch sử trả giá và danh sách đã lưu.
 - **Quản trị:** duyệt/xác minh, kết quả đấu giá, thống kê dòng tiền, xuất CSV và đối chiếu nạp online.
@@ -73,9 +74,30 @@ Nếu mất kết nối, giao diện báo trạng thái và tự đồng bộ l�
 
 ## Phạm vi và những phần còn mở rộng
 
-Đã có đăng nhập, đấu giá trực tiếp, ví/cọc, thanh toán đơn bằng ví, quản trị và tích hợp mã nguồn VNPAY Sandbox. Tuy nhiên, chưa chạy giao dịch trọn luồng với VNPAY vì chưa có tài khoản thử nghiệm và địa chỉ máy chủ công khai để nhận thông báo từ cổng.
+Đã có đăng nhập dùng chung giữa các tab, đấu giá trực tiếp, ví/cọc, thanh toán đơn bằng ví, quản trị, upload ảnh và tìm sản phẩm quanh một địa điểm. FE và BE có địa chỉ công khai; VNPAY được tích hợp ở môi trường Sandbox. Trạng thái thành công trên trang quay về chưa xác nhận đã cộng ví: máy chủ phải nhận và kiểm tra IPN hợp lệ trước.
 
-Chưa có tải file ảnh lên máy chủ, vận chuyển tự động, rút tiền, tranh chấp, đăng nhập Google hoặc định danh điện tử. Một số bảng được giữ để mở rộng về sau; tài liệu DB ghi rõ bảng nào đang dùng và bảng nào dự phòng.
+Chưa có vận chuyển tự động, rút tiền, tranh chấp, đăng nhập Google hoặc định danh điện tử. Khoảng cách trên bộ lọc là đường thẳng, không phải đường đi thực tế. Khi dịch vụ tra địa chỉ lỗi, vẫn có thể lọc bằng tọa độ GPS đã lấy được. Một số bảng được giữ để mở rộng về sau; tài liệu DB ghi rõ bảng nào đang dùng và bảng nào dự phòng.
+
+## Công nghệ nào được dùng cho từng phần?
+
+| Phần hệ thống         | Công nghệ đang dùng                                                | Vai trò dễ hiểu                                                                                                                            |
+| --------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Giao diện             | React 19, React Router 7, Vite 8, Tailwind CSS 4 và CSS riêng      | Dựng màn hình, chuyển trang, đóng gói giao diện và giữ khung thiết kế hiện có.                                                             |
+| Tổ chức FE            | Duck pattern và React useReducer                                   | Mỗi trang gom API, trạng thái, hook và component riêng; không dùng Redux.                                                                  |
+| Máy chủ               | Node.js 24, Express 5, JavaScript ES Modules                       | Nhận API và xử lý nghiệp vụ theo cấu trúc MVC có service/repository.                                                                       |
+| Lưu dữ liệu           | PostgreSQL 17, Prisma 7, node-postgres (pg)                        | Prisma quản lý schema/migration; pg thực hiện nhiều truy vấn và giao dịch nghiệp vụ trực tiếp.                                             |
+| Giá trực tiếp         | Socket.IO 4 và transaction/khóa dòng PostgreSQL                    | Socket.IO báo có cập nhật; DB kiểm tra và quyết định lượt trả giá hợp lệ.                                                                  |
+| Kiểm tra đầu vào      | Zod 4                                                              | Chặn dữ liệu sai kiểu, thiếu trường hoặc vượt giới hạn trước khi xử lý.                                                                    |
+| Ví và cọc             | Giao dịch DB, sổ lịch sử ví và mã yêu cầu chống trùng              | Giữ, trừ, hoàn cọc nhất quán và tránh ghi tiền hai lần khi gửi lại yêu cầu.                                                                |
+| Nạp online            | VNPAY Sandbox, chữ ký HMAC-SHA512, IPN                             | Tạo URL thanh toán thử nghiệm và xác minh thông báo từ cổng trước khi cộng ví.                                                             |
+| Ảnh sản phẩm          | Multer và Cloudinary                                               | BE nhận file có giới hạn, kiểm tra nội dung và ký upload; DB chỉ lưu địa chỉ ảnh.                                                          |
+| Địa điểm              | Geolocation của trình duyệt, Geoapify hoặc Nominatim/OpenStreetMap | Xin GPS khi người dùng bấm, tìm tên địa điểm và đổi tọa độ sang tên địa chỉ. BE tính khoảng cách ngay trong PostgreSQL, chưa dùng PostGIS. |
+| Phiên đăng nhập       | Token ngẫu nhiên, SHA-256 tại BE, localStorage tại FE              | DB lưu bản băm có hạn; các tab cùng địa chỉ FE chia sẻ phiên và đồng bộ đăng xuất. Đây không phải JWT.                                     |
+| Chữ và số tiền        | Noto Sans/Noto Serif đóng gói trong FE, định dạng vi-VN            | Hiển thị tiếng Việt đồng nhất; màn hình có phân cách hàng nghìn nhưng API nhận chuỗi số nguyên VND.                                        |
+| Kiểm thử và định dạng | Node test runner, Playwright, Oxlint, Prettier                     | Kiểm tra nghiệp vụ/API, thao tác trình duyệt, lỗi code và cách trình bày source.                                                           |
+| Triển khai và báo cáo | Render, Graphviz/Viz, resvg, docx                                  | Chạy bản demo; tạo ảnh ERD và file Word từ cấu trúc DB.                                                                                    |
+
+Ví dụ một lượt trả giá: React gửi HTTP tới Express → BE khóa phiên và kiểm tra trong PostgreSQL → DB lưu thành công → Socket.IO báo các màn hình đọc lại dữ liệu. Không dùng thời điểm bấm ở FE để quyết định người thắng. Chi tiết file cần đọc và cấu hình từng dịch vụ nằm trong [hướng dẫn phát triển](./02-PHAT-TRIEN.md).
 
 ## Cơ sở lựa chọn cách đấu giá
 

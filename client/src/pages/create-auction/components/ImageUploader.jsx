@@ -31,6 +31,7 @@ export default function ImageUploader({ count, onUploaded, onBusyChange }) {
       throw new Error("Chỉ chọn ảnh JPG, PNG, WebP tối đa 5 MB.");
     return listingApi.uploadImage(file);
   }
+  /** Khóa lượt chọn và tải tuần tự để không vượt giới hạn; chỉ thêm URL của ảnh đã tải thành công. */
   async function choose(event) {
     const files = Array.from(event.target.files || []);
     event.target.value = "";

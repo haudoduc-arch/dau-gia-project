@@ -4,6 +4,7 @@ import { actions, reducer } from "../duck.js";
 import { locationApi } from "../api.js";
 export function useLocationSearch(onChange) {
   const [state, dispatch] = useReducer(reducer, { query: "", results: [], busy: false, error: "" });
+  // Tăng mã phiên tìm khi nhập/chọn mới; bỏ phản hồi cũ để GPS hoặc API chậm không ghi đè lựa chọn.
   const version = useRef(0);
   const set = (key, value) => dispatch(actions.setField(key, value));
   async function search() {
@@ -33,6 +34,7 @@ export function useLocationSearch(onChange) {
     set("error", "");
     onChange(value);
   }
+  /** Xin GPS theo thao tác, tra tên qua BE; nếu tra tên lỗi vẫn giữ tọa độ để lọc bán kính. */
   function locate() {
     if (!navigator.geolocation) {
       set("error", "Trình duyệt không hỗ trợ vị trí. Hãy tìm địa điểm bằng tên.");

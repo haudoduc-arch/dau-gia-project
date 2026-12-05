@@ -22,6 +22,7 @@ export function MoneyInput({
       valid ? "" : "Nhập số tiền từ " + money(min) + " đến " + money(max) + ".",
     );
   }, [value, min, max]);
+  /** Tách chuỗi số thô cho API và đặt lại con trỏ theo số chữ số đã nhập, tránh nhảy khi thêm dấu chấm. */
   function change(event) {
     const input = event.target;
     if (!/^[\d. ,\s]*$/.test(input.value)) return;

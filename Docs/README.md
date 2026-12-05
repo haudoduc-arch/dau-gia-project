@@ -1,6 +1,6 @@
 ﻿# Tài liệu hệ thống Found
 
-Bắt đầu từ tài liệu phù hợp với công việc của bạn. Bộ tài liệu hiện hành gồm bốn file; ERD và toàn bộ chi tiết bảng đã nằm cùng một file cơ sở dữ liệu.
+Bắt đầu từ tài liệu phù hợp với công việc của bạn. Bộ tài liệu hiện hành gồm bốn file; ERD và toàn bộ chi tiết bảng đã nằm cùng một file cơ sở dữ liệu. Phần công nghệ trong tài liệu tổng quan giải thích công cụ nào phục vụ chức năng nào; hướng dẫn phát triển chỉ rõ cấu hình và file cần đọc trong source.
 
 | Tài liệu                                      | Dành cho ai?                              | Nội dung                                                                    |
 | --------------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------- |

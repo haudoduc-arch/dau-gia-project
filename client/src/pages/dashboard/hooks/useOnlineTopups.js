@@ -35,6 +35,7 @@ export function useOnlineTopups({ onWalletChanged }) {
   useEffect(() => {
     changed.current = onWalletChanged;
   }, [onWalletChanged]);
+  // Chỉ thông báo/cập nhật ví theo trạng thái BE đã xác minh; tham số return không xác nhận tiền.
   const refresh = useCallback(async () => {
     try {
       const records = await dashboardApi.topups();

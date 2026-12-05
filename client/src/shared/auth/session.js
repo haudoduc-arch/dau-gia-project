@@ -15,6 +15,7 @@ function parseSession(raw) {
   }
 }
 
+/** Đọc phiên dùng chung, chuyển dữ liệu cũ một lần và dự phòng theo tab khi storage bị chặn. */
 export function getSession() {
   try {
     const current = parseSession(localStorage.getItem(sessionKey));
@@ -32,6 +33,7 @@ export function getSession() {
   }
 }
 
+/** Ghi hoặc xóa phiên cùng dấu mốc chuyển đổi; sự kiện storage báo thay đổi cho các tab khác. */
 export function saveSession(value) {
   const serialized = value ? JSON.stringify(value) : null;
   try {
