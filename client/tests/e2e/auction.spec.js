@@ -861,3 +861,71 @@ test("Top-up forms format VND, preserve raw API amount and stay within mobile la
     await context.close();
   }
 });
+
+test("Login persists across tabs and logout clears all tabs without restoring a legacy session", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const first = await context.newPage(),
+    second = await context.newPage();
+  try {
+    await first.goto("/login");
+    await second.goto("/");
+    await first.getByLabel("Email", { exact: true }).fill(buyerA.user.email);
+    await first.getByLabel("Mật khẩu", { exact: true }).fill("BrowserTest123!");
+    await first
+      .getByRole("dialog")
+      .getByRole("button", { name: "Đăng nhập", exact: true })
+      .last()
+      .click();
+    await expect(first.getByRole("button", { name: "Mở tài khoản", exact: true })).toBeVisible();
+    await expect(second.getByRole("button", { name: "Mở tài khoản", exact: true })).toBeVisible();
+    const third = await context.newPage();
+    await third.goto("/profile?tab=wallet");
+    await expect(
+      third.getByRole("heading", { name: "Nạp qua cổng thanh toán", exact: true }),
+    ).toBeVisible();
+    await third.reload();
+    await expect(
+      third.getByRole("heading", { name: "Nạp qua cổng thanh toán", exact: true }),
+    ).toBeVisible();
+    await second.evaluate(
+      (value) => sessionStorage.setItem("auction-session", JSON.stringify(value)),
+      buyerA,
+    );
+    await first.goto("/profile");
+    await first.getByRole("button", { name: "Đăng xuất", exact: true }).click();
+    await expect(second.getByRole("button", { name: "Đăng nhập", exact: true })).toBeVisible();
+    await expect(
+      third.getByRole("dialog", { name: "Chào mừng trở lại.", exact: true }),
+    ).toBeVisible();
+    await second.reload();
+    await expect(second.getByRole("button", { name: "Đăng nhập", exact: true })).toBeVisible();
+    expect(await second.evaluate(() => localStorage.getItem("auction-session"))).toBeNull();
+    expect(await second.evaluate(() => sessionStorage.getItem("auction-session"))).toBeNull();
+  } finally {
+    await context.close();
+  }
+});
+
+test("A delayed 401 for an old token does not clear a newer shared login", async ({ browser }) => {
+  const { context, page } = await contextFor(browser, buyerA);
+  try {
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "Mở tài khoản", exact: true })).toBeVisible();
+    await page.evaluate(async () => {
+      const { getSession, saveSession } = await import("/src/shared/auth/session.js");
+      const previous = getSession();
+      saveSession({ ...previous, token: "newer-session-test" });
+      window.dispatchEvent(
+        new CustomEvent("auction:session-expired", { detail: { token: previous.token } }),
+      );
+    });
+    expect(
+      await page.evaluate(() => JSON.parse(localStorage.getItem("auction-session")).token),
+    ).toBe("newer-session-test");
+    await expect(page.getByRole("button", { name: "Mở tài khoản", exact: true })).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});

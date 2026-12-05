@@ -164,7 +164,7 @@ Khi đã có tài khoản:
 4. Đặt `VNPAY_RETURN_URL=https://<be-public>/api/payments/vnpay/return`; đặt `FRONTEND_URL` đúng với địa chỉ FE đang đăng nhập.
 5. Vào ví, tạo yêu cầu từ 5.000đ đến 100.000.000đ và dùng thông tin thử nghiệm do VNPAY cung cấp.
 
-Mở cổng trong cùng tab để giữ phiên đăng nhập khi quay về. Dùng nhất quán `localhost` hoặc `127.0.0.1` cho FE vì trình duyệt coi đây là hai địa chỉ khác nhau.
+Các tab cùng địa chỉ FE dùng chung phiên đăng nhập qua localStorage. Dùng nhất quán `localhost` hoặc `127.0.0.1` cho FE vì trình duyệt coi đây là hai địa chỉ khác nhau.
 
 Quay lại website chưa có nghĩa là tiền đã được cộng. Chỉ khi BE nhận IPN hợp lệ, kiểm chữ ký và lưu thành công thì ví mới tăng. IPN gửi lại nhiều lần không cộng lặp. Tham khảo [tài liệu chính thức VNPAY](https://sandbox.vnpayment.vn/apis/docs/faqs/).
 
@@ -189,7 +189,7 @@ npm.cmd run build
 npm.cmd run test:e2e
 ```
 
-Test BE cần DB local. Test giao diện cần BE, DB và Chrome; có thể chỉ định đường dẫn Chrome bằng `PLAYWRIGHT_CHROME`. Các test tự tạo dữ liệu riêng và dọn sau khi chạy. Nhóm kiểm thử hiện có 23 test BE và 8 kịch bản giao diện, bao gồm trả giá đồng thời, mất mạng, hoàn cọc, thanh toán, quản trị và đăng ký sớm.
+Test BE cần DB local. Test giao diện cần BE, DB và Chrome; có thể chỉ định đường dẫn Chrome bằng `PLAYWRIGHT_CHROME`. Các test tự tạo dữ liệu riêng và dọn sau khi chạy. Nhóm kiểm thử hiện có 23 test BE và 11 kịch bản giao diện, bao gồm trả giá đồng thời, mất mạng, hoàn cọc, thanh toán, quản trị và đăng ký sớm.
 
 ## 9. Cập nhật tài liệu và ảnh DB
 
@@ -264,3 +264,11 @@ Trước khi mở link mới, sao chép các biến Cloudinary/VNPAY đang dùng
 Lấy URL thực tế ở đầu trang hai dịch vụ mới. Render có thể thêm hậu tố nếu tên đã được sử dụng; không giả định tên cấu hình là URL chắc chắn. Trên API mới, đặt CORS_ORIGINS và FRONTEND_URL đúng URL FE mới, đặt VNPAY_RETURN_URL bằng URL API mới cộng /api/payments/vnpay/return. Đăng ký IPN với VNPAY bằng URL API mới cộng /api/payments/vnpay/ipn. FE lấy URL API mới từ tham chiếu VITE_API_URL trong Blueprint. Nếu sửa giá trị ở Dashboard và tiếp tục sync Blueprint, cập nhật cùng URL thực tế vào render-public.yaml để giữ đồng nhất.
 
 Ví dụ chỉ khi Render cấp đúng các tên dự kiến: FE https://auctionweb-ui.onrender.com; API https://auctionweb-api.onrender.com; Return https://auctionweb-api.onrender.com/api/payments/vnpay/return; IPN https://auctionweb-api.onrender.com/api/payments/vnpay/ipn. Xác nhận URL đã Live trước khi đăng ký merchant. Trình duyệt coi URL mới là website khác nên cần đăng nhập lại; tài khoản DB vẫn giữ nguyên.
+
+## 13. Phiên đăng nhập dùng chung giữa các tab
+
+BE cấp token ngẫu nhiên khi đăng nhập, chỉ lưu bản băm token trong refresh_tokens với hạn 7 ngày. Mỗi lần gọi API, BE kiểm tra token, hạn, trạng thái tài khoản và quyền trong DB. FE không tự quyết định quyền từ dữ liệu lưu trên trình duyệt.
+
+FE lưu token và thông tin tài khoản tại localStorage với khóa auction-session để tab mới, tải lại trang và quay về từ VNPAY trong cùng trình duyệt/cùng origin tiếp tục dùng phiên đó. Mở tab mới đọc phiên và gọi auth/me để kiểm tra với BE. Đăng nhập/đăng xuất ở một tab được đồng bộ sang tab khác qua sự kiện storage; đăng xuất thu hồi token ở BE và xóa phiên trên trình duyệt. Phiên sessionStorage từ phiên bản cũ được chuyển một lần khi mở lại tab; dấu mốc chuyển đổi ngăn tab cũ khôi phục phiên đã logout. Phản hồi 401 của token cũ không được xóa token mới vừa đăng nhập.
+
+Localhost và 127.0.0.1, hai cổng khác nhau, tên miền cũ và tên miền mới là các origin khác nhau: cần đăng nhập lại khi chuyển giữa các địa chỉ đó. Hai trình duyệt, hai hồ sơ trình duyệt và chế độ ẩn danh cũng không tự chia sẻ phiên. Khi token hết hạn hoặc bị thu hồi, cần đăng nhập lại. Nếu trình duyệt chặn localStorage, FE chỉ giữ phiên trong tab như trước. Không đưa token vào URL hoặc log; tài liệu này chỉ mô tả cách lưu, không chứa token thật.

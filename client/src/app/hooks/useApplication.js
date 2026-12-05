@@ -1,11 +1,11 @@
 /**
  * Quản lý người đăng nhập, danh sách đã lưu, ngôn ngữ và điều hướng của toàn ứng dụng.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { translations } from "../../shared/i18n/index.js";
 import { api } from "../../shared/api/client.js";
-import { getSession, saveSession } from "../../shared/auth/session.js";
+import { getSession, saveSession, sessionKey } from "../../shared/auth/session.js";
 import { useNotify } from "../../features/notifications/notification-context.js";
 
 export function useApplication() {
@@ -18,6 +18,7 @@ export function useApplication() {
     [savedOnly, setSavedOnly] = useState(false),
     [menu, setMenu] = useState(false),
     [language, setLanguage] = useState(() => localStorage.getItem("found-language") || "vi");
+  const tokenRef = useRef(getSession()?.token || null);
   const t = translations[language] || translations.vi,
     userId = user?.id;
   const authMode = ["/login", "/signup"].includes(location.pathname)
@@ -32,24 +33,28 @@ export function useApplication() {
     if (!session?.token) return;
     const current = await api("auth/me");
     if (getSession()?.token !== session.token) return;
+    tokenRef.current = session.token;
     setUser(current);
     saveSession({ ...session, user: current });
   }, []);
 
   useEffect(() => {
-    let active = true;
+    const lifetime = new AbortController();
     queueMicrotask(() => {
       if (getSession())
         syncUser()
           .catch(() => {})
-          .finally(() => active && setReady(true));
+          .finally(() => !lifetime.signal.aborted && setReady(true));
     });
     const timer = setInterval(() => syncUser().catch(() => {}), 15000);
-    const expired = () => {
-      if (getSession()) {
+    const expired = (event) => {
+      const current = getSession();
+      if (current && (!event.detail?.token || current.token === event.detail.token)) {
+        tokenRef.current = null;
         saveSession(null);
         setUser(null);
         setSavedIds([]);
+        setReady(true);
         notify({
           type: "info",
           title: "Phiên đăng nhập đã hết hạn",
@@ -58,11 +63,32 @@ export function useApplication() {
       }
     };
     const changed = () => syncUser().catch(() => {});
+    const storageChanged = (event) => {
+      if (event.storageArea !== localStorage || (event.key !== sessionKey && event.key !== null))
+        return;
+      const session = getSession();
+      if ((session?.token || null) === tokenRef.current) return;
+      tokenRef.current = session?.token || null;
+      setUser(null);
+      setSavedIds([]);
+      setSavedOnly(false);
+      setMenu(false);
+      if (!session) {
+        setReady(true);
+        return;
+      }
+      setReady(false);
+      syncUser()
+        .catch(() => {})
+        .finally(() => !lifetime.signal.aborted && setReady(true));
+    };
+    window.addEventListener("storage", storageChanged);
     window.addEventListener("auction:session-expired", expired);
     window.addEventListener("auction:notifications-changed", changed);
     return () => {
-      active = false;
+      lifetime.abort();
       clearInterval(timer);
+      window.removeEventListener("storage", storageChanged);
       window.removeEventListener("auction:session-expired", expired);
       window.removeEventListener("auction:notifications-changed", changed);
     };
@@ -131,12 +157,14 @@ export function useApplication() {
     [userId, savedIds, navigate, location.pathname, location.search, notify],
   );
   function authenticated(account) {
+    tokenRef.current = getSession()?.token || null;
     setSavedIds([]);
     setUser(account);
     setReady(true);
     navigate(location.state?.from || "/", { replace: true });
   }
   async function logout() {
+    const loggingOutToken = getSession()?.token;
     try {
       await api("auth/logout", {});
       notify({ type: "success", message: "Bạn đã đăng xuất." });
@@ -146,10 +174,13 @@ export function useApplication() {
         message: "Đã đăng xuất trên thiết bị này. " + e.message,
       });
     } finally {
-      saveSession(null);
-      setUser(null);
-      setSavedIds([]);
-      navigate("/");
+      if (!getSession()?.token || getSession().token === loggingOutToken) {
+        saveSession(null);
+        tokenRef.current = null;
+        setUser(null);
+        setSavedIds([]);
+        navigate("/");
+      }
     }
   }
   function profileSaved(account) {

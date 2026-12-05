@@ -36,7 +36,7 @@ export async function api(path, body, options = {}) {
     .catch(() => ({ error: "Máy chủ trả về dữ liệu không hợp lệ." }));
   if (!response.ok) {
     if (response.status === 401 && token)
-      window.dispatchEvent(new Event("auction:session-expired"));
+      window.dispatchEvent(new CustomEvent("auction:session-expired", { detail: { token } }));
     throw new ApiError(
       typeof result.error === "string"
         ? result.error
