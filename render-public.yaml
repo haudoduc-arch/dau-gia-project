@@ -1,0 +1,55 @@
+# New public service names. Reuse the current API's DATABASE_URL to preserve data.
+# Create a separate Blueprint with this path; do not replace the existing Blueprint.
+services:
+  - type: web
+    name: auctionweb-api
+    runtime: node
+    plan: free
+    region: singapore
+    repo: https://github.com/haudoduc-arch/dau-gia-project
+    branch: Be
+    rootDir: server
+    buildCommand: npm ci --include=dev && npm run check
+    startCommand: node scripts/start-render.mjs
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      # Paste the existing API's database connection, not a new database.
+      - key: DATABASE_URL
+        sync: false
+      # Render may add a suffix. Update both values to the actual UI URL if needed.
+      - key: CORS_ORIGINS
+        value: https://auctionweb-ui.onrender.com
+      - key: FRONTEND_URL
+        value: https://auctionweb-ui.onrender.com
+      - key: ENABLE_DEMO_TOPUP
+        value: "true"
+      - key: ALLOW_REMOTE_DEMO_SEED
+        value: "false"
+  - type: web
+    name: auctionweb-ui
+    runtime: static
+    repo: https://github.com/haudoduc-arch/dau-gia-project
+    branch: FE
+    rootDir: client
+    buildCommand: npm ci --include=dev && npm run build
+    staticPublishPath: dist
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: VITE_API_URL
+        fromService:
+          name: auctionweb-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: VITE_API_TIMEOUT_MS
+        value: "75000"
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
