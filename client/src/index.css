@@ -1,10 +1,13 @@
 /* Nạp font và thiết lập màu/chữ nền cho toàn giao diện. */
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap");
+@import "@fontsource-variable/noto-sans/wght.css";
+@import "@fontsource-variable/noto-sans/wght-italic.css";
+@import "@fontsource/noto-serif/400.css";
+@import "@fontsource/noto-serif/400-italic.css";
 @import "@fontsource/noto-serif/600.css";
 @import "tailwindcss";
 
 :root {
-  font-family: "DM Sans", sans-serif;
+  font-family: "Noto Sans Variable", "Noto Sans", Arial, sans-serif;
   color: #233d33;
   background: #fbfaf7;
   font-synthesis: none;
@@ -14,8 +17,8 @@
   font-optical-sizing: auto;
   font-weight: 400;
 
-  --font-body: "DM Sans", sans-serif;
-  --font-display: "DM Serif Display", Georgia, serif;
+  --font-body: "Noto Sans Variable", "Noto Sans", Arial, sans-serif;
+  --font-display: "Noto Serif", Georgia, serif;
 }
 
 * {
@@ -34,7 +37,9 @@ body {
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
 }
 

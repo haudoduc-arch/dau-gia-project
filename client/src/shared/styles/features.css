@@ -1740,7 +1740,7 @@ a {
   }
 }
 
-/* Self-hosted serif with Vietnamese glyphs; display branding keeps its original face. */
+/* Font đóng gói cùng FE, hỗ trợ đầy đủ dấu tiếng Việt ở phần nội dung và tiêu đề. */
 :root {
   --font-product: "Noto Serif", Georgia, "Times New Roman", serif;
 }
@@ -1944,37 +1944,165 @@ a {
   flex: 1;
 }
 .nearby-filter {
-  margin: 12px 0 18px;
-  border: 1px solid #dce2d8;
-  border-radius: 12px;
-  background: #fafbf7;
+  margin: 16px 0 22px;
+  border: 1px solid #d8e2d4;
+  border-radius: 16px;
+  background: #f5f8f0;
+  padding: 20px;
 }
-.nearby-filter summary {
-  padding: 14px 18px;
-  cursor: pointer;
+.nearby-filter-heading {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.nearby-filter-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: #e3ebdc;
   color: #315640;
-  font-weight: 600;
+}
+.nearby-filter-heading h3 {
+  margin: 0;
+  font: 600 16px/1.5 var(--font-body);
+  color: #284735;
+}
+.nearby-filter-heading p {
+  margin: 3px 0 0;
+  color: #637260;
+  font-size: 12px;
+  line-height: 1.65;
 }
 .nearby-filter-body {
-  padding: 0 18px 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px;
+  gap: 12px 20px;
+  align-items: start;
+}
+.nearby-filter .location-picker {
+  margin: 0;
+}
+.nearby-radius-panel {
+  display: grid;
+  gap: 12px;
+  padding-top: 0;
 }
 .radius-field {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #315640;
 }
 .radius-field input {
-  width: 110px;
-  padding: 10px;
-  border: 1px solid #d8ddd6;
-  border-radius: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 12px;
+  border: 1px solid #cbd7c5;
+  border-radius: 10px;
   background: white;
+  font-size: 14px;
+  font-weight: 400;
+}
+.radius-presets {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.radius-presets button {
+  border: 1px solid #d5dfce;
+  border-radius: 20px;
+  padding: 5px 9px;
+  background: #fff;
+  color: #4b6249;
+  font-size: 11px;
+  cursor: pointer;
+}
+.radius-presets button[aria-pressed="true"] {
+  background: #315640;
+  color: white;
+  border-color: #315640;
+}
+.nearby-radius-panel .found-button {
+  width: 100%;
+  justify-content: center;
+  min-height: 44px;
+}
+.nearby-active {
+  grid-column: 1/-1;
+  margin: 0;
+  padding: 10px 12px;
+  background: #e6eedf;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.nearby-filter-note {
+  grid-column: 1/-1;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.8;
+  color: #637260;
+}
+.nearby-filter .location-search-row input {
+  min-height: 44px;
+  border-color: #cbd7c5;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.nearby-filter .location-search-row .found-button {
+  padding: 10px 12px;
+  font-size: 12px;
+  min-height: 44px;
+}
+.location-picker > label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #315640;
+}
+.location-picker > .found-link {
+  justify-self: start;
+  font-size: 12px;
+}
+.location-picker small {
+  font-size: 10px;
+  line-height: 1.8;
+}
+.location-selected {
+  font-size: 12px;
+  line-height: 1.8;
+}
+@media (max-width: 760px) {
+  .nearby-filter-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nearby-filter {
+    padding: 16px;
+  }
+  .nearby-radius-panel {
+    grid-template-columns: 1fr 1fr;
+    align-items: end;
+  }
+  .radius-presets {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+}
+@media (max-width: 420px) {
+  .nearby-radius-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .radius-presets {
+    grid-row: auto;
+  }
 }
 .lot-location {
-  font:
-    400 12px/1.6 "DM Sans",
-    sans-serif;
+  font: 400 12px/1.65 var(--font-body);
   color: #607263;
   overflow-wrap: anywhere;
   display: -webkit-box;
@@ -2008,4 +2136,56 @@ a {
   display: block;
   overflow: visible;
   -webkit-line-clamp: unset;
+}
+
+/* Cho grid co đúng chiều rộng màn hình thay vì cắt các trường bộ lọc trên điện thoại. */
+.lot-content,
+.nearby-filter-body > *,
+.nearby-filter-heading > div,
+.nearby-radius-panel {
+  min-width: 0;
+}
+.nearby-filter .found-button {
+  white-space: normal;
+}
+.location-selected > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .market-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .market-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .market-toolbar .search-field {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
+  .market-toolbar .found-sort-label {
+    margin-left: auto;
+  }
+  .location-search-row input {
+    width: 100%;
+  }
+  .found-catalog-filters {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}
+/* Khoảng cách dòng đủ chỗ cho các dấu kép trong tiêu đề tiếng Việt. */
+.hero-copy h1,
+.market-heading-row h2,
+.closing-section h2 {
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+input,
+textarea,
+select {
+  line-height: 1.6;
 }

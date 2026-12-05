@@ -460,6 +460,14 @@ test("Seller creates a detailed product, admin reviews it and verifies the selle
         json: { success: true, data: { url: ui + "/src/assets/hero.png" } },
       }),
     );
+    await selling.page.route("**/api/locations/reverse?*", (route) =>
+      route.fulfill({
+        json: {
+          success: true,
+          data: { label: "Phường Bến Thành, TP. Hồ Chí Minh", latitude: 10.77, longitude: 106.69 },
+        },
+      }),
+    );
     await selling.page.goto("/create-auction");
     await selling.page.getByLabel("Ảnh từ máy tính", { exact: true }).setInputFiles({
       name: "product.png",
@@ -471,7 +479,7 @@ test("Seller creates a detailed product, admin reviews it and verifies the selle
     });
     await expect(selling.page.locator(".upload-status")).toContainText("Đã tải");
     await selling.page.getByRole("button", { name: "Dùng vị trí hiện tại", exact: true }).click();
-    await expect(selling.page.locator(".location-selected")).toContainText("Vị trí hiện tại");
+    await expect(selling.page.locator(".location-selected")).toContainText("Phường Bến Thành");
     await selling.page.getByLabel("Tên sản phẩm", { exact: true }).fill(name);
     await selling.page.getByLabel("Tình trạng", { exact: true }).fill("Như mới");
     await selling.page
@@ -658,9 +666,17 @@ test("Nearby search applies GPS radius, excludes far products, clears filter and
   });
   const page = await context.newPage();
   try {
+    await page.route("**/api/locations/reverse?*", (route) =>
+      route.fulfill({
+        json: {
+          success: true,
+          data: { label: "Phường Bến Thành, TP. Hồ Chí Minh", latitude: 10.77, longitude: 106.69 },
+        },
+      }),
+    );
     await page.goto("/");
     await page.getByLabel("Tìm sản phẩm", { exact: true }).fill("E2E");
-    await page.locator(".nearby-filter summary").click();
+    await expect(page.getByLabel("Tìm quanh vị trí", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Dùng vị trí hiện tại", exact: true }).click();
     await expect(page.locator(".location-selected")).toBeVisible();
     const applied = page.waitForResponse(
@@ -699,6 +715,66 @@ test("Nearby search applies GPS radius, excludes far products, clears filter and
     await page.getByRole("button", { name: "Tìm địa điểm", exact: true }).click();
     await page.getByRole("button", { name: "Địa điểm HCM kiểm thử", exact: true }).click();
     await expect(page.locator(".location-selected")).toContainText("Địa điểm HCM kiểm thử");
+  } finally {
+    await context.close();
+  }
+});
+
+test("GPS address fallback and late responses preserve the chosen location", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    permissions: ["geolocation"],
+    geolocation: { latitude: 10.77, longitude: 106.69 },
+    viewport: { width: 390, height: 844 },
+  });
+  const page = await context.newPage();
+  try {
+    await page.route("**/api/locations/reverse?*", (route) =>
+      route.fulfill({
+        status: 503,
+        json: { success: false, error: "Address service unavailable" },
+      }),
+    );
+    await page.goto("/");
+    await expect(page.getByLabel("Tìm quanh vị trí", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Dùng vị trí hiện tại", exact: true }).click();
+    await expect(page.locator(".location-selected")).toContainText("Khu vực vị trí hiện tại");
+    await expect(page.locator(".location-selected")).not.toContainText("10.77");
+    await expect(
+      page.getByRole("button", { name: "Lọc quanh vị trí này", exact: true }),
+    ).toBeEnabled();
+    await expect(page.locator(".location-picker [role=alert]")).toContainText(
+      "chưa tra được tên địa chỉ",
+    );
+    await page.unroute("**/api/locations/reverse?*");
+    let release;
+    const gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/api/locations/reverse?*", async (route) => {
+      await gate;
+      await route.fulfill({ json: { success: true, data: { label: "Địa chỉ trả chậm" } } });
+    });
+    const request = page.waitForRequest((r) => r.url().includes("/api/locations/reverse?"));
+    await page.getByRole("button", { name: "Dùng vị trí hiện tại", exact: true }).click();
+    await request;
+    await page.getByLabel("Tìm quanh vị trí", { exact: true }).fill("Hà Nội");
+    const response = page.waitForResponse((r) => r.url().includes("/api/locations/reverse?"));
+    release();
+    await response;
+    await expect(page.locator(".location-selected")).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Lọc quanh vị trí này", exact: true }),
+    ).toBeDisabled();
+    const bounds = await page
+      .locator(".nearby-filter")
+      .evaluate((e) =>
+        [...e.querySelectorAll("*")].every(
+          (child) => child.getBoundingClientRect().right <= innerWidth,
+        ),
+      );
+    expect(bounds).toBe(true);
   } finally {
     await context.close();
   }

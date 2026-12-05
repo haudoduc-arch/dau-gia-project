@@ -43,18 +43,22 @@ export function useLocationSearch(onChange) {
     set("results", []);
     set("error", "");
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
+      async ({ coords }) => {
         if (current !== version.current) return;
-        select({
-          label:
-            "Vị trí hiện tại (" +
-            coords.latitude.toFixed(4) +
-            ", " +
-            coords.longitude.toFixed(4) +
-            ")",
-          latitude: coords.latitude,
-          longitude: coords.longitude,
-        });
+        const coordinates = { latitude: coords.latitude, longitude: coords.longitude };
+        set("query", "");
+        try {
+          const address = await locationApi.reverse(coords.latitude, coords.longitude);
+          if (current !== version.current) return;
+          select({ ...coordinates, label: address.label });
+        } catch {
+          if (current !== version.current) return;
+          select({ ...coordinates, label: "Khu vực vị trí hiện tại" });
+          set(
+            "error",
+            "Đã lấy được vị trí nhưng chưa tra được tên địa chỉ. Bạn vẫn có thể lọc quanh đây hoặc tìm địa điểm bằng tên.",
+          );
+        }
       },
       () => {
         if (current !== version.current) return;

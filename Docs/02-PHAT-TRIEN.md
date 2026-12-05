@@ -189,7 +189,7 @@ npm.cmd run build
 npm.cmd run test:e2e
 ```
 
-Test BE cần DB local. Test giao diện cần BE, DB và Chrome; có thể chỉ định đường dẫn Chrome bằng `PLAYWRIGHT_CHROME`. Các test tự tạo dữ liệu riêng và dọn sau khi chạy. Nhóm kiểm thử hiện có 21 test BE và 7 kịch bản giao diện, bao gồm trả giá đồng thời, mất mạng, hoàn cọc, thanh toán, quản trị và đăng ký sớm.
+Test BE cần DB local. Test giao diện cần BE, DB và Chrome; có thể chỉ định đường dẫn Chrome bằng `PLAYWRIGHT_CHROME`. Các test tự tạo dữ liệu riêng và dọn sau khi chạy. Nhóm kiểm thử hiện có 23 test BE và 8 kịch bản giao diện, bao gồm trả giá đồng thời, mất mạng, hoàn cọc, thanh toán, quản trị và đăng ký sớm.
 
 ## 9. Cập nhật tài liệu và ảnh DB
 
@@ -241,8 +241,14 @@ Form nhận ảnh JPG/PNG/WebP từ máy, tối đa 5 MB/ảnh và tổng cộng
 
 Người bán chọn địa điểm giao nhận bằng cách nhập tên, bấm Tìm địa điểm và chọn kết quả; hoặc bấm Dùng vị trí hiện tại. Địa điểm này được công khai trên sản phẩm, nên chọn nơi giao nhận phù hợp thay vì địa chỉ riêng tư. Form đăng bán mới yêu cầu chọn địa điểm. API vẫn nhận sản phẩm cũ thiếu tọa độ để giữ tương thích.
 
-Ở trang khám phá, mở Đấu giá quanh tôi, chọn vị trí và bán kính 0.1–500 km, rồi bấm Lọc quanh vị trí này. Có thể sắp xếp Gần tôi nhất, kết hợp từ khóa/danh mục/trạng thái và xóa riêng lọc vị trí. Khoảng cách tính theo đường thẳng từ địa điểm giao nhận đến tâm tìm kiếm, không phải quãng đường di chuyển. PostgreSQL lọc trước khi đếm và phân trang. Danh sách đã lưu cũng hỗ trợ lọc. Sản phẩm thiếu tọa độ không xuất hiện khi bật bán kính, nhưng vẫn xuất hiện khi tắt lọc.
+Ở trang khám phá, tại khối Đấu giá quanh tôi hiển thị sẵn, chọn vị trí và bán kính 0.1–500 km, rồi bấm Lọc quanh vị trí này. Có thể sắp xếp Gần tôi nhất, kết hợp từ khóa/danh mục/trạng thái và xóa riêng lọc vị trí. Khoảng cách tính theo đường thẳng từ địa điểm giao nhận đến tâm tìm kiếm, không phải quãng đường di chuyển. PostgreSQL lọc trước khi đếm và phân trang. Danh sách đã lưu cũng hỗ trợ lọc. Sản phẩm thiếu tọa độ không xuất hiện khi bật bán kính, nhưng vẫn xuất hiện khi tắt lọc.
 
 GPS chỉ chạy sau khi bấm nút; nếu từ chối quyền thì vẫn tìm được địa điểm bằng tên. Vị trí tìm của người mua không được lưu vào tài khoản hoặc DB sản phẩm. Dữ liệu cũ không bị gán địa chỉ giả; riêng bộ 48 sản phẩm hư cấu được bổ sung các vị trí minh họa ghi rõ địa điểm mẫu.
 
 Tra địa điểm dùng Nominatim/OpenStreetMap qua BE khi bấm tìm, không autocomplete. BE cache một giờ và giới hạn một yêu cầu mỗi 1.1 giây trên instance demo. Có thể đổi endpoint tương thích bằng GEOCODING_SEARCH_URL; giữ attribution OpenStreetMap. Không dùng để geocode hàng loạt. Tham khảo [chính sách Nominatim](https://operations.osmfoundation.org/policies/nominatim/).
+
+### Font tiếng Việt và tên địa chỉ GPS
+
+FE đóng gói Noto Sans Variable cho nội dung/form/nút và Noto Serif cho tiêu đề, gồm ký tự tiếng Việt, chữ thường/đậm/nghiêng. Không cần tải Google Fonts khi mở website. Các control select/textarea cũng kế thừa font chung để dấu tiếng Việt nhất quán.
+
+Bộ lọc Đấu giá quanh tôi luôn hiển thị, có các mức bán kính gợi ý và vẫn nhập được số km riêng. Khi bấm Dùng vị trí hiện tại, FE gọi GET /api/locations/reverse để tra tên khu vực gần GPS. API gửi tọa độ làm tròn ba chữ số thập phân và mức chi tiết khu vực đến Nominatim; giữ tọa độ GPS gốc trong phản hồi để việc tính bán kính không bị dịch sang tọa độ địa danh. Địa chỉ là khu vực gần đó, không phải cam kết đúng số nhà. Có thể thay endpoint qua GEOCODING_REVERSE_URL. Tìm tên và tra GPS dùng chung hàng đợi 1.1 giây và cache một giờ. Không ghi tọa độ người mua vào DB. Nếu tra tên lỗi, hiển thị Khu vực vị trí hiện tại và thông báo; người dùng vẫn lọc được bằng GPS hoặc tìm tên địa điểm khác.

@@ -64,7 +64,7 @@ export function LocationPicker({ value, onChange, label = "Chọn vị trí", al
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
           OpenStreetMap
         </a>
-        . Vị trí sản phẩm là địa điểm giao nhận công khai.
+        . Địa chỉ từ GPS là khu vực gần vị trí của bạn.
       </small>
     </div>
   );
