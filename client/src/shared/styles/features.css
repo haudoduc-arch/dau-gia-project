@@ -1861,3 +1861,155 @@ a {
   letter-spacing: normal;
   line-height: 1.4;
 }
+
+/* Dấu duyệt, chọn địa điểm và trạng thái ảnh dùng cùng màu của giao diện Found. */
+.approval-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #1874c9;
+  font:
+    600 11px/1.5 "DM Sans",
+    sans-serif;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.approval-mark svg {
+  border-radius: 50%;
+  background: #1874c9;
+  color: white;
+  padding: 2px;
+  box-sizing: content-box;
+}
+.location-picker {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0;
+  min-width: 0;
+}
+.location-search-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.location-search-row input {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid #d8ddd6;
+  border-radius: 8px;
+  padding: 12px;
+  background: #fff;
+  color: #253c31;
+}
+.location-search-row button {
+  flex-shrink: 0;
+}
+.location-results {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border: 1px solid #d8ddd6;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.location-results button {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  text-align: left;
+  background: #fff;
+  border: 0;
+  color: #253c31;
+  cursor: pointer;
+}
+.location-results li + li {
+  border-top: 1px solid #edf0eb;
+}
+.location-results button:hover {
+  background: #edf3eb;
+}
+.location-selected {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  background: #edf3eb;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.location-selected span {
+  flex: 1;
+}
+.nearby-filter {
+  margin: 12px 0 18px;
+  border: 1px solid #dce2d8;
+  border-radius: 12px;
+  background: #fafbf7;
+}
+.nearby-filter summary {
+  padding: 14px 18px;
+  cursor: pointer;
+  color: #315640;
+  font-weight: 600;
+}
+.nearby-filter-body {
+  padding: 0 18px 18px;
+}
+.radius-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.radius-field input {
+  width: 110px;
+  padding: 10px;
+  border: 1px solid #d8ddd6;
+  border-radius: 8px;
+  background: white;
+}
+.lot-location {
+  font:
+    400 12px/1.6 "DM Sans",
+    sans-serif;
+  color: #607263;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.image-uploader {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  margin-bottom: 16px;
+  border: 1px dashed #b7c5b3;
+  border-radius: 10px;
+}
+.upload-status {
+  padding-left: 20px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .location-search-row {
+    flex-direction: column;
+  }
+  .location-selected {
+    align-items: flex-start;
+  }
+}
+
+.product-title-with-approval {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+
+.product-information .lot-location {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}

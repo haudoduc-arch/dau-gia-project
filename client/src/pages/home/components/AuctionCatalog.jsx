@@ -3,11 +3,14 @@
  */
 import { phaseOf } from "../../../shared/lib/format.js";
 import { Empty, ErrorState, Loading, Pagination, Symbol } from "../../../components/ui/index.js";
+import NearbyFilter from "./NearbyFilter.jsx";
 import AuctionCard from "./AuctionCard.jsx";
 import { useCatalog } from "../hooks/useCatalog.js";
 
 export default function AuctionCatalog({ user, savedIds, onSave, savedOnly, setSavedOnly, t }) {
   const {
+    nearby,
+    setNearby,
     categories,
     category,
     setCategory,
@@ -102,6 +105,7 @@ export default function AuctionCatalog({ user, savedIds, onSave, savedOnly, setS
                 onChange={(e) => filter(setSort, e.target.value)}
               >
                 <option value="ending">Sắp kết thúc</option>
+                {nearby && <option value="nearest">Gần tôi nhất</option>}
                 <option value="newest">Mới đăng</option>
                 <option value="price-low">Giá tăng dần</option>
                 <option value="price-high">Giá giảm dần</option>
@@ -109,6 +113,7 @@ export default function AuctionCatalog({ user, savedIds, onSave, savedOnly, setS
               </select>
             </label>
           </div>
+          <NearbyFilter value={nearby} onApply={setNearby} />
           <div className="found-catalog-filters">
             <div className="found-status-tabs" aria-label="Trạng thái phiên">
               {[

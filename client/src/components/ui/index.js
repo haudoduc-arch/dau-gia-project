@@ -9,3 +9,4 @@ export { Loading } from "./Loading.jsx";
 export { ErrorState } from "./ErrorState.jsx";
 export { ProductImage } from "./ProductImage.jsx";
 export { Pagination } from "./Pagination.jsx";
+export { ApprovalMark } from "./ApprovalMark.jsx";

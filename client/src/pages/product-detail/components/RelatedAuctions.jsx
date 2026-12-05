@@ -3,7 +3,7 @@
  */
 import { Link } from "react-router-dom";
 import { money } from "../../../shared/lib/format.js";
-import { ProductImage } from "../../../components/ui/index.js";
+import { ApprovalMark, ProductImage } from "../../../components/ui/index.js";
 
 export default function RelatedAuctions({ a }) {
   return (
@@ -23,7 +23,9 @@ export default function RelatedAuctions({ a }) {
               <ProductImage src={item.image} alt={item.name} />
             </div>
             <small>{item.category}</small>
-            <h3>{item.name}</h3>
+            <h3>
+              {item.name} <ApprovalMark status={item.approval_status} />
+            </h3>
             <strong>{money(item.current_price)}</strong>
           </Link>
         ))}

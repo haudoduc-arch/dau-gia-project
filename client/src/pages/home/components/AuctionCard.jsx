@@ -3,7 +3,7 @@
  */
 import { Link } from "react-router-dom";
 import { money, remaining } from "../../../shared/lib/format.js";
-import { Badge, ProductImage, Symbol } from "../../../components/ui/index.js";
+import { ApprovalMark, Badge, ProductImage, Symbol } from "../../../components/ui/index.js";
 
 export default function AuctionCard({ savedIds, onSave, t, now, a, phase }) {
   return (
@@ -49,9 +49,18 @@ export default function AuctionCard({ savedIds, onSave, t, now, a, phase }) {
       <div className="lot-details">
         <div className="lot-category">{t.categoryNames[a.category] || a.category}</div>
         <h3>
-          <Link to={`/product/${a.id}`}>{a.name}</Link>
+          <Link to={`/product/${a.id}`}>{a.name}</Link> <ApprovalMark status={a.approval_status} />
         </h3>
         <p className="lot-condition">{a.condition}</p>
+        {a.location_label && (
+          <p className="lot-location" title={a.location_label}>
+            {a.distance_km != null
+              ? Number(a.distance_km).toLocaleString("vi-VN", { maximumFractionDigits: 1 }) +
+                " km · "
+              : ""}
+            {a.location_label}
+          </p>
+        )}
         <div className="lot-card-footer">
           <div>
             <span className="bid-label">{a.bid_count ? "Giá hiện tại" : "Giá khởi điểm"}</span>

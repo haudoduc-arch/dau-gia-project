@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useReducer } from "react";
 import { io } from "socket.io-client";
 import { API_URL } from "../../../shared/api/client.js";
 import { phaseOf } from "../../../shared/lib/format.js";
+import { distanceKm } from "../../../features/location/distance.js";
 import { actions, reducer } from "../duck.js";
 
 export function useCatalog({
@@ -16,6 +17,7 @@ export function useCatalog({
   const [state, dispatch] = useReducer(reducer, undefined, () => ({
     categories: [],
     category: "",
+    nearby: null,
     status: "ALL",
     sort: "ending",
     search: "",
@@ -26,8 +28,20 @@ export function useCatalog({
     error: "",
     now: (() => Date.now())(),
   }));
-  const { categories, category, status, sort, search, query, page, data, loading, error, now } =
-    state;
+  const {
+    categories,
+    category,
+    status,
+    sort,
+    search,
+    query,
+    page,
+    data,
+    loading,
+    error,
+    now,
+    nearby,
+  } = state;
   const setCategories = useCallback(
     (payload) => dispatch(actions.setField("categories", payload)),
     [],
@@ -43,6 +57,11 @@ export function useCatalog({
   const setError = useCallback((payload) => dispatch(actions.setField("error", payload)), []);
   const setNow = useCallback((payload) => dispatch(actions.setField("now", payload)), []);
 
+  function setNearby(value) {
+    dispatch(actions.setField("nearby", value));
+    setPage(1);
+    if (!value && sort === "nearest") setSort("ending");
+  }
   const requestNumber = useRef(0),
     offset = useRef(0);
   const userId = user?.id;
@@ -64,23 +83,30 @@ export function useCatalog({
     try {
       let response;
       if (savedOnly) {
-        const all = userId ? await homeApi.watchlist() : [];
+        const all = (userId ? await homeApi.watchlist() : []).map((a) => ({
+          ...a,
+          distance_km:
+            nearby && a.latitude != null && a.longitude != null ? distanceKm(nearby, a) : null,
+        }));
         const filtered = all.filter(
           (a) =>
             (!category || a.category_id === category) &&
             (!query || a.name.toLowerCase().includes(query.toLowerCase())) &&
-            (status === "ALL" || phaseOf(a) === status),
+            (status === "ALL" || phaseOf(a) === status) &&
+            (!nearby || (a.distance_km != null && a.distance_km <= nearby.radiusKm)),
         );
         filtered.sort((a, b) =>
-          sort === "bids"
-            ? b.bid_count - a.bid_count
-            : sort === "price-low"
-              ? Number(a.current_price) - Number(b.current_price)
-              : sort === "price-high"
-                ? Number(b.current_price) - Number(a.current_price)
-                : sort === "newest"
-                  ? Date.parse(b.created_at) - Date.parse(a.created_at)
-                  : Date.parse(a.end_time) - Date.parse(b.end_time),
+          sort === "nearest"
+            ? a.distance_km - b.distance_km
+            : sort === "bids"
+              ? b.bid_count - a.bid_count
+              : sort === "price-low"
+                ? Number(a.current_price) - Number(b.current_price)
+                : sort === "price-high"
+                  ? Number(b.current_price) - Number(a.current_price)
+                  : sort === "newest"
+                    ? Date.parse(b.created_at) - Date.parse(a.created_at)
+                    : Date.parse(a.end_time) - Date.parse(b.end_time),
         );
         response = {
           items: filtered.slice((page - 1) * 12, page * 12),
@@ -99,6 +125,13 @@ export function useCatalog({
           status,
           search: query,
           ...(category ? { category } : {}),
+          ...(nearby
+            ? {
+                latitude: String(nearby.latitude),
+                longitude: String(nearby.longitude),
+                radiusKm: String(nearby.radiusKm),
+              }
+            : {}),
         });
         response = await homeApi.auctions(params);
       }
@@ -114,6 +147,7 @@ export function useCatalog({
     }
   }, [
     category,
+    nearby,
     status,
     sort,
     query,
@@ -161,6 +195,8 @@ export function useCatalog({
   }
 
   return {
+    nearby,
+    setNearby,
     categories,
     category,
     setCategory,

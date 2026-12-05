@@ -36,6 +36,10 @@ export default function ListingReview({ categories, form, imageUrls }) {
           <dd>{new Date(form.endTime).toLocaleString("vi-VN")}</dd>
         </div>
         <div>
+          <dt>Địa điểm giao nhận</dt>
+          <dd>{form.location?.label || "Chưa có vị trí"}</dd>
+        </div>
+        <div>
           <dt>Số ảnh</dt>
           <dd>{imageUrls.length}</dd>
         </div>

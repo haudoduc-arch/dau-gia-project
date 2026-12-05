@@ -11,8 +11,21 @@ import ListingGuide from "./components/ListingGuide.jsx";
 import { useCreateAuction } from "./hooks/useCreateAuction.js";
 
 export default function CreateAuction() {
-  const { categories, error, busy, step, setStep, form, load, imageUrls, change, submit } =
-    useCreateAuction();
+  const {
+    categories,
+    error,
+    busy,
+    step,
+    setStep,
+    form,
+    load,
+    imageUrls,
+    change,
+    submit,
+    uploading,
+    setUploading,
+    addImage,
+  } = useCreateAuction();
   if (!categories)
     return error ? (
       <div className="found-page">
@@ -44,7 +57,14 @@ export default function CreateAuction() {
           {step === 1 ? (
             <>
               <ProductFields categories={categories} form={form} change={change} />
-              <DeliveryFields form={form} change={change} imageUrls={imageUrls} />
+              <DeliveryFields
+                form={form}
+                change={change}
+                imageUrls={imageUrls}
+                onUploaded={addImage}
+                onBusyChange={setUploading}
+                uploading={uploading}
+              />
               <AuctionSettings form={form} change={change} />
             </>
           ) : (
@@ -66,7 +86,7 @@ export default function CreateAuction() {
                 Chỉnh sửa thông tin
               </button>
             )}
-            <button className="found-button" disabled={busy || !categories.length}>
+            <button className="found-button" disabled={busy || uploading || !categories.length}>
               {busy
                 ? "Đang gửi…"
                 : step === 1

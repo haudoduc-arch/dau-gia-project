@@ -12,6 +12,7 @@ export function useCreateAuction() {
     categories: null,
     error: "",
     busy: false,
+    uploading: false,
     step: 1,
     form: {
       name: "",
@@ -24,6 +25,7 @@ export function useCreateAuction() {
       origin: "",
       includes: "",
       shippingInfo: "",
+      location: null,
       images: "",
       startingPrice: "1000000",
       customIncrement: "50000",
@@ -32,7 +34,8 @@ export function useCreateAuction() {
       endTime: "",
     },
   }));
-  const { categories, error, busy, step, form } = state;
+  const { categories, error, busy, uploading, step, form } = state;
+  const setUploading = useCallback((value) => dispatch(actions.setField("uploading", value)), []);
   const setCategories = useCallback(
     (payload) => dispatch(actions.setField("categories", payload)),
     [],
@@ -73,6 +76,8 @@ export function useCreateAuction() {
    * Kiểm các trường và điều kiện của form trước khi cho chuyển bước hoặc gửi lên máy chủ.
    */
   function validate(submittedAt) {
+    if (uploading) return "Vui lòng chờ tải ảnh xong trước khi tiếp tục.";
+    if (!form.location) return "Chọn địa điểm giao nhận để người mua tìm sản phẩm quanh họ.";
     if (!form.name.trim() || !form.categoryId || !form.condition.trim() || !form.description.trim())
       return "Vui lòng nhập tên, danh mục, tình trạng và mô tả sản phẩm.";
     if (
@@ -135,6 +140,7 @@ export function useCreateAuction() {
         description: form.description.trim(),
         story: form.story.trim(),
         shippingInfo: form.shippingInfo.trim(),
+        location: form.location,
         images: imageUrls,
         specifications: {
           material: form.material,
@@ -172,6 +178,19 @@ export function useCreateAuction() {
     form,
     load,
     imageUrls,
+    uploading,
+    setUploading,
+    addImage: (url) =>
+      setForm((current) => ({
+        ...current,
+        images: [
+          ...current.images
+            .split(/\r?\n/)
+            .map((value) => value.trim())
+            .filter(Boolean),
+          url,
+        ].join("\n"),
+      })),
     change,
     submit,
   };

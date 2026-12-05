@@ -60,6 +60,7 @@ async function createAuction(
     price = "100000",
     deposit = "10000",
     step = "10000",
+    location = { label: "E2E HCM", latitude: 10.77, longitude: 106.69 },
   } = {},
 ) {
   const value = await api(
@@ -78,6 +79,7 @@ async function createAuction(
         includes: "Box",
       },
       images: [ui + "/src/assets/hero.png"],
+      location,
       startingPrice: price,
       customIncrement: step,
       depositAmount: deposit,
@@ -445,7 +447,31 @@ test("Seller creates a detailed product, admin reviews it and verifies the selle
     moderating = await contextFor(browser, admin);
   try {
     const name = `E2E UI Listing ${tag}`;
+    await selling.context.grantPermissions(["geolocation"]);
+    await selling.context.setGeolocation({ latitude: 10.77, longitude: 106.69 });
+    await selling.page.route("**/api/uploads/config", (route) =>
+      route.fulfill({
+        json: { success: true, data: { enabled: true, maxBytes: 5242880, maxImages: 8 } },
+      }),
+    );
+    await selling.page.route("**/api/uploads/images", (route) =>
+      route.fulfill({
+        status: 201,
+        json: { success: true, data: { url: ui + "/src/assets/hero.png" } },
+      }),
+    );
     await selling.page.goto("/create-auction");
+    await selling.page.getByLabel("Ảnh từ máy tính", { exact: true }).setInputFiles({
+      name: "product.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=",
+        "base64",
+      ),
+    });
+    await expect(selling.page.locator(".upload-status")).toContainText("Đã tải");
+    await selling.page.getByRole("button", { name: "Dùng vị trí hiện tại", exact: true }).click();
+    await expect(selling.page.locator(".location-selected")).toContainText("Vị trí hiện tại");
     await selling.page.getByLabel("Tên sản phẩm", { exact: true }).fill(name);
     await selling.page.getByLabel("Tình trạng", { exact: true }).fill("Như mới");
     await selling.page
@@ -476,6 +502,9 @@ test("Seller creates a detailed product, admin reviews it and verifies the selle
     const value = (await (await created).json()).data;
     auctions.push(value);
     await expect(selling.page.getByRole("heading", { name, exact: true })).toBeVisible();
+    await expect(selling.page.locator(".product-title-with-approval .approval-mark")).toHaveCount(
+      0,
+    );
     await expect(selling.page.locator(".found-live-heading")).toContainText("Chờ duyệt");
     await moderating.page.goto("/profile?tab=admin");
     const row = moderating.page.locator(".found-moderation-row").filter({ hasText: name });
@@ -612,6 +641,66 @@ test("Scheduled registration requires rules consent, blocks early bids and publi
       path: "test-results/auction-published-result.png",
       fullPage: true,
     });
+  } finally {
+    await context.close();
+  }
+});
+
+test("Nearby search applies GPS radius, excludes far products, clears filter and handles denied GPS", async ({
+  browser,
+}) => {
+  const near = await createAuction("Nearby"),
+    far = await createAuction("Far away", {
+      location: { label: "E2E Hanoi", latitude: 21.03, longitude: 105.85 },
+    });
+  const context = await browser.newContext({
+    permissions: ["geolocation"],
+    geolocation: { latitude: 10.77, longitude: 106.69 },
+    viewport: { width: 390, height: 844 },
+  });
+  const page = await context.newPage();
+  try {
+    await page.goto("/");
+    await page.getByLabel("Tìm sản phẩm", { exact: true }).fill("E2E");
+    await page.locator(".nearby-filter summary").click();
+    await page.getByRole("button", { name: "Dùng vị trí hiện tại", exact: true }).click();
+    await expect(page.locator(".location-selected")).toBeVisible();
+    const applied = page.waitForResponse(
+      (r) => r.url().includes("/api/auctions?") && r.url().includes("radiusKm=10"),
+    );
+    await page.getByRole("button", { name: "Lọc quanh vị trí này", exact: true }).click();
+    await applied;
+    await page.getByLabel("Sắp xếp phiên đấu giá").selectOption("nearest");
+    await expect(page.locator(".lot-grid")).toContainText(near.name || "Nearby");
+    await expect(page.locator(".lot-grid")).not.toContainText(far.name || "Far away");
+    await expect(page.locator(".lot-location").first()).toContainText("km");
+    await expect(page.locator(".approval-mark").first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.getByRole("button", { name: "Xóa lọc vị trí", exact: true }).click();
+    await page.getByLabel("Tìm sản phẩm", { exact: true }).fill("E2E Far away " + tag);
+    await expect(page.locator(".lot-grid")).toContainText("Far away");
+    await context.clearPermissions();
+    await page.evaluate(() => {
+      navigator.geolocation.getCurrentPosition = (_, error) => error({ code: 1 });
+    });
+    await page.getByRole("button", { name: "Dùng vị trí hiện tại", exact: true }).click();
+    await expect(page.locator(".location-picker [role=alert]")).toBeVisible();
+    await page.route("**/api/locations/search?*", (route) =>
+      route.fulfill({
+        json: {
+          success: true,
+          data: [
+            { id: "test", label: "Địa điểm HCM kiểm thử", latitude: 10.77, longitude: 106.69 },
+          ],
+        },
+      }),
+    );
+    await page.getByLabel("Tìm quanh vị trí", { exact: true }).fill("HCM");
+    await page.getByRole("button", { name: "Tìm địa điểm", exact: true }).click();
+    await page.getByRole("button", { name: "Địa điểm HCM kiểm thử", exact: true }).click();
+    await expect(page.locator(".location-selected")).toContainText("Địa điểm HCM kiểm thử");
   } finally {
     await context.close();
   }
