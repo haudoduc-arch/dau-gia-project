@@ -8,7 +8,7 @@ let lastRequest = 0;
 let queued = 0;
 
 /** Dùng chung hàng đợi cho tìm tên và tra GPS, tối đa một request mỗi 1.1 giây. */
-async function geocode(key, endpoint, parameters, transform) {
+async function geocode(key, endpoint, parameters, transform, provider = "nominatim") {
   const cached = cache.get(key);
   if (cached && cached.expires > Date.now()) return cached.value;
   if (queued >= 5) fail(429, "Tra cứu địa điểm đang bận. Vui lòng thử lại sau.");
@@ -25,8 +25,9 @@ async function geocode(key, endpoint, parameters, transform) {
       const url = new URL(endpoint);
       url.search = new URLSearchParams({
         ...parameters,
-        format: "jsonv2",
-        "accept-language": "vi",
+        ...(provider === "geoapify"
+          ? { format: "json", lang: "vi", apiKey: process.env.GEOAPIFY_API_KEY.trim() }
+          : { format: "jsonv2", "accept-language": "vi" }),
       }).toString();
       let response;
       try {
@@ -40,7 +41,13 @@ async function geocode(key, endpoint, parameters, transform) {
         fail(503, "Chưa thể tra địa điểm. Vui lòng thử lại.");
       }
       if (response.status === 404) fail(404, "Chưa tìm thấy địa chỉ tại vị trí này.");
-      if (!response.ok) fail(503, "Dịch vụ địa điểm đang bận. Vui lòng thử lại sau.");
+      if (!response.ok) {
+        // Không log URL, tọa độ hoặc API key; chỉ ghi provider/status để chẩn đoán trên hosting.
+        console.warn(`[Geocoding] provider=${provider} status=${response.status}`);
+        if (provider === "geoapify" && [401, 403].includes(response.status))
+          fail(503, "Khóa dịch vụ địa điểm chưa hợp lệ hoặc bị giới hạn quyền truy cập.");
+        fail(503, "Dịch vụ địa điểm đang bận. Vui lòng thử lại sau.");
+      }
       let body;
       try {
         body = await response.json();
@@ -62,6 +69,37 @@ async function geocode(key, endpoint, parameters, transform) {
 
 export async function searchLocations(query) {
   const q = z.string().trim().min(3).max(200).parse(query);
+  if (process.env.GEOAPIFY_API_KEY?.trim()) {
+    return geocode(
+      "geoapify:search:" + q.toLocaleLowerCase("vi"),
+      "https://api.geoapify.com/v1/geocode/search",
+      { text: q, limit: "5" },
+      (body) => {
+        if (!Array.isArray(body?.results)) fail(502, "Dịch vụ địa điểm trả dữ liệu không hợp lệ.");
+        return body.results
+          .slice(0, 5)
+          .map((row, index) => ({
+            id: String(row.place_id || `geoapify-${index}-${row.lat}-${row.lon}`),
+            label: String(row.formatted || "")
+              .normalize("NFC")
+              .trim()
+              .slice(0, 300),
+            latitude: Number(row.lat),
+            longitude: Number(row.lon),
+            provider: "geoapify",
+          }))
+          .filter(
+            (row) =>
+              row.label &&
+              Number.isFinite(row.latitude) &&
+              Number.isFinite(row.longitude) &&
+              Math.abs(row.latitude) <= 90 &&
+              Math.abs(row.longitude) <= 180,
+          );
+      },
+      "geoapify",
+    );
+  }
   return geocode(
     "search:" + q.toLocaleLowerCase("vi"),
     process.env.GEOCODING_SEARCH_URL || "https://nominatim.openstreetmap.org/search",
@@ -106,6 +144,23 @@ export async function reverseLocation(input) {
     .parse(input);
   const lat = coordinates.latitude.toFixed(3),
     lon = coordinates.longitude.toFixed(3);
+  if (process.env.GEOAPIFY_API_KEY?.trim()) {
+    const address = await geocode(
+      `geoapify:reverse:${lat}:${lon}`,
+      "https://api.geoapify.com/v1/geocode/reverse",
+      { lat, lon, type: "street", limit: "1" },
+      (body) => {
+        if (!Array.isArray(body?.results)) fail(502, "Dịch vụ địa điểm trả dữ liệu không hợp lệ.");
+        const row = body.results[0];
+        if (!row) fail(404, "Chưa tìm thấy địa chỉ tại vị trí này.");
+        if (typeof row.formatted !== "string" || !row.formatted.trim())
+          fail(502, "Dịch vụ địa điểm trả dữ liệu không hợp lệ.");
+        return { label: row.formatted.normalize("NFC").trim().slice(0, 300), provider: "geoapify" };
+      },
+      "geoapify",
+    );
+    return { ...address, ...coordinates };
+  }
   // Tra tên khu vực bằng tọa độ làm tròn, không yêu cầu số nhà riêng tư.
   const address = await geocode(
     "reverse:" + lat + ":" + lon,

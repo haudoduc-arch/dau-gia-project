@@ -21,12 +21,14 @@ const seller = randomUUID(),
 let server, base, token;
 const cloudKeys = ["CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"];
 const originalCloud = Object.fromEntries(cloudKeys.map((key) => [key, process.env[key]]));
+const originalGeoapify = process.env.GEOAPIFY_API_KEY;
 const png = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=",
   "base64",
 );
 
 test.before(async () => {
+  delete process.env.GEOAPIFY_API_KEY;
   await pool.query(
     "INSERT INTO users(id,email,full_name,updated_at) VALUES($1,$2,'Discovery test',now())",
     [seller, `${seller}@test.invalid`],
@@ -50,6 +52,8 @@ test.after(async () => {
   for (const key of cloudKeys)
     if (originalCloud[key] === undefined) delete process.env[key];
     else process.env[key] = originalCloud[key];
+  if (originalGeoapify === undefined) delete process.env.GEOAPIFY_API_KEY;
+  else process.env.GEOAPIFY_API_KEY = originalGeoapify;
   await pool.end();
 });
 
@@ -308,5 +312,80 @@ test("reverse geocoding reports unavailable and malformed addresses without cach
     );
   } finally {
     globalThis.fetch = realFetch;
+  }
+});
+
+test("Geoapify supports search and reverse without exposing the key or changing GPS", async () => {
+  const realFetch = globalThis.fetch;
+  let calls = 0;
+  process.env.GEOAPIFY_API_KEY = "test-geocoding-key";
+  globalThis.fetch = async (url) => {
+    calls++;
+    const u = new URL(url);
+    assert.equal(u.origin, "https://api.geoapify.com");
+    assert.equal(u.searchParams.get("apiKey"), "test-geocoding-key");
+    assert.equal(u.searchParams.get("format"), "json");
+    assert.equal(u.searchParams.get("lang"), "vi");
+    if (u.pathname.endsWith("/reverse")) {
+      assert.equal(u.searchParams.get("lat"), "10.772");
+      assert.equal(u.searchParams.get("type"), "street");
+    } else {
+      assert.ok(u.searchParams.get("text"));
+    }
+    return Response.json({
+      results: [
+        {
+          place_id: "geo-test",
+          formatted: "Đường Lê Lợi, Bến Thành, Thành phố Hồ Chí Minh, Việt Nam",
+          lat: 10.8,
+          lon: 106.7,
+        },
+      ],
+    });
+  };
+  try {
+    const result = await reverseLocation({ latitude: 10.77181, longitude: 106.69742 });
+    assert.equal(result.provider, "geoapify");
+    assert.equal(result.latitude, 10.77181);
+    assert.equal(result.longitude, 106.69742);
+    assert.match(result.label, /Bến Thành/);
+    assert.ok(!JSON.stringify(result).includes("test-geocoding-key"));
+    await reverseLocation({ latitude: 10.77182, longitude: 106.69743 });
+    assert.equal(calls, 1);
+    const query = "Geoapify " + randomUUID();
+    const list = await searchLocations(query);
+    assert.equal(list[0].provider, "geoapify");
+    assert.equal(list[0].latitude, 10.8);
+    assert.ok(!JSON.stringify(list).includes("test-geocoding-key"));
+    assert.equal((await searchLocations(query))[0].id, "geo-test");
+    assert.equal(calls, 2);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.GEOAPIFY_API_KEY;
+  }
+});
+test("Geoapify handles invalid keys, empty addresses and recovery without storing errors", async () => {
+  const realFetch = globalThis.fetch;
+  process.env.GEOAPIFY_API_KEY = "test-recovery-key";
+  try {
+    globalThis.fetch = async () => Response.json({ message: "Invalid apiKey" }, { status: 401 });
+    await assert.rejects(
+      reverseLocation({ latitude: 40.123, longitude: 40.123 }),
+      (e) => e.status === 503 && !e.message.includes("test-recovery-key"),
+    );
+    globalThis.fetch = async () => Response.json({ results: [] });
+    await assert.rejects(
+      reverseLocation({ latitude: 40.123, longitude: 40.123 }),
+      (e) => e.status === 404,
+    );
+    globalThis.fetch = async () =>
+      Response.json({ results: [{ formatted: "Recovered named location" }] });
+    assert.equal(
+      (await reverseLocation({ latitude: 40.123, longitude: 40.123 })).label,
+      "Recovered named location",
+    );
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.GEOAPIFY_API_KEY;
   }
 });

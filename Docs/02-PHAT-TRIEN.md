@@ -189,7 +189,7 @@ npm.cmd run build
 npm.cmd run test:e2e
 ```
 
-Test BE cần DB local. Test giao diện cần BE, DB và Chrome; có thể chỉ định đường dẫn Chrome bằng `PLAYWRIGHT_CHROME`. Các test tự tạo dữ liệu riêng và dọn sau khi chạy. Nhóm kiểm thử hiện có 23 test BE và 11 kịch bản giao diện, bao gồm trả giá đồng thời, mất mạng, hoàn cọc, thanh toán, quản trị và đăng ký sớm.
+Test BE cần DB local. Test giao diện cần BE, DB và Chrome; có thể chỉ định đường dẫn Chrome bằng `PLAYWRIGHT_CHROME`. Các test tự tạo dữ liệu riêng và dọn sau khi chạy. Nhóm kiểm thử hiện có 25 test BE và 11 kịch bản giao diện, bao gồm trả giá đồng thời, mất mạng, hoàn cọc, thanh toán, quản trị và đăng ký sớm.
 
 ## 9. Cập nhật tài liệu và ảnh DB
 
@@ -272,3 +272,11 @@ BE cấp token ngẫu nhiên khi đăng nhập, chỉ lưu bản băm token tron
 FE lưu token và thông tin tài khoản tại localStorage với khóa auction-session để tab mới, tải lại trang và quay về từ VNPAY trong cùng trình duyệt/cùng origin tiếp tục dùng phiên đó. Mở tab mới đọc phiên và gọi auth/me để kiểm tra với BE. Đăng nhập/đăng xuất ở một tab được đồng bộ sang tab khác qua sự kiện storage; đăng xuất thu hồi token ở BE và xóa phiên trên trình duyệt. Phiên sessionStorage từ phiên bản cũ được chuyển một lần khi mở lại tab; dấu mốc chuyển đổi ngăn tab cũ khôi phục phiên đã logout. Phản hồi 401 của token cũ không được xóa token mới vừa đăng nhập.
 
 Localhost và 127.0.0.1, hai cổng khác nhau, tên miền cũ và tên miền mới là các origin khác nhau: cần đăng nhập lại khi chuyển giữa các địa chỉ đó. Hai trình duyệt, hai hồ sơ trình duyệt và chế độ ẩn danh cũng không tự chia sẻ phiên. Khi token hết hạn hoặc bị thu hồi, cần đăng nhập lại. Nếu trình duyệt chặn localStorage, FE chỉ giữ phiên trong tab như trước. Không đưa token vào URL hoặc log; tài liệu này chỉ mô tả cách lưu, không chứa token thật.
+
+### Tra địa chỉ GPS trên Render bằng Geoapify
+
+Nếu GPS đã lấy tọa độ nhưng API locations/reverse trả 503, dịch vụ tra địa điểm từ hosting chưa phản hồi thành công; việc lọc bán kính bằng GPS vẫn hoạt động. BE hỗ trợ Geoapify Free với API key riêng của dự án để thay provider Nominatim trên môi trường deploy.
+
+Tạo tài khoản tại https://myprojects.geoapify.com, tạo project và lấy API key. Thêm GEOAPIFY_API_KEY vào Environment của API mới trên Render rồi Save and deploy với source mới nhất. Không đặt key trong FE hoặc biến VITE_. Khi có key, cả tìm tên và reverse GPS tự dùng Geoapify; nếu để trống, code giữ endpoint Nominatim đã cấu hình. Không cần sửa CORS hay schema DB.
+
+Các lookup vẫn dùng hàng đợi giới hạn tốc độ và cache một giờ. Reverse gửi tọa độ làm tròn ba chữ số thập phân, yêu cầu mức đường/khu vực và giữ tọa độ gốc để lọc khoảng cách. FE ghi attribution OpenStreetMap và Powered by Geoapify khi dùng kết quả Geoapify. Gói Free hiện có 3.000 credits/ngày và một lần reverse là một credit; xem hạn mức tại https://www.geoapify.com/pricing/. Key bị giới hạn chỉ cho domain trình duyệt có thể không dùng được từ BE; kiểm tra các hạn chế key trong project nếu gặp HTTP 401/403. Không log request URL chứa key; log chẩn đoán chỉ ghi tên provider và mã HTTP.
