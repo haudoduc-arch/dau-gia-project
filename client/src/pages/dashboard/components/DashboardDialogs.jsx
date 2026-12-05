@@ -2,7 +2,7 @@
  * Hiển thị các cửa sổ xác nhận thao tác ở hồ sơ; nhận dữ liệu và callback từ module sở hữu.
  */
 import { money } from "../../../shared/lib/format.js";
-import { Modal } from "../../../components/ui/index.js";
+import { Modal, MoneyInput } from "../../../components/ui/index.js";
 import ReviewModal from "./ReviewModal.jsx";
 
 export default function DashboardDialogs({
@@ -21,28 +21,37 @@ export default function DashboardDialogs({
     <>
       {dialog?.type === "topup" && (
         <Modal title="Nạp tiền vào ví demo" busy={busy} onClose={() => setDialog(null)}>
-          <form className="found-form" onSubmit={topup}>
+          <form className="found-form wallet-topup-form" onSubmit={topup}>
             <p>Tiền demo chỉ phục vụ thử nghiệm đồ án. Tối đa 100 triệu VND mỗi lần nạp.</p>
             <label>
               Số tiền (VND)
-              <input
-                type="number"
+              <MoneyInput
                 min="1"
                 max="100000000"
-                step="1"
-                required
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                onValueChange={setAmount}
+                disabled={busy}
+                aria-label="Số tiền (VND)"
               />
             </label>
-            <div className="found-amount-options">
-              {["500000", "1000000", "5000000"].map((v) => (
-                <button type="button" key={v} onClick={() => setAmount(v)}>
+            <div className="found-amount-options" aria-label="Số tiền demo gợi ý">
+              {["100000", "500000", "1000000", "5000000"].map((v) => (
+                <button
+                  type="button"
+                  key={v}
+                  aria-pressed={amount === v}
+                  disabled={busy}
+                  onClick={() => setAmount(v)}
+                >
                   {money(v)}
                 </button>
               ))}
             </div>
-            <button className="found-button" disabled={busy}>
+            <div className="wallet-topup-total">
+              <span>Số tiền sẽ nạp</span>
+              <strong>{money(amount)}</strong>
+            </div>
+            <button className="found-button" disabled={busy || !amount}>
               {busy ? "Đang nạp…" : "Xác nhận nạp demo"}
             </button>
           </form>

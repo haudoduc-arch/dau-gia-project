@@ -2,7 +2,14 @@
  * Hiển thị form và lịch sử nạp VNPAY Sandbox; nhận dữ liệu và callback từ module sở hữu.
  */
 import { money, dateTime } from "../../../shared/lib/format.js";
-import { Badge, Empty, ErrorState, Modal, Symbol } from "../../../components/ui/index.js";
+import {
+  Badge,
+  Empty,
+  ErrorState,
+  Modal,
+  Symbol,
+  MoneyInput,
+} from "../../../components/ui/index.js";
 import { useOnlineTopups } from "../hooks/useOnlineTopups.js";
 
 export default function OnlineTopups({ methods, onWalletChanged }) {
@@ -22,8 +29,8 @@ export default function OnlineTopups({ methods, onWalletChanged }) {
     create,
   } = useOnlineTopups({ methods, onWalletChanged });
   return (
-    <section className="found-panel">
-      <div className="found-section-heading">
+    <section className="found-panel wallet-online-panel">
+      <div className="found-section-heading wallet-payment-heading">
         <div>
           <h2>Nạp qua cổng thanh toán</h2>
           <p className="found-muted">VNPAY Sandbox · giao dịch thử nghiệm, không dùng tiền thật</p>
@@ -55,7 +62,7 @@ export default function OnlineTopups({ methods, onWalletChanged }) {
             <thead>
               <tr>
                 <th>Yêu cầu</th>
-                <th>Số tiền</th>
+                <th className="wallet-money-cell">Số tiền</th>
                 <th>Trạng thái</th>
                 <th>Tạo lúc</th>
                 <th />
@@ -68,7 +75,7 @@ export default function OnlineTopups({ methods, onWalletChanged }) {
                     {value.id.slice(0, 8).toUpperCase()}
                     <small className="found-block">VNPAY Sandbox</small>
                   </td>
-                  <td>{money(value.amount)}</td>
+                  <td className="wallet-money-cell">{money(value.amount)}</td>
                   <td>
                     <Badge status={value.status}>{topupLabel(value.status)}</Badge>
                   </td>
@@ -90,25 +97,40 @@ export default function OnlineTopups({ methods, onWalletChanged }) {
       )}
       {creating && (
         <Modal title="Nạp qua VNPAY Sandbox" busy={busy} onClose={() => setCreating(false)}>
-          <form className="found-form" onSubmit={create}>
+          <form className="found-form wallet-topup-form" onSubmit={create}>
             <p>
               Thử thanh toán bằng thông tin thử nghiệm trên cổng VNPAY. Số tiền từ 5.000 đến
               100.000.000 VND.
             </p>
             <label>
               Số tiền nạp online (VND)
-              <input
-                type="number"
-                required
-                min="5000"
-                max="100000000"
-                step="1"
+              <MoneyInput
+                min={methods?.vnpay.minimum || "5000"}
+                max={methods?.vnpay.maximum || "100000000"}
                 disabled={busy}
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                onValueChange={setAmount}
+                aria-label="Số tiền nạp online (VND)"
               />
             </label>
-            <button className="found-button" disabled={busy}>
+            <div className="found-amount-options" aria-label="Số tiền online gợi ý">
+              {["100000", "500000", "1000000", "2000000"].map((value) => (
+                <button
+                  type="button"
+                  key={value}
+                  aria-pressed={amount === value}
+                  disabled={busy}
+                  onClick={() => setAmount(value)}
+                >
+                  {money(value)}
+                </button>
+              ))}
+            </div>
+            <div className="wallet-topup-total">
+              <span>Số tiền yêu cầu nạp</span>
+              <strong>{money(amount)}</strong>
+            </div>
+            <button className="found-button" disabled={busy || !amount}>
               {busy ? "Đang tạo yêu cầu…" : "Tạo yêu cầu thanh toán"}
             </button>
           </form>

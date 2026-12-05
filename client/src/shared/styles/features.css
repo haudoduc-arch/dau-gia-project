@@ -2189,3 +2189,205 @@ textarea,
 select {
   line-height: 1.6;
 }
+
+/* Bố cục ví và nạp tiền: căn nút/số tiền nhất quán, giữ dòng ghi chú tự xuống hàng. */
+.wallet-page {
+  min-width: 0;
+}
+.wallet-page .found-wallet-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 24px;
+  align-items: center;
+  padding: 28px;
+}
+.wallet-page .found-wallet-card > div {
+  min-width: 0;
+}
+.wallet-page .wallet-balance-label {
+  display: block;
+  margin-top: 12px;
+  font-size: 12px;
+  color: #d1dfce;
+}
+.wallet-page .found-wallet-card strong {
+  font: 600 clamp(27px, 3.2vw, 38px)/1.4 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+  margin: 4px 0 8px;
+  overflow-wrap: anywhere;
+}
+.wallet-page .found-wallet-card > button {
+  min-height: 44px;
+  margin: 0;
+  white-space: normal;
+}
+.wallet-page .found-footnote {
+  line-height: 1.8;
+  margin: 14px 0 22px;
+}
+.wallet-payment-heading {
+  align-items: center;
+  gap: 20px;
+}
+.wallet-payment-heading > div {
+  min-width: 0;
+  flex: 1;
+}
+.wallet-payment-heading .found-muted {
+  white-space: normal;
+  line-height: 1.8;
+  margin: 6px 0 0;
+}
+.wallet-payment-heading > button {
+  flex-shrink: 0;
+  min-height: 44px;
+}
+.wallet-online-panel h2 {
+  font-size: clamp(22px, 2.5vw, 28px);
+  line-height: 1.45;
+}
+.wallet-online-panel .found-empty {
+  padding: 28px 16px;
+}
+.wallet-money-cell {
+  text-align: right !important;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.wallet-page .found-table td,
+.wallet-page .found-table th {
+  vertical-align: middle;
+}
+.wallet-topup-form {
+  display: grid;
+  gap: 18px;
+}
+.wallet-topup-form > p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.8;
+  color: #647362;
+}
+.wallet-topup-form > label {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.money-field {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.money-input-wrap {
+  position: relative;
+  min-width: 0;
+}
+.found-form .money-input-wrap input {
+  width: 100%;
+  min-width: 0;
+  height: 58px;
+  margin: 0;
+  padding: 12px 66px 12px 14px;
+  font: 600 23px/1.4 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  border-radius: 10px;
+  box-sizing: border-box;
+  color: #173a32;
+}
+.money-input-unit {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #65755e;
+  font: 500 12px/1 var(--font-body);
+  pointer-events: none;
+}
+.money-input-limit {
+  font-size: 11px;
+  line-height: 1.7;
+  font-weight: 400;
+  color: #687762;
+}
+.wallet-topup-form .found-amount-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.wallet-topup-form .found-amount-options button {
+  min-width: 0;
+  min-height: 42px;
+  padding: 9px 8px;
+  border: 1px solid #d4dfcd;
+  border-radius: 9px;
+  background: #fafbf7;
+  color: #315640;
+  font: 500 13px/1.5 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.wallet-topup-form .found-amount-options button[aria-pressed="true"] {
+  background: #e7efdf;
+  border-color: #53744a;
+  color: #214132;
+}
+.wallet-topup-form .found-amount-options button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.wallet-topup-total {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 14px;
+  border-radius: 10px;
+  background: #f0f4e9;
+}
+.wallet-topup-total span {
+  font-size: 12px;
+  color: #596e50;
+}
+.wallet-topup-total strong {
+  color: #214132;
+  font: 600 20px/1.5 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.wallet-topup-form > .found-button {
+  width: 100%;
+  min-height: 46px;
+  margin: 0;
+  justify-content: center;
+}
+@media (max-width: 640px) {
+  .wallet-page .found-wallet-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 22px;
+  }
+  .wallet-page .found-wallet-card > button {
+    width: 100%;
+  }
+  .wallet-payment-heading {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+  .wallet-payment-heading > button {
+    width: 100%;
+  }
+  .wallet-page .found-panel {
+    padding: 18px;
+  }
+  .wallet-page .found-table {
+    min-width: 540px;
+  }
+  .wallet-topup-total {
+    align-items: flex-start;
+  }
+}

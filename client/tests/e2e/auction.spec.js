@@ -779,3 +779,85 @@ test("GPS address fallback and late responses preserve the chosen location", asy
     await context.close();
   }
 });
+
+test("Top-up forms format VND, preserve raw API amount and stay within mobile layout", async ({
+  browser,
+}) => {
+  const { context, page } = await contextFor(browser, buyerA);
+  const requests = [];
+  const fake = {
+    id: randomUUID(),
+    amount: "1000000",
+    status: "PENDING",
+    created_at: new Date().toISOString(),
+    expires_at: new Date(Date.now() + 900000).toISOString(),
+    checkout_url: "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html",
+  };
+  try {
+    await page.route("**/api/wallet/payment-methods", (route) =>
+      route.fulfill({
+        json: {
+          success: true,
+          data: {
+            demo: { enabled: true },
+            vnpay: { enabled: true, minimum: "5000", maximum: "100000000" },
+          },
+        },
+      }),
+    );
+    await page.route("**/api/wallet/topups/online", (route) => {
+      if (route.request().method() === "POST") {
+        requests.push(route.request().postDataJSON());
+        return route.fulfill({ status: 201, json: { success: true, data: fake } });
+      }
+      return route.fulfill({ json: { success: true, data: requests.length ? [fake] : [] } });
+    });
+    await page.goto("/profile?tab=wallet");
+    await page.getByRole("button", { name: "Nạp qua VNPAY", exact: true }).click();
+    const input = page.getByLabel("Số tiền nạp online (VND)", { exact: true });
+    await expect(input).toHaveValue("100.000");
+    await input.fill("1250000");
+    await expect(input).toHaveValue("1.250.000");
+    await input.fill("4.000");
+    await page.getByRole("button", { name: "Tạo yêu cầu thanh toán", exact: true }).click();
+    expect(requests).toHaveLength(0);
+    expect(await input.evaluate((e) => e.validity.valid)).toBe(false);
+    await page.getByRole("button", { name: "1.000.000 ₫", exact: true }).click();
+    await expect(input).toHaveValue("1.000.000");
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(
+      await page.locator(".wallet-topup-form").evaluate((e) =>
+        [...e.querySelectorAll("input,button,.wallet-topup-total")].every((n) => {
+          const r = n.getBoundingClientRect();
+          return r.left >= 0 && r.right <= innerWidth;
+        }),
+      ),
+    ).toBe(true);
+    await page.getByRole("button", { name: "Tạo yêu cầu thanh toán", exact: true }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Chi tiết nạp tiền", exact: true }),
+    ).toBeVisible();
+    expect(requests).toHaveLength(1);
+    expect(requests[0].amount).toBe("1000000");
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Nạp tiền demo", exact: true }).click();
+    await expect(page.getByLabel("Số tiền (VND)", { exact: true })).toHaveValue("1.000.000");
+    await page.getByLabel("Số tiền (VND)", { exact: true }).fill("100000001");
+    expect(
+      await page.getByLabel("Số tiền (VND)", { exact: true }).evaluate((e) => e.validity.valid),
+    ).toBe(false);
+    await page.getByLabel("Số tiền (VND)", { exact: true }).fill("");
+    await expect(
+      page.getByRole("button", { name: "Xác nhận nạp demo", exact: true }),
+    ).toBeDisabled();
+    await page.keyboard.press("Escape");
+    expect(
+      await page.locator(".wallet-payment-heading").evaluate((e) => {
+        const r = e.getBoundingClientRect();
+        return r.left >= 0 && r.right <= innerWidth;
+      }),
+    ).toBe(true);
+  } finally {
+    await context.close();
+  }
+});

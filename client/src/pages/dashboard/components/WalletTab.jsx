@@ -8,10 +8,11 @@ import OnlineTopups from "./OnlineTopups.jsx";
 
 export default function WalletTab({ data, refresh, open }) {
   return (
-    <>
+    <div className="wallet-page">
       <div className="found-wallet-card">
         <div>
           <span>VÍ CỦA BẠN</span>
+          <small className="wallet-balance-label">Số dư khả dụng</small>
           <strong>{money(data.wallet.balance)}</strong>
           <p>Đang giữ cọc {money(data.wallet.locked)}</p>
         </div>
@@ -36,7 +37,7 @@ export default function WalletTab({ data, refresh, open }) {
               <thead>
                 <tr>
                   <th>Phiên</th>
-                  <th>Số tiền</th>
+                  <th className="wallet-money-cell">Số tiền</th>
                   <th>Trạng thái</th>
                 </tr>
               </thead>
@@ -46,7 +47,7 @@ export default function WalletTab({ data, refresh, open }) {
                     <td>
                       <Link to={`/product/${d.auction_id}`}>{d.name}</Link>
                     </td>
-                    <td>{money(d.amount)}</td>
+                    <td className="wallet-money-cell">{money(d.amount)}</td>
                     <td>
                       <Badge status={d.status} />
                     </td>
@@ -67,7 +68,7 @@ export default function WalletTab({ data, refresh, open }) {
               <thead>
                 <tr>
                   <th>Giao dịch</th>
-                  <th>Số tiền</th>
+                  <th className="wallet-money-cell">Số tiền</th>
                   <th>Thời gian</th>
                 </tr>
               </thead>
@@ -79,7 +80,7 @@ export default function WalletTab({ data, refresh, open }) {
                         ? "Nạp ví qua VNPAY Sandbox"
                         : statusLabels[t.kind] || t.kind}
                     </td>
-                    <td>
+                    <td className="wallet-money-cell">
                       <strong>{money(t.amount)}</strong>
                     </td>
                     <td>{dateTime(t.created_at)}</td>
@@ -92,6 +93,6 @@ export default function WalletTab({ data, refresh, open }) {
           <Empty title="Ví của bạn chưa có giao dịch" />
         )}
       </div>
-    </>
+    </div>
   );
 }

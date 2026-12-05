@@ -10,3 +10,4 @@ export { ErrorState } from "./ErrorState.jsx";
 export { ProductImage } from "./ProductImage.jsx";
 export { Pagination } from "./Pagination.jsx";
 export { ApprovalMark } from "./ApprovalMark.jsx";
+export { MoneyInput } from "./MoneyInput.jsx";
