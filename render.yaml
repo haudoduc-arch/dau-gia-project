@@ -21,11 +21,11 @@ services:
         fromDatabase:
           name: auctionweb-haudoduc-db
           property: connectionString
-      # Confirm this origin against the actual static-site URL after creation.
+      # Allow both existing UI deployments; payment returns use the current UI URL.
       - key: CORS_ORIGINS
-        value: https://auctionweb-haudoduc-ui.onrender.com
+        value: https://auctionweb-haudoduc-ui-e5db.onrender.com,https://auctionweb-haudoduc-ui.onrender.com
       - key: FRONTEND_URL
-        value: https://auctionweb-haudoduc-ui.onrender.com
+        value: https://auctionweb-haudoduc-ui-e5db.onrender.com
       - key: ENABLE_DEMO_TOPUP
         value: "true"
       - key: ALLOW_REMOTE_DEMO_SEED
