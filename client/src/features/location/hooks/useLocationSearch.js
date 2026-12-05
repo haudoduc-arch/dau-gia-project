@@ -50,7 +50,7 @@ export function useLocationSearch(onChange) {
         try {
           const address = await locationApi.reverse(coords.latitude, coords.longitude);
           if (current !== version.current) return;
-          select({ ...coordinates, label: address.label });
+          select({ ...coordinates, label: address.label, provider: address.provider });
         } catch {
           if (current !== version.current) return;
           select({ ...coordinates, label: "Khu vực vị trí hiện tại" });

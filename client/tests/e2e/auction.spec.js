@@ -464,7 +464,12 @@ test("Seller creates a detailed product, admin reviews it and verifies the selle
       route.fulfill({
         json: {
           success: true,
-          data: { label: "Phường Bến Thành, TP. Hồ Chí Minh", latitude: 10.77, longitude: 106.69 },
+          data: {
+            label: "Phường Bến Thành, TP. Hồ Chí Minh",
+            provider: "geoapify",
+            latitude: 10.77,
+            longitude: 106.69,
+          },
         },
       }),
     );
@@ -670,7 +675,12 @@ test("Nearby search applies GPS radius, excludes far products, clears filter and
       route.fulfill({
         json: {
           success: true,
-          data: { label: "Phường Bến Thành, TP. Hồ Chí Minh", latitude: 10.77, longitude: 106.69 },
+          data: {
+            label: "Phường Bến Thành, TP. Hồ Chí Minh",
+            provider: "geoapify",
+            latitude: 10.77,
+            longitude: 106.69,
+          },
         },
       }),
     );
@@ -679,6 +689,7 @@ test("Nearby search applies GPS radius, excludes far products, clears filter and
     await expect(page.getByLabel("Tìm quanh vị trí", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Dùng vị trí hiện tại", exact: true }).click();
     await expect(page.locator(".location-selected")).toBeVisible();
+    await expect(page.locator(".location-picker")).toContainText("Powered by Geoapify");
     const applied = page.waitForResponse(
       (r) => r.url().includes("/api/auctions?") && r.url().includes("radiusKm=10"),
     );

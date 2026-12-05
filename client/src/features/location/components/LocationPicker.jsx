@@ -4,6 +4,8 @@ import { useLocationSearch } from "../hooks/useLocationSearch.js";
 export function LocationPicker({ value, onChange, label = "Chọn vị trí", allowCurrent = true }) {
   const id = useId();
   const state = useLocationSearch(onChange);
+  const geoapify =
+    value?.provider === "geoapify" || state.results.some((item) => item.provider === "geoapify");
   return (
     <div className="location-picker">
       <label htmlFor={id}>{label}</label>
@@ -64,6 +66,15 @@ export function LocationPicker({ value, onChange, label = "Chọn vị trí", al
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
           OpenStreetMap
         </a>
+        {geoapify && (
+          <>
+            {" "}
+            · Powered by{" "}
+            <a href="https://www.geoapify.com/" target="_blank" rel="noreferrer">
+              Geoapify
+            </a>
+          </>
+        )}
         . Địa chỉ từ GPS là khu vực gần vị trí của bạn.
       </small>
     </div>
