@@ -15,6 +15,7 @@ export default function AuctionCard({ savedIds, onSave, t, now, a, phase }) {
           aria-label={`Xem chi tiết ${a.name}`}
         >
           <ProductImage className="lot-image" src={a.image} alt={a.name} />
+          <ApprovalMark status={a.approval_status} />
           <span className="lot-badge">
             <Badge status={phase} />
           </span>
@@ -49,7 +50,7 @@ export default function AuctionCard({ savedIds, onSave, t, now, a, phase }) {
       <div className="lot-details">
         <div className="lot-category">{t.categoryNames[a.category] || a.category}</div>
         <h3>
-          <Link to={`/product/${a.id}`}>{a.name}</Link> <ApprovalMark status={a.approval_status} />
+          <Link to={`/product/${a.id}`}>{a.name}</Link>
         </h3>
         <p className="lot-condition">{a.condition}</p>
         {a.location_label && (

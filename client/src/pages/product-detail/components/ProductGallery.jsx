@@ -2,7 +2,7 @@
  * Hiển thị ảnh, mô tả, thông số và quy tắc sản phẩm; nhận dữ liệu và callback từ module sở hữu.
  */
 import AuctionRules from "./AuctionRules.jsx";
-import { Badge, ProductImage } from "../../../components/ui/index.js";
+import { ApprovalMark, Badge, ProductImage } from "../../../components/ui/index.js";
 
 export default function ProductGallery({
   a,
@@ -17,6 +17,7 @@ export default function ProductGallery({
     <section className="product-gallery" aria-label="Ảnh sản phẩm">
       <div className="product-main-image">
         <ProductImage src={selectedImage} alt={a.name} />
+        <ApprovalMark status={a.approval_status} />
         <span className="product-image-badge">
           <Badge status={phase} />
         </span>

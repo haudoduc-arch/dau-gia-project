@@ -502,9 +502,7 @@ test("Seller creates a detailed product, admin reviews it and verifies the selle
     const value = (await (await created).json()).data;
     auctions.push(value);
     await expect(selling.page.getByRole("heading", { name, exact: true })).toBeVisible();
-    await expect(selling.page.locator(".product-title-with-approval .approval-mark")).toHaveCount(
-      0,
-    );
+    await expect(selling.page.locator(".product-main-image .approval-mark")).toHaveCount(0);
     await expect(selling.page.locator(".found-live-heading")).toContainText("Chờ duyệt");
     await moderating.page.goto("/profile?tab=admin");
     const row = moderating.page.locator(".found-moderation-row").filter({ hasText: name });

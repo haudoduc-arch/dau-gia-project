@@ -4,7 +4,7 @@
  */
 import { Link } from "react-router-dom";
 import { money, dateTime, remaining } from "../../../shared/lib/format.js";
-import { ApprovalMark, Badge, Symbol } from "../../../components/ui/index.js";
+import { Badge, Symbol } from "../../../components/ui/index.js";
 
 export default function AuctionPanel({
   id,
@@ -29,10 +29,7 @@ export default function AuctionPanel({
       <div className="product-category">
         {a.category} <span>·</span> Mã {id.slice(0, 8).toUpperCase()}
       </div>
-      <div className="product-title-with-approval">
-        <h1>{a.name}</h1>
-        <ApprovalMark status={a.approval_status} />
-      </div>
+      <h1>{a.name}</h1>
       {a.location_label && <p className="lot-location">Địa điểm giao nhận: {a.location_label}</p>}
       <div className="product-condition">{a.condition}</div>
       <div className="product-seller">
