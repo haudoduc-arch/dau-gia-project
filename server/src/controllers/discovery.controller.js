@@ -2,7 +2,7 @@
 import multer from "multer";
 import { endpoint } from "../utils/endpoint.js";
 import { fail } from "../utils/domain-error.js";
-import { searchLocations } from "../services/location.service.js";
+import { searchLocations, reverseLocation } from "../services/location.service.js";
 import {
   MAX_IMAGE_BYTES,
   uploadConfiguration,
@@ -16,6 +16,13 @@ const parser = multer({
 const uploads = new Map();
 let activeUploads = 0;
 export const locations = endpoint((req) => searchLocations(req.urlObject.searchParams.get("q")));
+/** GET /api/locations/reverse: Tra tên khu vực từ GPS; không ghi tọa độ người mua vào DB. */
+export const locationAddress = endpoint((req) =>
+  reverseLocation({
+    latitude: req.urlObject.searchParams.get("latitude") ?? undefined,
+    longitude: req.urlObject.searchParams.get("longitude") ?? undefined,
+  }),
+);
 export const imageConfiguration = endpoint(() => uploadConfiguration());
 /** POST /api/uploads/images: Nhận một ảnh tối đa 5 MB và trả URL Cloudinary; cần đăng nhập. */
 export const uploadImage = async (req, res, next) => {

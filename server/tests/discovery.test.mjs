@@ -10,7 +10,7 @@ import { session } from "../src/services/auth.service.js";
 import { listAuctions, insertCatalogAuction } from "../src/repositories/catalog.repository.js";
 import { nearbyInput } from "../src/validators/location.validator.js";
 import { validateImage, uploadConfiguration } from "../src/services/image-upload.service.js";
-import { searchLocations } from "../src/services/location.service.js";
+import { searchLocations, reverseLocation } from "../src/services/location.service.js";
 
 if (!["localhost", "127.0.0.1", "[::1]"].includes(new URL(process.env.DATABASE_URL).hostname))
   throw new Error("Discovery tests require local DB.");
@@ -248,6 +248,64 @@ test("manual geocoding is cached and returns only bounded labels and coordinates
     assert.deepEqual(await searchLocations(q), first);
     assert.equal(calls, 1);
     assert.equal(first[0].latitude, 10.77);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+test("reverse geocoding returns a nearby name while preserving original GPS and caching rounded coordinates", async () => {
+  const realFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async (url) => {
+    calls++;
+    const u = new URL(url);
+    assert.equal(u.pathname, "/reverse");
+    assert.equal(u.searchParams.get("lat"), "10.772");
+    assert.equal(u.searchParams.get("zoom"), "14");
+    return Response.json({
+      display_name: "Phường Bến Thành, Thành phố Hồ Chí Minh, Việt Nam",
+      lat: "10.8",
+      lon: "106.7",
+    });
+  };
+  try {
+    const first = await reverseLocation({ latitude: 10.77181, longitude: 106.69742 });
+    assert.equal(first.latitude, 10.77181);
+    assert.equal(first.longitude, 106.69742);
+    assert.match(first.label, /Bến Thành/);
+    const second = await reverseLocation({ latitude: 10.77182, longitude: 106.69743 });
+    assert.equal(second.latitude, 10.77182);
+    assert.equal(calls, 1);
+    for (const input of [
+      {},
+      { latitude: "", longitude: 1 },
+      { latitude: null, longitude: null },
+      { latitude: 91, longitude: 1 },
+      { latitude: 1, longitude: 181 },
+    ])
+      await assert.rejects(reverseLocation(input));
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+test("reverse geocoding reports unavailable and malformed addresses without caching failures", async () => {
+  const realFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => Response.json({ error: "Unable to geocode" }, { status: 404 });
+    await assert.rejects(
+      reverseLocation({ latitude: 30, longitude: 30 }),
+      (error) => error.status === 404,
+    );
+    globalThis.fetch = async () => Response.json({ display_name: null });
+    await assert.rejects(
+      reverseLocation({ latitude: 30, longitude: 30 }),
+      (error) => error.status === 502,
+    );
+    globalThis.fetch = async () => Response.json({ display_name: "Recovered address" });
+    assert.equal(
+      (await reverseLocation({ latitude: 30, longitude: 30 })).label,
+      "Recovered address",
+    );
   } finally {
     globalThis.fetch = realFetch;
   }

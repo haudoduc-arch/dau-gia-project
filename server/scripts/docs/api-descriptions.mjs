@@ -2,6 +2,8 @@
  * Mô tả địa chỉ API theo thao tác người dùng; dùng khi xuất danh sách API và chú thích controller.
  */
 export const apiDescriptions = {
+  "GET locations/reverse":
+    "Tra tên khu vực gần vị trí GPS, giữ nguyên tọa độ gốc để lọc khoảng cách; không ghi DB.",
   "GET locations/search":
     "Tra địa điểm theo tên khi người dùng bấm tìm, trả nhãn và tọa độ từ OpenStreetMap.",
   "GET uploads/config": "Kiểm tra upload đã cấu hình và giới hạn ảnh; không trả khóa Cloudinary.",

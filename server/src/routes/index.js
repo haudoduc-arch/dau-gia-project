@@ -16,7 +16,12 @@ import { placeVerifiedBid } from "../controllers/bid.controller.js";
 import { catalogHistory } from "../controllers/catalog.controller.js";
 import { health } from "../controllers/health.controller.js";
 import { endpoints as topups } from "./topup.routes.js";
-import { locations, imageConfiguration, uploadImage } from "../controllers/discovery.controller.js";
+import {
+  locations,
+  locationAddress,
+  imageConfiguration,
+  uploadImage,
+} from "../controllers/discovery.controller.js";
 
 // Route definitions for the Express MVC application, including existing controllers.
 export const routes = [
@@ -30,6 +35,7 @@ export const routes = [
   ...topups,
   ["GET", "health", health, "public"],
   ["GET", "locations/search", locations, "public"],
+  ["GET", "locations/reverse", locationAddress, "public"],
   ["GET", "uploads/config", imageConfiguration, "user"],
   ["POST", "uploads/images", uploadImage, "user"],
   ["GET", "categories", category.categoryOptions, "public"],
