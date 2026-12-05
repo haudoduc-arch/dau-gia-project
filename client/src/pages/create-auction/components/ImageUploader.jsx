@@ -36,7 +36,7 @@ export default function ImageUploader({ count, onUploaded, onBusyChange }) {
     event.target.value = "";
     if (lock.current || !files.length) return;
     if (files.length + count > 8) {
-      notify({ type: "error", message: "Mỗi sản phẩm có tối đa 8 ảnh, gồm cả ảnh URL." });
+      notify({ type: "error", message: "Mỗi sản phẩm có tối đa 8 ảnh." });
       return;
     }
     lock.current = true;
@@ -86,7 +86,7 @@ export default function ImageUploader({ count, onUploaded, onBusyChange }) {
       <small className="found-muted">JPG, PNG, WebP · tối đa 5 MB/ảnh · tổng cộng 8 ảnh.</small>
       {config && !config.enabled && (
         <p role="status" className="found-muted">
-          Tải ảnh từ máy đang chờ cấu hình kho ảnh. Bạn có thể dán URL ảnh bên dưới.
+          Tính năng tải ảnh đang tạm thời chưa sẵn sàng. Vui lòng thử lại sau.
         </p>
       )}
       <ul className="upload-status" aria-live="polite">

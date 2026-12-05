@@ -91,7 +91,7 @@ export function useCreateAuction() {
         }
       })
     )
-      return "Chỉ dùng tối đa 8 URL ảnh http/https hợp lệ, mỗi ảnh một dòng.";
+      return "Mỗi sản phẩm có tối đa 8 ảnh. Một ảnh chưa hợp lệ, vui lòng bỏ ảnh đó và tải lại.";
     if (
       !/^\d{1,15}$/.test(form.startingPrice) ||
       BigInt(form.startingPrice) <= 0n ||

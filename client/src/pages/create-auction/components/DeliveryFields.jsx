@@ -17,17 +17,6 @@ export default function DeliveryFields({
     <section className="found-panel">
       <h2>Ảnh & giao nhận</h2>
       <ImageUploader count={imageUrls.length} onUploaded={onUploaded} onBusyChange={onBusyChange} />
-      <label>
-        Hoặc dán URL ảnh — tối đa 8 ảnh, mỗi dòng một URL
-        <textarea
-          rows={3}
-          maxLength={16000}
-          disabled={uploading}
-          value={form.images}
-          placeholder="https://example.com/san-pham.jpg"
-          onChange={(e) => change("images", e.target.value)}
-        />
-      </label>
       {imageUrls.length > 0 && (
         <div className="found-upload-previews">
           {imageUrls.slice(0, 8).map((src, i) => (
