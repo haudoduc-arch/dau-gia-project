@@ -189,7 +189,7 @@ npm.cmd run build
 npm.cmd run test:e2e
 ```
 
-Test BE cần DB local. Test giao diện cần BE, DB và Chrome; có thể chỉ định đường dẫn Chrome bằng `PLAYWRIGHT_CHROME`. Các test tự tạo dữ liệu riêng và dọn sau khi chạy. Nhóm kiểm thử hiện có 15 test BE và 6 kịch bản giao diện, bao gồm trả giá đồng thời, mất mạng, hoàn cọc, thanh toán, quản trị và đăng ký sớm.
+Test BE cần DB local. Test giao diện cần BE, DB và Chrome; có thể chỉ định đường dẫn Chrome bằng `PLAYWRIGHT_CHROME`. Các test tự tạo dữ liệu riêng và dọn sau khi chạy. Nhóm kiểm thử hiện có 21 test BE và 7 kịch bản giao diện, bao gồm trả giá đồng thời, mất mạng, hoàn cọc, thanh toán, quản trị và đăng ký sớm.
 
 ## 9. Cập nhật tài liệu và ảnh DB
 
@@ -226,3 +226,23 @@ Cấu hình hiện tại dùng repo haudoduc-arch/dau-gia-project: FE lấy nhá
 Nếu Blueprint vẫn liên kết repo cũ, cập nhật render.yaml tại nhánh Blueprint đang theo dõi bằng cùng cấu hình mới rồi sync; thao tác này chuyển nguồn build của hai dịch vụ. File điều khiển Blueprint vẫn ở repo cũ cho đến khi thay liên kết Blueprint riêng. Khi đã chuyển nguồn, các lần push vào FE và Be của repo mới sẽ tự deploy dịch vụ tương ứng.
 
 Có thể kiểm tra nguồn thực tế tại /deployment.json trên FE và /api/health trên API: các trường repository, branch và commit phải khớp repo mới. Các trường này không chứa mật khẩu hoặc thông tin kết nối DB.
+
+## 11. Dấu duyệt, upload ảnh và tìm đấu giá quanh vị trí
+
+Tick xanh “Đã duyệt” xuất hiện khi approval_status là APPROVED. Nhãn này cho biết quản trị viên đã duyệt đăng bán, không phải chứng nhận chất lượng sản phẩm.
+
+### Cấu hình kho ảnh Cloudinary Free
+
+Đăng ký Cloudinary rồi lấy Cloud name, API Key và API Secret. Tại BE local .env hoặc Render → dịch vụ API → Environment, điền CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET. Lưu biến và deploy lại API, sau đó tải lại trang đăng bán. API Secret chỉ đặt ở BE; không đặt trong FE, biến VITE_ hoặc Git. Không cần unsigned upload preset vì BE ký yêu cầu upload.
+
+Form nhận ảnh JPG/PNG/WebP từ máy, tối đa 5 MB/ảnh và tổng cộng 8 ảnh gồm cả URL dán tay. Có xem trước, bỏ ảnh khỏi form và trạng thái thành công/lỗi từng ảnh. BE kiểm tra đăng nhập, loại nội dung, dung lượng, số lượt và số upload đồng thời. Cloudinary giữ ảnh, DB lưu URL, vì vậy Render khởi động lại không làm mất ảnh. Khi chưa cấu hình, form thông báo và vẫn cho dùng URL. Bỏ ảnh khỏi form không tự xóa tài nguyên trên Cloudinary; chủ tài khoản dọn ảnh chưa dùng trong kho ảnh. Gói Free có giới hạn sử dụng tại [Cloudinary Pricing](https://cloudinary.com/pricing).
+
+### Chọn vị trí và bán kính
+
+Người bán chọn địa điểm giao nhận bằng cách nhập tên, bấm Tìm địa điểm và chọn kết quả; hoặc bấm Dùng vị trí hiện tại. Địa điểm này được công khai trên sản phẩm, nên chọn nơi giao nhận phù hợp thay vì địa chỉ riêng tư. Form đăng bán mới yêu cầu chọn địa điểm. API vẫn nhận sản phẩm cũ thiếu tọa độ để giữ tương thích.
+
+Ở trang khám phá, mở Đấu giá quanh tôi, chọn vị trí và bán kính 0.1–500 km, rồi bấm Lọc quanh vị trí này. Có thể sắp xếp Gần tôi nhất, kết hợp từ khóa/danh mục/trạng thái và xóa riêng lọc vị trí. Khoảng cách tính theo đường thẳng từ địa điểm giao nhận đến tâm tìm kiếm, không phải quãng đường di chuyển. PostgreSQL lọc trước khi đếm và phân trang. Danh sách đã lưu cũng hỗ trợ lọc. Sản phẩm thiếu tọa độ không xuất hiện khi bật bán kính, nhưng vẫn xuất hiện khi tắt lọc.
+
+GPS chỉ chạy sau khi bấm nút; nếu từ chối quyền thì vẫn tìm được địa điểm bằng tên. Vị trí tìm của người mua không được lưu vào tài khoản hoặc DB sản phẩm. Dữ liệu cũ không bị gán địa chỉ giả; riêng bộ 48 sản phẩm hư cấu được bổ sung các vị trí minh họa ghi rõ địa điểm mẫu.
+
+Tra địa điểm dùng Nominatim/OpenStreetMap qua BE khi bấm tìm, không autocomplete. BE cache một giờ và giới hạn một yêu cầu mỗi 1.1 giây trên instance demo. Có thể đổi endpoint tương thích bằng GEOCODING_SEARCH_URL; giữ attribution OpenStreetMap. Không dùng để geocode hàng loạt. Tham khảo [chính sách Nominatim](https://operations.osmfoundation.org/policies/nominatim/).

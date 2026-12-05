@@ -145,7 +145,9 @@ Mỗi thao tác mới tạo một UUID mới. Nếu mất phản hồi và kiể
 
 | Nhóm | Tham số |
 | --- | --- |
-| GET auctions | page, limit, search, category (UUID), status (ALL/ACTIVE/SCHEDULED/ENDED), sort (ending/newest/price-low/price-high/bids). |
+| GET auctions | page, limit, search, category (UUID), status (ALL/ACTIVE/SCHEDULED/ENDED), sort (ending/newest/price-low/price-high/bids/nearest). Lọc quanh vị trí cần đồng thời latitude (-90..90), longitude (-180..180), radiusKm (0.1..500). nearest cần vị trí. Kết quả có distance_km theo đường thẳng; không lọc vị trí thì giá trị này là null. |
+| GET locations/search | q: tên địa điểm 3–200 ký tự; chỉ gọi khi bấm tìm, không autocomplete. Trả tối đa 5 lựa chọn với label, latitude, longitude. |
+| POST uploads/images | multipart/form-data, đúng một field file; bearer token; JPG/PNG/WebP tối đa 5 MB. Trả url HTTPS của Cloudinary. Lỗi 503 nếu chưa cấu hình kho ảnh, 413 khi quá dung lượng, 422 nếu sai định dạng, 429 khi tải quá nhiều. |
 | Lịch sử bids | page và limit. |
 | Notifications | page và limit. |
 | Báo cáo admin | from, to (YYYY-MM-DD); categoryId; search; status; page; limit. |

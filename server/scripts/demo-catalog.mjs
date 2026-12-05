@@ -2,6 +2,23 @@
  * Danh sách mô tả sản phẩm hư cấu phục vụ script thêm dữ liệu mẫu.
  */
 // Fictional auction inventory for the local graduation-project demo.
+// Public approximate meeting points for fictional products, not real sellers' addresses.
+export const demoPlaces = [
+  {
+    label: "Khu vực Bến Thành, TP. Hồ Chí Minh (địa điểm mẫu)",
+    latitude: 10.772,
+    longitude: 106.698,
+  },
+  { label: "Khu vực Hồ Gươm, Hà Nội (địa điểm mẫu)", latitude: 21.028, longitude: 105.852 },
+  { label: "Khu vực Hải Châu, Đà Nẵng (địa điểm mẫu)", latitude: 16.061, longitude: 108.222 },
+  { label: "Khu vực An Khánh, TP. Hồ Chí Minh (địa điểm mẫu)", latitude: 10.8, longitude: 106.725 },
+  { label: "Khu vực Tây Hồ, Hà Nội (địa điểm mẫu)", latitude: 21.069, longitude: 105.819 },
+  {
+    label: "Khu vực Bình Thạnh, TP. Hồ Chí Minh (địa điểm mẫu)",
+    latitude: 10.81,
+    longitude: 106.71,
+  },
+];
 export const demoCategories = [
   {
     category: "Watches",

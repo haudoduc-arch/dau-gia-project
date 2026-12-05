@@ -5,7 +5,7 @@ import "dotenv/config";
 import { createHash } from "node:crypto";
 import { pool, one, transaction } from "../src/config/database.js";
 import { hashPassword } from "../src/utils/password.js";
-import { demoCategories } from "./demo-catalog.mjs";
+import { demoCategories, demoPlaces } from "./demo-catalog.mjs";
 import { assertSeedTarget } from "./seed-target.mjs";
 
 const batch = process.argv.find((value) => value.startsWith("--batch="))?.slice(8) || "showcase-v1";
@@ -142,7 +142,17 @@ try {
         const key = `${batch}:${c}:${n}`,
           auctionId = id("auction:" + key),
           productId = id("product:" + key);
+        const place = demoPlaces[c];
         if (await one(db, "SELECT id FROM auctions WHERE id=$1", [auctionId])) {
+          await db.query("UPDATE products SET shipping_info=$2 WHERE id=$1 AND shipping_info=$3", [
+            productId,
+            `Hỗ trợ nhận tại ${place.label} hoặc gửi đơn vị vận chuyển. Người mua và người bán thống nhất phí và lịch giao nhận sau khi thanh toán.`,
+            "Hỗ trợ nhận trực tiếp tại TP. Hồ Chí Minh hoặc gửi đơn vị vận chuyển. Người mua và người bán thống nhất phí và lịch giao nhận sau khi thanh toán.",
+          ]);
+          await db.query(
+            "UPDATE products SET location_label=$2,latitude=$3,longitude=$4 WHERE id=$1 AND latitude IS NULL AND longitude IS NULL",
+            [productId, place.label, place.latitude + n * 0.001, place.longitude],
+          );
           skipped++;
           continue;
         }
@@ -193,7 +203,7 @@ try {
         const createdAt = new Date(Math.min(start.getTime() - HOUR, now - HOUR));
         const description = `${name} thuộc bộ sưu tập ${group.seller}. Sản phẩm có dấu vết sử dụng nhẹ và được mô tả rõ tình trạng để người mua cân nhắc trước khi tham gia.\n\nVui lòng xem toàn bộ ảnh, thông số và quy tắc đặt cọc. Có thể hẹn kiểm tra, đối chiếu phụ kiện khi giao nhận.\n\nDữ liệu mô phỏng phục vụ đồ án; ảnh minh họa có thể không trùng phiên bản sản phẩm.`;
         await db.query(
-          "INSERT INTO products(id,seller_id,category_id,name,condition,description,specifications,story,shipping_info,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,now())",
+          "INSERT INTO products(id,seller_id,category_id,name,condition,description,specifications,story,shipping_info,created_at,location_label,latitude,longitude,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,now())",
           [
             productId,
             owner.id,
@@ -208,8 +218,11 @@ try {
               includes: "Sản phẩm và phụ kiện được nêu trong mô tả; hộp bảo quản nếu có.",
             }),
             `Một món đồ được lưu giữ cẩn thận tại ${group.seller}, nay tìm chủ nhân mới biết trân trọng giá trị sử dụng và câu chuyện của nó.`,
-            "Hỗ trợ nhận trực tiếp tại TP. Hồ Chí Minh hoặc gửi đơn vị vận chuyển. Người mua và người bán thống nhất phí và lịch giao nhận sau khi thanh toán.",
+            `Hỗ trợ nhận tại ${place.label} hoặc gửi đơn vị vận chuyển. Người mua và người bán thống nhất phí và lịch giao nhận sau khi thanh toán.`,
             createdAt,
+            place.label,
+            place.latitude + n * 0.001,
+            place.longitude,
           ],
         );
         for (let image = 0; image < 2; image++)

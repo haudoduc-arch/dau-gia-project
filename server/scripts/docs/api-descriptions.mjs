@@ -2,6 +2,11 @@
  * Mô tả địa chỉ API theo thao tác người dùng; dùng khi xuất danh sách API và chú thích controller.
  */
 export const apiDescriptions = {
+  "GET locations/search":
+    "Tra địa điểm theo tên khi người dùng bấm tìm, trả nhãn và tọa độ từ OpenStreetMap.",
+  "GET uploads/config": "Kiểm tra upload đã cấu hình và giới hạn ảnh; không trả khóa Cloudinary.",
+  "POST uploads/images":
+    "Upload một ảnh JPG/PNG/WebP tối đa 5 MB từ máy, cần đăng nhập; trả URL Cloudinary.",
   "POST auth/register": "Tạo tài khoản người dùng và ví nội bộ.",
   "POST auth/login": "Đăng nhập bằng email/mật khẩu, trả tài khoản và token phiên.",
   "GET auth/me": "Lấy thông tin tài khoản đang đăng nhập.",

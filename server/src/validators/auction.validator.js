@@ -3,6 +3,7 @@
  */
 import { z } from "zod";
 import { uuid, money, positiveMoney } from "./common.validator.js";
+import { locationInput } from "./location.validator.js";
 
 export const auctionInput = z
   .object({
@@ -12,6 +13,7 @@ export const auctionInput = z
     description: z.string().max(20000).default(""),
     story: z.string().max(10000).default(""),
     shippingInfo: z.string().max(4000).default(""),
+    location: locationInput.nullable().optional(),
     specifications: z
       .object({
         material: z.string().max(300).default(""),
