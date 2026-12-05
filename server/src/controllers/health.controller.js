@@ -11,5 +11,17 @@ import { checkDatabase } from "../repositories/health.repository.js";
  */
 export const health = endpoint(async () => {
   await checkDatabase();
-  return { status: "ok", serverTime: new Date().toISOString() };
+  return {
+    status: "ok",
+    serverTime: new Date().toISOString(),
+    ...(process.env.RENDER === "true"
+      ? {
+          deployment: {
+            repository: process.env.RENDER_GIT_REPO_SLUG || null,
+            branch: process.env.RENDER_GIT_BRANCH || null,
+            commit: process.env.RENDER_GIT_COMMIT || null,
+          },
+        }
+      : {}),
+  };
 });

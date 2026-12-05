@@ -1,13 +1,13 @@
-﻿# Hướng dẫn chạy và phát triển
+# Hướng dẫn chạy và phát triển
 
 Tài liệu dành cho người mới nhận source. Nếu chưa rõ website hoạt động ra sao, hãy đọc [tổng quan](./01-TONG-QUAN.md) trước.
 
 ## 1. Source nằm ở đâu?
 
-| Phần                  | Thư mục đang sử dụng                      | Nhánh                   |
-| --------------------- | ----------------------------------------- | ----------------------- |
-| Backend, viết tắt BE  | `D:/Source/do-an/BE/auctionweb123/server` | `feature/backend-setup` |
-| Frontend, viết tắt FE | `D:/Source/do-an/FE/auctionweb123/client` | `main`                  |
+| Phần                  | Thư mục đang sử dụng                      | Nhánh |
+| --------------------- | ----------------------------------------- | ----- |
+| Backend, viết tắt BE  | `D:/Source/do-an/BE/auctionweb123/server` | `Be`  |
+| Frontend, viết tắt FE | `D:/Source/do-an/FE/auctionweb123/client` | `FE`  |
 
 BE xử lý tài khoản, quy tắc đấu giá và dữ liệu. FE là các màn hình người dùng nhìn thấy. Thư mục `client` còn nằm trong repo BE là bản giao diện cũ; giao diện đã nối API nằm trong repo FE ở dòng thứ hai.
 
@@ -205,9 +205,9 @@ Danh sách API lấy từ bảng route thực qua `npm.cmd run docs:api`. Khi th
 
 ## 10. Deploy bản demo miễn phí từ nhánh chưa merge
 
-File `render.yaml` ở gốc nhánh BE mô tả ba dịch vụ: API Express, giao diện tĩnh React và PostgreSQL 17. API và DB chọn Free, giao diện dùng Static Site miễn phí. Tất cả source lấy từ fork `haudoduc-arch/auctionweb123`: BE ở `feature/backend-setup`, FE ở `feature/frontend-integration`. Các PR vẫn có thể chờ review trong khi bản demo đang chạy.
+File `render.yaml` ở gốc nhánh BE mô tả ba dịch vụ: API Express, giao diện tĩnh React và PostgreSQL 17. API và DB chọn Free, giao diện dùng Static Site miễn phí. Tất cả source lấy từ repo `haudoduc-arch/dau-gia-project`: BE ở `Be`, FE ở `FE`. Các PR vẫn có thể chờ review trong khi bản demo đang chạy.
 
-Mở [Deploy trên Render](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2Fhaudoduc-arch%2Fauctionweb123%2Ftree%2Ffeature%2Fbackend-setup), đăng nhập và xem lại ba dịch vụ trước khi bấm tạo. Nếu màn hình yêu cầu chọn nhánh chứa Blueprint, chọn `feature/backend-setup`, đường dẫn `render.yaml`. Nhập `SEED_PASSWORD` ít nhất 12 ký tự; đây là mật khẩu các tài khoản mẫu và không được ghi vào Git. Kiểm tra API và PostgreSQL đều là **Free**, tránh chọn nâng cấp trả phí.
+Mở [Deploy trên Render](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2Fhaudoduc-arch%2Fdau-gia-project%2Ftree%2FBe), đăng nhập và xem lại ba dịch vụ trước khi bấm tạo. Nếu màn hình yêu cầu chọn nhánh chứa Blueprint, chọn `Be`, đường dẫn `render.yaml`. Nhập `SEED_PASSWORD` ít nhất 12 ký tự; đây là mật khẩu các tài khoản mẫu và không được ghi vào Git. Kiểm tra API và PostgreSQL đều là **Free**, tránh chọn nâng cấp trả phí.
 
 Khi khởi động, API chạy migration trước rồi mới nhận request. Cờ `ALLOW_REMOTE_DEMO_SEED=true` cho phép script thêm bộ sản phẩm, tài khoản, ví và lịch sử mẫu vào DB demo Render. Script không reset DB, không thay mật khẩu tài khoản đã tồn tại và không cộng tiền mẫu lặp khi khởi động lại. Sau lần chạy thành công có thể đặt cờ này thành `false` để giảm thời gian khởi động. Cờ này không tự cho phép seed các DB online khác ngoài môi trường Render.
 
@@ -218,3 +218,11 @@ Kiểm tra `https://<api-public>/api/health` trước, rồi thử đăng nhập
 Gói Free có giới hạn: API ngủ khi không nhận lưu lượng trong 15 phút, lần truy cập tiếp theo có thể chờ khoảng một phút. FE đặt thời gian chờ request 75 giây khi chạy trên Render. Worker chốt phiên cũng dừng trong lúc API ngủ và xử lý tiếp khi dịch vụ thức dậy; việc chấp nhận lượt trả giá vẫn kiểm tra hạn ở DB. Mở website trước buổi demo và giữ phòng đấu giá hoạt động. PostgreSQL Free hết hạn sau 30 ngày, phù hợp đợt demo một tuần nhưng cần xuất dữ liệu trước khi hết hạn.
 
 Tham khảo [Blueprint của Render](https://render.com/docs/blueprint-spec) và [giới hạn Free](https://render.com/docs/free). Việc có file cấu hình và push source chưa có nghĩa đã có URL chạy thật; cần hoàn tất bước tạo dịch vụ trong tài khoản Render và kiểm tra trạng thái Live.
+
+### Chuyển dịch vụ đang chạy sang repo mới
+
+Cấu hình hiện tại dùng repo haudoduc-arch/dau-gia-project: FE lấy nhánh FE, API lấy nhánh Be. Khi đổi repo cho dịch vụ có sẵn, giữ nguyên tên dịch vụ, DATABASE_URL và các biến môi trường để tiếp tục dùng DB và URL hiện tại. Không cần tạo PostgreSQL mới.
+
+Nếu Blueprint vẫn liên kết repo cũ, cập nhật render.yaml tại nhánh Blueprint đang theo dõi bằng cùng cấu hình mới rồi sync; thao tác này chuyển nguồn build của hai dịch vụ. File điều khiển Blueprint vẫn ở repo cũ cho đến khi thay liên kết Blueprint riêng. Khi đã chuyển nguồn, các lần push vào FE và Be của repo mới sẽ tự deploy dịch vụ tương ứng.
+
+Có thể kiểm tra nguồn thực tế tại /deployment.json trên FE và /api/health trên API: các trường repository, branch và commit phải khớp repo mới. Các trường này không chứa mật khẩu hoặc thông tin kết nối DB.

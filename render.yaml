@@ -1,12 +1,12 @@
-# Deploy the two existing branches from the fork without merging either PR.
+# Deploy frontend and backend from the separate branches in dau-gia-project.
 services:
   - type: web
     name: auctionweb-haudoduc-api
     runtime: node
     plan: free
     region: singapore
-    repo: https://github.com/haudoduc-arch/auctionweb123
-    branch: feature/backend-setup
+    repo: https://github.com/haudoduc-arch/dau-gia-project
+    branch: Be
     rootDir: server
     buildCommand: npm ci --include=dev && npm run check
     startCommand: node scripts/start-render.mjs
@@ -35,8 +35,8 @@ services:
   - type: web
     name: auctionweb-haudoduc-ui
     runtime: static
-    repo: https://github.com/haudoduc-arch/auctionweb123
-    branch: feature/frontend-integration
+    repo: https://github.com/haudoduc-arch/dau-gia-project
+    branch: FE
     rootDir: client
     buildCommand: npm ci --include=dev && npm run build
     staticPublishPath: dist
