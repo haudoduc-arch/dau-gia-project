@@ -15,6 +15,7 @@ const parser = multer({
 }).single("file");
 const uploads = new Map();
 let activeUploads = 0;
+/** GET /api/locations/search: tìm theo tên khi bấm tìm; tối đa 5 kết quả, không autocomplete. */
 export const locations = endpoint((req) => searchLocations(req.urlObject.searchParams.get("q")));
 /** GET /api/locations/reverse: Tra tên khu vực từ GPS; không ghi tọa độ người mua vào DB. */
 export const locationAddress = endpoint((req) =>
@@ -23,13 +24,15 @@ export const locationAddress = endpoint((req) =>
     longitude: req.urlObject.searchParams.get("longitude") ?? undefined,
   }),
 );
+/** GET /api/uploads/config: cho form biết kho ảnh đã bật và các giới hạn file được nhận. */
 export const imageConfiguration = endpoint(() => uploadConfiguration());
 /** POST /api/uploads/images: Nhận một ảnh tối đa 5 MB và trả URL Cloudinary; cần đăng nhập. */
 export const uploadImage = async (req, res, next) => {
   let acquired = false;
   try {
     if (!uploadConfiguration().enabled)
-      fail(503, "Upload ảnh chưa được cấu hình. Bạn có thể dùng đường dẫn ảnh.");
+      fail(503, "Upload ảnh chưa được cấu hình. Vui lòng thử lại sau.");
+    // Giới hạn theo người và tổng số upload trong instance trước khi Multer giữ file trong RAM.
     const now = Date.now();
     for (const [id, value] of uploads) if (value.expires <= now) uploads.delete(id);
     const bucket = uploads.get(req.user.id) || { count: 0, expires: now + 600000 };

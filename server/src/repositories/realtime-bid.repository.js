@@ -15,6 +15,7 @@ import { assertBidAmount } from "../domain/auction-rules.js";
 export async function bid(id, user, amount, requestKey) {
   if (!user.verified) fail(403, "Tài khoản chưa được xác minh.");
   const result = await transaction(async (db) => {
+    // Khóa dòng phiên buộc các lượt cạnh tranh kiểm tra lần lượt trên giá vừa được ghi mới nhất.
     const a = await lockAuction(db, id);
     const old = await one(db, "SELECT * FROM bids WHERE bidder_id=$1 AND request_key=$2", [
       user.id,
@@ -35,6 +36,7 @@ export async function bid(id, user, amount, requestKey) {
     if (!deposit) fail(403, "Cần đặt cọc trước khi trả giá.");
     const previous = await one(db, "SELECT id FROM bids WHERE auction_id=$1 LIMIT 1", [id]);
     assertBidAmount(a, amount, !!previous);
+    // Đọc giờ DB ngay lúc ghi, vì thời gian chờ khóa có thể kéo dài qua thời điểm đóng phiên.
     const accepted = await one(
       db,
       `WITH acceptance AS MATERIALIZED (SELECT clock_timestamp() AS at)

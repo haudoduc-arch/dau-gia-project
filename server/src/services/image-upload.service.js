@@ -3,6 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { fail } from "../utils/domain-error.js";
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+/** Chỉ trả trạng thái và giới hạn công khai cho FE, không trả thông tin xác thực Cloudinary. */
 export function uploadConfiguration() {
   return {
     enabled: Boolean(
@@ -15,6 +16,7 @@ export function uploadConfiguration() {
     mimeTypes: ["image/jpeg", "image/png", "image/webp"],
   };
 }
+/** Đối chiếu byte nhận dạng với MIME; không tin riêng tên file hoặc loại do trình duyệt gửi. */
 export function validateImage(file) {
   if (!file?.buffer?.length) fail(422, "Vui lòng chọn một ảnh.");
   if (file.buffer.length > MAX_IMAGE_BYTES) fail(413, "Mỗi ảnh không được quá 5 MB.");
@@ -32,15 +34,17 @@ export function validateImage(file) {
   if (!detected || file.mimetype !== detected) fail(422, "Chỉ nhận ảnh JPG, PNG hoặc WebP hợp lệ.");
   return detected;
 }
+/** Ký upload ở BE, gửi file sang kho ảnh và chỉ trả URL HTTPS đã kiểm tra cho form đăng bán. */
 export async function uploadProductImage(userId, file) {
   if (!uploadConfiguration().enabled)
-    fail(503, "Upload ảnh chưa được cấu hình. Bạn vẫn có thể dùng đường dẫn ảnh.");
+    fail(503, "Upload ảnh chưa được cấu hình. Vui lòng thử lại sau.");
   const mime = validateImage(file);
   const parameters = {
     folder: `dau-gia/products/${userId}`,
     public_id: randomUUID(),
     timestamp: String(Math.floor(Date.now() / 1000)),
   };
+  // Cloudinary yêu cầu tham số sắp theo tên, nối secret rồi băm SHA-256; không dùng HMAC VNPAY.
   const signed = Object.keys(parameters)
     .sort()
     .map((key) => `${key}=${parameters[key]}`)

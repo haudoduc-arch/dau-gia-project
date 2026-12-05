@@ -4,7 +4,7 @@ API là các địa chỉ để giao diện trao đổi với máy chủ. Tài l
 
 ## 1. Cách đọc một API
 
-Ví dụ `POST /api/auctions/:auctionId/bids`: POST là gửi một thao tác; thay `:auctionId` bằng mã phiên thật. Dữ liệu gửi trong body dạng JSON. Tên khóa trong JSON viết đúng như ví dụ.
+Ví dụ `POST /api/auctions/:auctionId/bids`: POST là gửi một thao tác; thay `:auctionId` bằng mã phiên thật. Dữ liệu gửi trong body dạng JSON, riêng API upload dùng multipart/form-data. Tên khóa trong JSON viết đúng như ví dụ.
 
 Sau khi đăng nhập, máy chủ trả `token`. Gửi token ở header cho các API cần tài khoản:
 
@@ -13,7 +13,7 @@ Authorization: Bearer <token nhận từ đăng nhập>
 Content-Type: application/json
 ```
 
-Token xác định ai đang thao tác. Không gửi userId hoặc role trong body để tự chọn người thực hiện.
+Token xác định ai đang thao tác. Không gửi userId hoặc role trong body để tự chọn người thực hiện. Đây là token ngẫu nhiên có hạn 7 ngày, BE lưu bản băm và kiểm tra quyền trong DB; không phải JWT. FE lưu phiên trong localStorage để dùng chung giữa các tab cùng origin.
 
 ## 2. Kết quả trả về
 
@@ -82,7 +82,16 @@ Lấy categoryId thật từ GET categories. Tài khoản tạo là người bá
 }
 ```
 
-Gửi body trên đến POST auctions. Giờ kết thúc phải ở tương lai và sau giờ bắt đầu. Có thể bổ sung story, shippingInfo và specifications.
+Gửi body trên đến POST auctions. Giờ kết thúc phải ở tương lai và sau giờ bắt đầu. Có thể bổ sung story, shippingInfo và specifications. URL ảnh trong ví dụ là chỗ thay bằng URL trả về từ upload, không phải ô nhập link trên UI.
+
+### Upload ảnh trước khi tạo phiên
+
+1. Gọi GET uploads/config với Bearer token để đọc enabled, maxBytes, maxImages và mimeTypes.
+2. Gửi từng file đến POST uploads/images, dạng multipart/form-data, field tên file, kèm Bearer token. Nếu dùng FormData, để trình duyệt tự đặt Content-Type và boundary.
+3. Lấy data.url từ kết quả, gom vào mảng images của POST auctions. Mỗi ảnh tối đa 5 MB, mỗi sản phẩm tối đa 8 ảnh JPG/PNG/WebP. BE kiểm tra nội dung và ký upload Cloudinary; không đưa API Secret vào FE.
+4. UI chọn địa điểm giao nhận và gửi location có label, latitude, longitude trong body tạo phiên. API còn chấp nhận thiếu location cho dữ liệu cũ.
+
+Tìm địa điểm bằng GET locations/search?q=... hoặc tra tên GPS bằng GET locations/reverse?latitude=...&longitude=... . Kết quả có label và tọa độ; khi dùng Geoapify có thêm provider=geoapify để hiển thị nguồn. Reverse giữ tọa độ GPS gốc để tính khoảng cách, không thay bằng tọa độ của địa danh. Xem ví dụ cấu hình provider tại hướng dẫn phát triển.
 
 ### Đồng ý quy chế và giữ cọc
 

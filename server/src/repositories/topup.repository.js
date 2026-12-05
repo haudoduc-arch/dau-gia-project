@@ -63,6 +63,7 @@ export const findByMerchantRef = (ref) =>
  */
 export async function processVerifiedIpn(params) {
   return transaction(async (db) => {
+    // Service đã kiểm chữ ký/merchant. Khóa yêu cầu nạp để IPN lặp không cùng cộng một khoản tiền.
     const topup = await one(db, "SELECT * FROM wallet_topups WHERE merchant_ref=$1 FOR UPDATE", [
       params.vnp_TxnRef,
     ]);
@@ -101,7 +102,7 @@ export async function processVerifiedIpn(params) {
       [params.vnp_TransactionNo, topup.id],
     );
     if (other) return { RspCode: "99", Message: "Transaction number already used" };
-    // A signed late delivery can confirm an earlier payment, even after local expiry.
+    // IPN hợp lệ đến muộn vẫn xác nhận khoản đã trả; hạn mở cổng không chứng minh chưa thanh toán.
     await db.query("UPDATE wallets SET balance=balance+$2,updated_at=now() WHERE user_id=$1", [
       topup.user_id,
       topup.amount,

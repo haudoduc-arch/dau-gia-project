@@ -1,4 +1,4 @@
-/** Tra tên địa điểm và địa chỉ từ GPS qua cùng hàng đợi cache/giới hạn Nominatim. */
+/** Tra địa điểm qua Geoapify khi có key, hoặc Nominatim; dùng chung cache và hàng đợi. */
 import { z } from "zod";
 import { fail } from "../utils/domain-error.js";
 
@@ -67,6 +67,7 @@ async function geocode(key, endpoint, parameters, transform, provider = "nominat
   }
 }
 
+/** Chuẩn hóa hai provider về cùng danh sách lựa chọn để FE không phụ thuộc cấu trúc bên ngoài. */
 export async function searchLocations(query) {
   const q = z.string().trim().min(3).max(200).parse(query);
   if (process.env.GEOAPIFY_API_KEY?.trim()) {
@@ -142,6 +143,7 @@ export async function reverseLocation(input) {
       ),
     })
     .parse(input);
+  // Chỉ làm tròn dữ liệu gửi đi tra tên; không dùng tọa độ địa danh để thay GPS tính bán kính.
   const lat = coordinates.latitude.toFixed(3),
     lon = coordinates.longitude.toFixed(3);
   if (process.env.GEOAPIFY_API_KEY?.trim()) {
