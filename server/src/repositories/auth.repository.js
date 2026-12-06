@@ -9,7 +9,7 @@ export const findActiveUserByEmail = (email) =>
 export const findSessionUser = (hash) =>
   one(
     pool,
-    `SELECT u.id,u.email,u.full_name,u.role,u.verified,u.auction_reminders_enabled FROM users u JOIN refresh_tokens t ON t.user_id=u.id WHERE t.token_hash=$1 AND t.revoked_at IS NULL AND t.expires_at>now() AND u.status='ACTIVE'`,
+    `SELECT u.id,u.email,u.full_name,u.role,u.verified,u.email_verified_at,u.auction_reminders_enabled FROM users u JOIN refresh_tokens t ON t.user_id=u.id WHERE t.token_hash=$1 AND t.revoked_at IS NULL AND t.expires_at>now() AND u.status='ACTIVE'`,
     [hash],
   );
 export const createSession = (userId, hash) =>

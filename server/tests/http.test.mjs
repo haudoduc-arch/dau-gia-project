@@ -260,6 +260,20 @@ test("HTTP auth → moderation → verification → wallet → deposit → bid �
   assert.equal(detail.participation.status, "HELD");
   assert.equal(detail.isLeading, true);
   assert.equal(detail.viewerBidderKey, event.leaderKey);
+  assert.equal(
+    (await request("auth/email/config")).data.projectId,
+    process.env.FIREBASE_PROJECT_ID || "do-an-dau-gia",
+  );
+  assert.equal(
+    (await request("auth/email/sync", { idToken: "invalid.header.signature" })).status,
+    401,
+  );
+  assert.equal(
+    (await request("auth/email/sync", { idToken: "invalid.header.signature" }, buyer.token)).status,
+    422,
+  );
+  assert.equal((await request("auth/me", undefined, buyer.token)).status, 200);
+  assert.equal((await request("auth/me", undefined, buyer.token)).data.emailVerified, false);
   const history = (await request(`auctions/${auction.id}/bids?page=1&limit=1`)).data;
   assert.equal(history.pagination.total, 1);
   assert.match(history.items[0].bidder_label, /Người tham gia/);

@@ -13,6 +13,8 @@ export const publicUser = (u) => ({
   fullName: u.full_name,
   role: u.role,
   verified: u.verified,
+  emailVerified: !!u.email_verified_at,
+  emailVerifiedAt: u.email_verified_at ?? null,
   remindersEnabled: u.auction_reminders_enabled ?? true,
 });
 /**

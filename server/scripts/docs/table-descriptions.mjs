@@ -42,7 +42,7 @@ export const tables = {
     group: "Tài khoản",
     purpose:
       "Lưu người sử dụng hệ thống. Một người dùng thông thường có thể vừa mua vừa bán. Quản trị viên được duyệt phiên, xác minh tài khoản và xem báo cáo.",
-    important: ["email", "role", "verified"],
+    important: ["email", "role", "verified", "email_verified_at"],
     notes: [
       "USER là tài khoản mua/bán; ADMIN là quản trị viên.",
       "ACTIVE là đang hoạt động; BANNED là bị khóa.",
@@ -64,9 +64,11 @@ export const tables = {
     label: "Liên kết tài khoản bên ngoài",
     group: "Tài khoản",
     purpose:
-      "Chuẩn bị cho việc đăng nhập bằng nhà cung cấp khác như Google. Bảng được giữ từ thiết kế gốc; bản đang chạy chưa có luồng đăng nhập này.",
+      "Liên kết Firebase UID và project với tài khoản nội bộ để xác thực quyền dùng email. Đăng nhập website vẫn dùng phiên BE hiện tại.",
     important: ["provider", "provider_user_id"],
-    notes: ["Đây là phần dự phòng, không phải tính năng đăng nhập đã hoàn thành."],
+    notes: [
+      "Provider có dạng firebase:<projectId>; lần liên kết đầu yêu cầu mật khẩu tài khoản BE, không tự ghép theo email trùng.",
+    ],
   },
   categories: {
     label: "Danh mục sản phẩm",
@@ -275,6 +277,10 @@ const common = {
   avatar_url: "Đường dẫn ảnh đại diện.",
   role: "Vai trò USER hoặc ADMIN.",
   verified: "Đã được quản trị viên xác minh thủ công hay chưa.",
+  email_verified_at:
+    "Thời điểm BE xác nhận quyền dùng email từ token Firebase đã kiểm chữ ký; để trống nếu chưa xác thực. Không thay thế verified do admin duyệt.",
+  email_verification_requested_at:
+    "Lần yêu cầu gửi xác thực gần nhất, dùng giới hạn gửi lại 60 giây. Không chứng minh thư đã gửi hoặc người dùng đã bấm link.",
   status: "Trạng thái của bản ghi; xem phần giải thích ngay dưới bảng.",
   token_hash: "Giá trị băm để kiểm tra token đăng nhập.",
   expires_at: "Thời điểm hết hạn.",

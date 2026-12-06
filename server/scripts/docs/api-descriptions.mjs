@@ -2,6 +2,12 @@
  * Mô tả địa chỉ API theo thao tác người dùng; dùng khi xuất danh sách API và chú thích controller.
  */
 export const apiDescriptions = {
+  "GET auth/email/config":
+    "Đọc trạng thái Firebase, project ID và thời gian chờ gửi lại; không trả khóa bí mật.",
+  "POST auth/email/prepare":
+    "Kiểm mật khẩu hiện tại và giữ lượt yêu cầu gửi xác thực email, giới hạn 60 giây/tài khoản; thư được Firebase SDK gửi.",
+  "POST auth/email/sync":
+    "BE kiểm chữ ký/audience/issuer/hạn của Firebase ID token, email và UID liên kết; chỉ cập nhật emailVerified khi token đã xác thực email. Không tự đổi admin verified.",
   "PATCH auctions/:auctionId/listing":
     "Người bán sửa toàn bộ sản phẩm, ảnh, địa điểm và điều kiện phiên chưa mở/chưa có cọc hoặc bid; luôn đưa về chờ duyệt lại.",
   "GET orders/:orderId/delivery":
