@@ -189,7 +189,7 @@ npm.cmd run build
 npm.cmd run test:e2e
 ```
 
-Bộ test hiện có 43 test BE, 3 unit test FE và 22 kịch bản giao diện: cạnh tranh trả giá, thời gian kết thúc, hoàn cọc, thanh toán, quản trị, upload, vị trí, nhập số tiền và phiên nhiều tab. Có kiểm tra nút quản trị/khối giá trên mobile, tablet, desktop và payload/bước giá khi nhập VND đã định dạng. BE cần DB local; test trình duyệt cần BE/DB và Chrome, có thể đặt PLAYWRIGHT_CHROME. Không chạy test với DB thật; các kịch bản tạo và dọn dữ liệu kiểm thử.
+Bộ test hiện có 46 test BE, 6 unit test FE và 23 kịch bản giao diện: cạnh tranh trả giá, thời gian kết thúc, hoàn cọc, thanh toán, quản trị, upload, vị trí, nhập số tiền và phiên nhiều tab. Có kiểm tra nút quản trị/khối giá trên mobile, tablet, desktop và payload/bước giá khi nhập VND đã định dạng. BE cần DB local; test trình duyệt cần BE/DB và Chrome, có thể đặt PLAYWRIGHT_CHROME. Không chạy test với DB thật; các kịch bản tạo và dọn dữ liệu kiểm thử.
 
 Docs gốc ở BE/auctionweb123/Docs. Khi thay API, cập nhật scripts/docs/api-descriptions.mjs và chạy docs:api. Khi đổi schema, bổ sung giải thích vào scripts/docs/table-descriptions.mjs, áp dụng migration rồi chạy db:report; lệnh đọc cấu trúc DB để tạo lại Markdown, Word và ảnh ERD. Sau đó đồng bộ sang FE:
 
@@ -220,6 +220,46 @@ BE trả 429 và Retry-After; FE khóa nút và đếm ngược. Bộ đếm ở
 
 ## Xác thực email bằng Firebase Authentication
 
+### Xác nhận email cho từng lần thanh toán đơn
+
+Đã xác thực email tài khoản vẫn chưa đủ để trả đơn. Người mua cần mở link mới của đúng đơn, bấm **Xác nhận email của đơn này**, sau đó kiểm số tiền và bấm **Xác nhận thanh toán**. Mở link hoặc tải trang không tự trừ ví. Áp dụng bắt buộc cho mọi đơn chờ thanh toán, kể cả tài khoản mẫu/admin; nạp ví/cọc/bid giữ điều kiện trước.
+
+1. Bật Email/Password và **Email link (passwordless sign-in)** trong Firebase → Authentication → Sign-in method. Đăng nhập chính của web vẫn dùng phiên BE; email link chỉ phục vụ bước chứng minh quyền dùng hộp thư khi thanh toán.
+2. Authorized domains phải có auctionweb-ui.onrender.com và host local dùng thử. FRONTEND_URL ở BE là URL FE chính xác. Không dùng domain cũ khi đã đổi tên.
+3. Email template **Email link sign-in** dùng action handler chung `https://auctionweb-ui.onrender.com/reset-password` nếu đang dùng URL tùy chỉnh. Trang này phân biệt mode=signIn để mở màn hình thanh toán, mode=resetPassword/verifyEmail vẫn xử lý như trước. Nếu dùng handler mặc định Firebase, continueUrl phải chuyển về `/payment-confirmation` cùng thông tin link. Kiểm tra một email thật sau deploy để xác nhận cấu hình Console.
+4. BE dùng HTTPS REST sendOobCode với EMAIL_SIGNIN/canHandleCodeInApp=true. Không cần Gmail OAuth, SMTP hay Service Account. FIREBASE_PROJECT_ID/FIREBASE_API_KEY phải cùng project hiện có; giữ cấu hình Firebase FE trước đây. Google chịu trách nhiệm gửi thư.
+5. Firebase Spark hiện giới hạn **5 email sign-in link/ngày**; xác thực địa chỉ tài khoản có hạn mức khác. Không gửi lặp để thử tải. Test tự động mô phỏng Google; chỉ gửi thử thật khi đã cấu hình Console. Nguồn: [Email link Web](https://firebase.google.com/docs/auth/web/email-link-auth), [giới hạn Firebase](https://firebase.google.com/docs/auth/limits), [sendOobCode](https://cloud.google.com/identity-platform/docs/reference/rest/v1/accounts/sendOobCode).
+
+BE tạo token 32 byte, DB chỉ lưu SHA-256 tại order_payment_confirmations. Token thô chỉ đưa vào continueUrl trong thư; API gửi chỉ trả email/thời hạn, tuyệt đối không trả token hoặc URL bí mật cho trình duyệt đang yêu cầu gửi. Vé gắn user/order/email/amount, hết hạn sau tối đa 10 phút hoặc sớm hơn nếu đơn tới hạn. Gửi lại thu hồi vé cũ. Khóa user trong DB giữ giới hạn 60 giây giữa các lần gửi và tối đa 5 yêu cầu/15 phút; lượt gửi lỗi vẫn tính để tránh spam.
+
+Khi nhận link, FE yêu cầu phiên BE của đúng người mua. Đăng nhập nhầm người/đổi đơn/sửa token/số tiền thay đổi đều bị chặn. Thông tin token được gửi trong body, không trong query API. BE gọi signInWithEmailLink để Google tiêu thụ oobCode, sau đó tự kiểm chữ ký ID token Google và UID phải trùng auth_identities; không nhận token Firebase cũ do FE gửi để mở quyền trả đơn. verified_at chỉ ghi cho vé này, chưa chuyển tiền hoặc tạo phiên BE.
+
+POST pay bắt buộc token vé đã xác nhận. Khóa đơn, kiểm lại người mua/email/admin/hạn, khóa ví theo UUID, kiểm lại hạn sau chờ khóa rồi trừ tiền và ghi consumed_at trong cùng transaction. Gọi lại đơn PAID không trừ thêm. Nếu thiếu tiền, vé chưa bị tiêu thụ nên có thể nạp demo rồi thử lại khi vé còn hạn. Đổi mật khẩu thu hồi mọi vé thanh toán đang mở. Firebase và PostgreSQL không có transaction chung: nếu Google tiêu thụ mã nhưng BE chưa ghi được xác nhận, cần gửi link mới; không tự suy đoán đã xác nhận. FE xóa tham số nhạy cảm khỏi URL sau thành công, không lưu mã/vé vào localStorage. Chỉ trạng thái xác nhận đã lưu DB mới giúp tiếp tục sau reload.
+
+```mermaid
+sequenceDiagram
+  participant U as Người mua
+  participant FE as Giao diện
+  participant BE as Express API
+  participant DB as PostgreSQL
+  participant F as Firebase
+  U->>FE: Gửi email thanh toán
+  FE->>BE: POST order/payment-email
+  BE->>DB: Vé băm + người mua/đơn/số tiền
+  BE->>F: EMAIL_SIGNIN, continueUrl có vé bí mật
+  F-->>U: Link trong email
+  U->>FE: Mở link, xem số tiền
+  Note over FE,DB: Chưa trừ ví
+  U->>FE: Xác nhận email
+  FE->>BE: Vé + oobCode
+  BE->>F: Tiêu thụ mã và kiểm token/UID
+  BE->>DB: Ghi verified_at cho vé
+  U->>FE: Xác nhận thanh toán
+  FE->>BE: POST pay + vé
+  BE->>DB: Khóa đơn/ví, kiểm vé, trừ tiền, tiêu thụ vé
+  DB-->>FE: Thành công sau COMMIT
+```
+
 ### Đăng ký lại email đã từng bị xóa khỏi DB
 
 PostgreSQL lưu tài khoản ứng dụng; Firebase Authentication lưu tài khoản dùng để gửi/xác thực email. Xóa user và các liên kết trong PostgreSQL không tự xóa user trên Firebase. Đây không phải phiên đăng nhập BE còn sót lại. Nếu đăng ký lại cùng email bằng mật khẩu khác, đăng nhập Firebase có thể thất bại trước khi gửi thư.
@@ -230,7 +270,7 @@ Chức năng xác nhận quyền dùng email, độc lập với admin duyệt t
 
 ### Cài Console và source
 
-1. Project do-an-dau-gia → Authentication → Sign-in method: bật Email/Password. Dùng link xác thực địa chỉ, không bật Email link passwordless (hạn mức khác).
+1. Project do-an-dau-gia → Authentication → Sign-in method: bật Email/Password. Bật thêm Email link (passwordless sign-in) cho xác nhận từng lần thanh toán; link xác thực địa chỉ tài khoản vẫn dùng luồng riêng.
 2. Authentication → Settings → Authorized domains: thêm auctionweb-ui.onrender.com và host local cần thử: localhost, 127.0.0.1. Nhập host, không có https://, cổng hay path.
 3. Authentication → Templates: mẫu Email address verification dùng trang xử lý sẵn của Firebase; đăng ký mới quay lại /login, xác thực trong hồ sơ quay lại /profile?tab=account. Không cần Firebase Hosting hoặc SMTP trên Render.
 4. FE có Web config public trong shared/firebase/email-verification.js. Dùng project khác thì đặt VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID, VITE_FIREBASE_APP_ID tại client/.env hoặc Render FE, rồi build lại. Không có Service Account trong FE.

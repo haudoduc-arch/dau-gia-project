@@ -14,6 +14,7 @@ import { joinAuction } from "../src/repositories/deposit.repository.js";
 import { bid } from "../src/repositories/realtime-bid.repository.js";
 import { settle } from "../src/repositories/auction-settlement.repository.js";
 import { payOrder } from "../src/repositories/order-payment.repository.js";
+import { confirmedPayment } from "./helpers/payment-email.mjs";
 import { sendAuctionReminders } from "../src/repositories/reminder.repository.js";
 import { authAttemptLimits } from "../src/middleware/auth-attempt-limits.js";
 
@@ -230,7 +231,7 @@ test("delivery enforces payment, roles and order transitions, protects address a
     address: "Địa chỉ kiểm thử tại HCM",
   };
   assert.equal((await request(path, address, buyer)).status, 409);
-  await payOrder(order.id, buyer);
+  await payOrder(order.id, buyer, await confirmedPayment(order.id, buyer.id));
   assert.equal((await request(path, undefined, other)).status, 404);
   assert.equal((await request(path, address, seller)).status, 403);
   assert.equal((await request(path, { action: "RECEIVE" }, buyer)).status, 409);

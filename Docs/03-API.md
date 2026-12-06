@@ -51,7 +51,7 @@ Tiền được gửi/nhận bằng chuỗi số nguyên VND như `"1000000"`; t
 3. Đọc wallet và detail.rules.version. Người dùng phải tự chọn đồng ý quy chế.
 4. Gọi join để giữ cọc. Đăng ký sớm được phép nếu phiên đã duyệt.
 5. Trong giờ mở, gửi bid với amount và một requestKey mới.
-6. Hết giờ, đọc result và orders. Người thắng gọi orders/:orderId/pay.
+6. Hết giờ, đọc result và orders. Người thắng yêu cầu payment-email, mở link của đúng đơn, gọi payment-email/confirm bằng token/oobCode rồi mới gọi pay với token vé đã xác nhận.
 
 ### Đăng ký, email và admin
 
@@ -135,7 +135,7 @@ Mỗi thao tác mới tạo một UUID mới. Nếu mất phản hồi và kiể
 
 - Demo: POST wallet/topups với amount và requestKey, chỉ dùng khi được bật.
 - Sandbox: POST wallet/topups/online với amount và requestKey, mở checkout_url trong cùng tab. Tạo yêu cầu chưa làm tăng ví.
-- Trả đơn: POST orders/:orderId/pay với body rỗng. Cọc được khấu trừ, phần còn lại trừ từ ví và người bán được cộng tiền trong cùng giao dịch.
+- Trả đơn: POST orders/:orderId/payment-email với body rỗng để Firebase gửi link. API này không trả token/URL bí mật. Sau khi mở thư, POST orders/:orderId/payment-email/details với {token} để đọc số tiền; POST orders/:orderId/payment-email/confirm với {token,oobCode} để BE tiêu thụ mã Firebase và xác nhận vé. Cuối cùng POST orders/:orderId/pay với {token}. Cọc được khấu trừ, phần còn lại trừ từ ví và người bán được cộng tiền cùng transaction tiêu thụ vé. Không có đường trả đơn bỏ qua email; ví nạp demo/VNPAY giữ nguyên.
 
 ## 4. Danh sách API đầy đủ
 
@@ -226,14 +226,17 @@ Danh sách được tạo từ route đang đăng ký trong source. Quyền “c
 
 ### Đơn và thanh toán
 
-| Method | Đường dẫn sau /api       | Quyền                                             | Tác dụng                                                                                                                            |
-| ------ | ------------------------ | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | orders                   | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Xem đơn mua và đơn bán của chính tài khoản.                                                                                         |
-| GET    | orders/:orderId          | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Xem một đơn hàng nếu có quyền truy cập.                                                                                             |
-| POST   | orders/:orderId/pay      | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Người thắng trả đơn bằng ví; trừ cọc và phần còn lại đúng một lần.                                                                  |
-| GET    | orders/:orderId/delivery | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Các bên của đơn và admin đọc thông tin nhận/gửi hàng cùng lịch sử; không công khai địa chỉ.                                         |
-| POST   | orders/:orderId/delivery | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Sau thanh toán: người mua ADDRESS/RECEIVE; người bán SHIP. Kiểm quyền và trạng thái, gọi lặp không ghi trùng hoặc chuyển thêm tiền. |
-| GET    | payments/:paymentId      | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Xem chứng từ thanh toán nếu có quyền truy cập.                                                                                      |
+| Method | Đường dẫn sau /api                    | Quyền                                             | Tác dụng                                                                                                                                                                                         |
+| ------ | ------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | orders                                | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Xem đơn mua và đơn bán của chính tài khoản.                                                                                                                                                      |
+| GET    | orders/:orderId                       | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Xem một đơn hàng nếu có quyền truy cập.                                                                                                                                                          |
+| POST   | orders/:orderId/pay                   | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Bắt buộc token vé đã xác nhận từ email của đúng đơn; khóa đơn/ví, khấu trừ cọc và số tiền còn lại, tiêu thụ vé trong một transaction. Gọi lại đơn PAID không trừ thêm.                           |
+| POST   | orders/:orderId/payment-email         | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Gửi link EMAIL_SIGNIN Firebase cho từng đơn chờ trả: vé 10 phút gắn người mua/email/số tiền, không trả vé bí mật qua API. Gửi lại hủy link cũ, chờ 60 giây và tối đa 5 lượt/15 phút/tài khoản.   |
+| POST   | orders/:orderId/payment-email/details | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Nhận token từ email trong body, kiểm quyền người mua và vé còn hạn, trả tên sản phẩm/số tiền/cọc/số dư/trạng thái xác nhận. Không tiêu thụ mã hoặc chuyển tiền.                                  |
+| POST   | orders/:orderId/payment-email/confirm | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Nhận token và oobCode; BE tiêu thụ EMAIL_SIGNIN tại Google và kiểm chữ ký token/UID liên kết/email. Chỉ xác nhận vé của đúng đơn, chưa trừ ví; gọi lặp vé đã xác nhận không tiêu thụ mã lần nữa. |
+| GET    | orders/:orderId/delivery              | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Các bên của đơn và admin đọc thông tin nhận/gửi hàng cùng lịch sử; không công khai địa chỉ.                                                                                                      |
+| POST   | orders/:orderId/delivery              | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Sau thanh toán: người mua ADDRESS/RECEIVE; người bán SHIP. Kiểm quyền và trạng thái, gọi lặp không ghi trùng hoặc chuyển thêm tiền.                                                              |
+| GET    | payments/:paymentId                   | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Xem chứng từ thanh toán nếu có quyền truy cập.                                                                                                                                                   |
 
 ### Thông báo và danh sách đã lưu
 

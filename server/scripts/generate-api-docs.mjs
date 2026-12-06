@@ -66,7 +66,7 @@ Tiền được gửi/nhận bằng chuỗi số nguyên VND như \`"1000000"\`;
 3. Đọc wallet và detail.rules.version. Người dùng phải tự chọn đồng ý quy chế.
 4. Gọi join để giữ cọc. Đăng ký sớm được phép nếu phiên đã duyệt.
 5. Trong giờ mở, gửi bid với amount và một requestKey mới.
-6. Hết giờ, đọc result và orders. Người thắng gọi orders/:orderId/pay.
+6. Hết giờ, đọc result và orders. Người thắng yêu cầu payment-email, mở link của đúng đơn, gọi payment-email/confirm bằng token/oobCode rồi mới gọi pay với token vé đã xác nhận.
 
 ### Đăng ký, email và admin
 
@@ -139,7 +139,7 @@ Mỗi thao tác mới tạo một UUID mới. Nếu mất phản hồi và kiể
 
 - Demo: POST wallet/topups với amount và requestKey, chỉ dùng khi được bật.
 - Sandbox: POST wallet/topups/online với amount và requestKey, mở checkout_url trong cùng tab. Tạo yêu cầu chưa làm tăng ví.
-- Trả đơn: POST orders/:orderId/pay với body rỗng. Cọc được khấu trừ, phần còn lại trừ từ ví và người bán được cộng tiền trong cùng giao dịch.
+- Trả đơn: POST orders/:orderId/payment-email với body rỗng để Firebase gửi link. API này không trả token/URL bí mật. Sau khi mở thư, POST orders/:orderId/payment-email/details với {token} để đọc số tiền; POST orders/:orderId/payment-email/confirm với {token,oobCode} để BE tiêu thụ mã Firebase và xác nhận vé. Cuối cùng POST orders/:orderId/pay với {token}. Cọc được khấu trừ, phần còn lại trừ từ ví và người bán được cộng tiền cùng transaction tiêu thụ vé. Không có đường trả đơn bỏ qua email; ví nạp demo/VNPAY giữ nguyên.
 
 `;
   text +=

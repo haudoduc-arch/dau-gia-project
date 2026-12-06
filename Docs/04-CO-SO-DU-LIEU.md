@@ -2,7 +2,7 @@
 
 Tài liệu gồm sơ đồ quan hệ, mục đích từng bảng và chi tiết toàn bộ trường dữ liệu của hệ thống Found.
 
-**22 bảng · 185 trường · 31 quan hệ khóa ngoại.**
+**23 bảng · 196 trường · 33 quan hệ khóa ngoại.**
 
 [Tải bản Word đầy đủ](./04-CO-SO-DU-LIEU.docx) · [Mở ảnh PNG chất lượng cao](./assets/erd.png) · [Mở ảnh SVG để phóng to](./assets/erd.svg)
 
@@ -18,30 +18,31 @@ Sơ đồ hiển thị khóa và một số trường chính. Bố cục đượ
 
 ## Danh sách bảng
 
-| Bảng                                                            | Nội dung                          |
-| --------------------------------------------------------------- | --------------------------------- |
-| [users](#table-users)                                           | Tài khoản                         |
-| [email_verification_tickets](#table-email_verification_tickets) | Vé xác thực email trước đăng nhập |
-| [refresh_tokens](#table-refresh_tokens)                         | Phiên đăng nhập                   |
-| [auth_identities](#table-auth_identities)                       | Liên kết tài khoản bên ngoài      |
-| [categories](#table-categories)                                 | Danh mục sản phẩm                 |
-| [products](#table-products)                                     | Sản phẩm                          |
-| [product_images](#table-product_images)                         | Ảnh sản phẩm                      |
-| [auctions](#table-auctions)                                     | Phiên đấu giá                     |
-| [bids](#table-bids)                                             | Lượt trả giá                      |
-| [watchlists](#table-watchlists)                                 | Phiên đã lưu                      |
-| [auction_moderation_reviews](#table-auction_moderation_reviews) | Lịch sử duyệt phiên               |
-| [auction_status_histories](#table-auction_status_histories)     | Lịch sử trạng thái phiên          |
-| [wallets](#table-wallets)                                       | Ví nội bộ                         |
-| [deposits](#table-deposits)                                     | Khoản đặt cọc                     |
-| [orders](#table-orders)                                         | Đơn hàng sau đấu giá              |
-| [order_delivery_events](#table-order_delivery_events)           | Lịch sử giao nhận đơn             |
-| [payments](#table-payments)                                     | Chứng từ thanh toán đơn           |
-| [payment_events](#table-payment_events)                         | Sự kiện thanh toán đơn dự phòng   |
-| [wallet_transactions](#table-wallet_transactions)               | Sổ giao dịch ví                   |
-| [wallet_topups](#table-wallet_topups)                           | Yêu cầu nạp ví online             |
-| [wallet_topup_events](#table-wallet_topup_events)               | Thông báo nạp ví đã xác minh      |
-| [notifications](#table-notifications)                           | Thông báo cho tài khoản           |
+| Bảng                                                              | Nội dung                           |
+| ----------------------------------------------------------------- | ---------------------------------- |
+| [users](#table-users)                                             | Tài khoản                          |
+| [email_verification_tickets](#table-email_verification_tickets)   | Vé xác thực email trước đăng nhập  |
+| [refresh_tokens](#table-refresh_tokens)                           | Phiên đăng nhập                    |
+| [auth_identities](#table-auth_identities)                         | Liên kết tài khoản bên ngoài       |
+| [categories](#table-categories)                                   | Danh mục sản phẩm                  |
+| [products](#table-products)                                       | Sản phẩm                           |
+| [product_images](#table-product_images)                           | Ảnh sản phẩm                       |
+| [auctions](#table-auctions)                                       | Phiên đấu giá                      |
+| [bids](#table-bids)                                               | Lượt trả giá                       |
+| [watchlists](#table-watchlists)                                   | Phiên đã lưu                       |
+| [auction_moderation_reviews](#table-auction_moderation_reviews)   | Lịch sử duyệt phiên                |
+| [auction_status_histories](#table-auction_status_histories)       | Lịch sử trạng thái phiên           |
+| [wallets](#table-wallets)                                         | Ví nội bộ                          |
+| [deposits](#table-deposits)                                       | Khoản đặt cọc                      |
+| [orders](#table-orders)                                           | Đơn hàng sau đấu giá               |
+| [order_payment_confirmations](#table-order_payment_confirmations) | Xác nhận email từng đơn thanh toán |
+| [order_delivery_events](#table-order_delivery_events)             | Lịch sử giao nhận đơn              |
+| [payments](#table-payments)                                       | Chứng từ thanh toán đơn            |
+| [payment_events](#table-payment_events)                           | Sự kiện thanh toán đơn dự phòng    |
+| [wallet_transactions](#table-wallet_transactions)                 | Sổ giao dịch ví                    |
+| [wallet_topups](#table-wallet_topups)                             | Yêu cầu nạp ví online              |
+| [wallet_topup_events](#table-wallet_topup_events)                 | Thông báo nạp ví đã xác minh       |
+| [notifications](#table-notifications)                             | Thông báo cho tài khoản            |
 
 <a id="table-users"></a>
 
@@ -392,9 +393,37 @@ Khi phiên kết thúc có người thắng, hệ thống tạo một đơn hàn
 - Đồ án cho người thắng 24 giờ để thanh toán. Một phiên có tối đa một đơn.
 - delivery_status độc lập với status thanh toán. Chỉ cập nhật giao nhận khi status=PAID; người mua cung cấp địa chỉ và nhận hàng, người bán gửi hàng. Không chuyển thêm tiền ở các bước giao nhận.
 
+<a id="table-order_payment_confirmations"></a>
+
+## 16. Xác nhận email từng đơn thanh toán — `order_payment_confirmations`
+
+Mỗi lần gửi link thanh toán tạo vé ngẫu nhiên chỉ xuất hiện trong email Firebase. BE lưu băm vé và gắn người mua, đơn, email, số tiền; email đã xác thực tài khoản không thay thế vé này.
+
+**Khóa chính:** `id`.
+
+| Trường      | Kiểu dữ liệu             | Khóa / liên kết | Có thể trống? | Ý nghĩa                                                                          |
+| ----------- | ------------------------ | --------------- | ------------- | -------------------------------------------------------------------------------- |
+| id          | uuid                     | PK              | Không         | Mã riêng của bản ghi.                                                            |
+| order_id    | uuid                     | FK → orders.id  | Không         | Đơn hàng được thanh toán.                                                        |
+| user_id     | uuid                     | FK → users.id   | Không         | Tài khoản sở hữu hoặc nhận bản ghi này.                                          |
+| token_hash  | character varying(64)    | UNIQUE          | Không         | Giá trị băm để kiểm tra token theo phạm vi của bảng; không lưu token nguyên bản. |
+| email       | character varying(320)   | —               | Không         | Email người mua tại lúc gửi; phải vẫn khớp tài khoản lúc trả tiền.               |
+| amount      | numeric(18,0)            | —               | Không         | Giá trị đơn lúc gửi; thay đổi số tiền làm vé mất hiệu lực.                       |
+| expires_at  | timestamp with time zone | —               | Không         | Thời điểm hết hạn.                                                               |
+| sent_at     | timestamp with time zone | —               | Có            | Google đã nhận yêu cầu gửi link; để trống nếu gửi lỗi/chưa gửi xong.             |
+| verified_at | timestamp with time zone | —               | Có            | BE đã tiêu thụ mã email Firebase và kiểm đúng UID liên kết; chưa chuyển tiền.    |
+| consumed_at | timestamp with time zone | —               | Có            | Thời điểm vé email được kết thúc; vé đã dùng không được gọi API email tiếp.      |
+| created_at  | timestamp with time zone | —               | Không         | Thời điểm tạo bản ghi.                                                           |
+
+**Giải thích trạng thái và cách sử dụng:**
+
+- Vé hết hạn tối đa 10 phút và không vượt hạn trả đơn; gửi lại thu hồi vé cũ.
+- sent_at: Google đã nhận yêu cầu gửi, không bảo đảm thư đã vào inbox. verified_at chỉ ghi sau khi BE tiêu thụ mã EMAIL_SIGNIN và kiểm đúng UID/email. consumed_at ghi cùng transaction trả tiền hoặc khi thu hồi.
+- Chỉ trả ví khi người dùng bấm; khóa đơn/ví và tiêu thụ vé cùng transaction chống trừ tiền trùng. Mã Firebase và vé thô không lưu DB/log hoặc trả từ API gửi thư.
+
 <a id="table-order_delivery_events"></a>
 
-## 16. Lịch sử giao nhận đơn — `order_delivery_events`
+## 17. Lịch sử giao nhận đơn — `order_delivery_events`
 
 Ghi người thực hiện và thời điểm cung cấp địa chỉ, gửi hàng hoặc xác nhận đã nhận. Chỉ các bên của đơn và quản trị viên được phép đối chiếu xem lịch sử.
 
@@ -416,7 +445,7 @@ Ghi người thực hiện và thời điểm cung cấp địa chỉ, gửi hà
 
 <a id="table-payments"></a>
 
-## 17. Chứng từ thanh toán đơn — `payments`
+## 18. Chứng từ thanh toán đơn — `payments`
 
 Ghi lần thanh toán cho đơn đấu giá. Bản hiện tại trả đơn bằng ví nội bộ; chứng từ này khác với yêu cầu nạp tiền từ VNPAY.
 
@@ -442,7 +471,7 @@ Ghi lần thanh toán cho đơn đấu giá. Bản hiện tại trả đơn bằ
 
 <a id="table-payment_events"></a>
 
-## 18. Sự kiện thanh toán đơn dự phòng — `payment_events`
+## 19. Sự kiện thanh toán đơn dự phòng — `payment_events`
 
 Bảng mở rộng để ghi sự kiện của chứng từ thanh toán đơn từ nhà cung cấp. Luồng VNPAY nạp ví hiện tại không ghi bảng này mà dùng wallet_topup_events.
 
@@ -463,7 +492,7 @@ Bảng mở rộng để ghi sự kiện của chứng từ thanh toán đơn t�
 
 <a id="table-wallet_transactions"></a>
 
-## 19. Sổ giao dịch ví — `wallet_transactions`
+## 20. Sổ giao dịch ví — `wallet_transactions`
 
 Ghi lại vì sao tiền trong ví thay đổi. Nhờ bảng này có thể đối chiếu số dư với nạp tiền, giữ cọc, hoàn cọc, trả đơn và nhận tiền bán.
 
@@ -488,7 +517,7 @@ Ghi lại vì sao tiền trong ví thay đổi. Nhờ bảng này có thể đ�
 
 <a id="table-wallet_topups"></a>
 
-## 20. Yêu cầu nạp ví online — `wallet_topups`
+## 21. Yêu cầu nạp ví online — `wallet_topups`
 
 Ghi mỗi yêu cầu nạp qua VNPAY Sandbox: số tiền, đường dẫn thanh toán, mã giao dịch và kết quả xác minh từ cổng.
 
@@ -520,7 +549,7 @@ Ghi mỗi yêu cầu nạp qua VNPAY Sandbox: số tiền, đường dẫn thanh
 
 <a id="table-wallet_topup_events"></a>
 
-## 21. Thông báo nạp ví đã xác minh — `wallet_topup_events`
+## 22. Thông báo nạp ví đã xác minh — `wallet_topup_events`
 
 Lưu thông báo từ cổng đã kiểm tra chữ ký để đối chiếu yêu cầu nạp tiền. Cùng một thông báo gửi lại không tạo thêm bản ghi giống hệt.
 
@@ -541,7 +570,7 @@ Lưu thông báo từ cổng đã kiểm tra chữ ký để đối chiếu yêu
 
 <a id="table-notifications"></a>
 
-## 22. Thông báo cho tài khoản — `notifications`
+## 23. Thông báo cho tài khoản — `notifications`
 
 Lưu thông báo để người dùng xem lại, chẳng hạn bị vượt giá, thắng phiên, hoàn cọc, trả tiền hoặc nhận kết quả duyệt. Socket.IO báo cho giao diện biết khi có thông báo mới.
 

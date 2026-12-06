@@ -8,6 +8,32 @@ import { isUuid, parsePagination } from "../utils/request-validation.js";
 import { endpoint } from "../utils/endpoint.js";
 import { uuid } from "../validators/common.validator.js";
 import { listDetailedOrders, payFromWallet } from "../services/order.service.js";
+import { z } from "zod";
+import { orderPaymentEmail } from "../services/order-payment-email.service.js";
+
+const emailTicket = z.string().regex(/^[a-f0-9]{64}$/);
+const paymentInput = z.object({ token: emailTicket });
+const emailConfirmation = paymentInput.extend({ oobCode: z.string().min(10).max(2048) });
+/** Gửi email gắn đúng đơn; API không trả bí mật nằm trong link. */
+export const requestPaymentEmail = endpoint((req) =>
+  orderPaymentEmail.send(uuid.parse(req.params.orderId), req.user.id),
+);
+/** Đọc số tiền và trạng thái vé sau khi người mua mở thư; không tự xác nhận hoặc chuyển tiền. */
+export const paymentEmailDetails = endpoint((req) =>
+  orderPaymentEmail.details(
+    uuid.parse(req.params.orderId),
+    req.user.id,
+    paymentInput.parse(req.body).token,
+  ),
+);
+/** Tiêu thụ mã Firebase ở BE; ID token cũ hoặc cờ emailVerified không thay thế bước này. */
+export const confirmPaymentEmail = endpoint((req) =>
+  orderPaymentEmail.confirm(
+    uuid.parse(req.params.orderId),
+    req.user.id,
+    emailConfirmation.parse(req.body),
+  ),
+);
 
 const ORDER_STATUSES = new Set(["PENDING_PAYMENT", "PAID", "EXPIRED", "CANCELLED"]);
 
@@ -81,5 +107,5 @@ export const detailedOrders = endpoint((req) => listDetailedOrders(req.user.id))
  * Quyền: Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu.
  */
 export const payWithWallet = endpoint((req) =>
-  payFromWallet(uuid.parse(req.params.orderId), req.user),
+  payFromWallet(uuid.parse(req.params.orderId), req.user, paymentInput.parse(req.body)),
 );

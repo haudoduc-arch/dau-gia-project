@@ -38,6 +38,10 @@ export async function resetPasswordFromEmail(email, password, provider, consumeC
       );
     // Mã PASSWORD_RESET hợp lệ chứng minh quyền dùng hộp thư, kể cả tài khoản chưa liên kết trước đó.
     await db.query(
+      "UPDATE order_payment_confirmations SET consumed_at=now() WHERE user_id=$1 AND consumed_at IS NULL",
+      [user.id],
+    );
+    await db.query(
       "UPDATE users SET password_hash=$2,email_verified_at=coalesce(email_verified_at,clock_timestamp()),updated_at=now() WHERE id=$1",
       [user.id, passwordHash],
     );

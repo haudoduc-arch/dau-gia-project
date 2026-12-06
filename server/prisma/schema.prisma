@@ -97,11 +97,12 @@ model User {
   products                 Product[]
   bids                     Bid[]
   watchlists               Watchlist[]
-  wonAuctions              Auction[]                 @relation("AuctionWinner")
-  moderationReviews        AuctionModerationReview[] @relation("ModerationReviewer")
-  boughtOrders             Order[]                   @relation("OrderBuyer")
-  soldOrders               Order[]                   @relation("OrderSeller")
+  wonAuctions              Auction[]                  @relation("AuctionWinner")
+  moderationReviews        AuctionModerationReview[]  @relation("ModerationReviewer")
+  boughtOrders             Order[]                    @relation("OrderBuyer")
+  soldOrders               Order[]                    @relation("OrderSeller")
   notifications            Notification[]
+  paymentConfirmations     OrderPaymentConfirmation[]
 
   @@map("users")
 }
@@ -385,24 +386,25 @@ model AuctionModerationReview {
 
 /// Đơn hàng sau đấu giá: Khi phiên kết thúc có người thắng, hệ thống tạo một đơn hàng gắn với đúng phiên đó. Đơn ghi người mua, người bán, giá thắng và hạn thanh toán.
 model Order {
-  deliveryStatus  String               @default("AWAITING_DETAILS") @map("delivery_status") @db.VarChar(24)
-  recipientName   String?              @map("recipient_name") @db.VarChar(150)
-  recipientPhone  String?              @map("recipient_phone") @db.VarChar(32)
-  deliveryAddress String?              @map("delivery_address") @db.Text
-  carrier         String?              @db.VarChar(120)
-  trackingCode    String?              @map("tracking_code") @db.VarChar(100)
-  shippedAt       DateTime?            @map("shipped_at") @db.Timestamptz(6)
-  deliveredAt     DateTime?            @map("delivered_at") @db.Timestamptz(6)
-  deliveryEvents  OrderDeliveryEvent[]
-  id              String               @id @default(uuid()) @db.Uuid
-  auctionId       String               @unique @map("auction_id") @db.Uuid
-  buyerId         String               @map("buyer_id") @db.Uuid
-  sellerId        String               @map("seller_id") @db.Uuid
-  totalAmount     Decimal              @map("total_amount") @db.Decimal(18, 0)
-  status          OrderStatus          @default(PENDING_PAYMENT)
-  paymentDeadline DateTime?            @map("payment_deadline") @db.Timestamptz(6)
-  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  paymentConfirmations OrderPaymentConfirmation[]
+  deliveryStatus       String                     @default("AWAITING_DETAILS") @map("delivery_status") @db.VarChar(24)
+  recipientName        String?                    @map("recipient_name") @db.VarChar(150)
+  recipientPhone       String?                    @map("recipient_phone") @db.VarChar(32)
+  deliveryAddress      String?                    @map("delivery_address") @db.Text
+  carrier              String?                    @db.VarChar(120)
+  trackingCode         String?                    @map("tracking_code") @db.VarChar(100)
+  shippedAt            DateTime?                  @map("shipped_at") @db.Timestamptz(6)
+  deliveredAt          DateTime?                  @map("delivered_at") @db.Timestamptz(6)
+  deliveryEvents       OrderDeliveryEvent[]
+  id                   String                     @id @default(uuid()) @db.Uuid
+  auctionId            String                     @unique @map("auction_id") @db.Uuid
+  buyerId              String                     @map("buyer_id") @db.Uuid
+  sellerId             String                     @map("seller_id") @db.Uuid
+  totalAmount          Decimal                    @map("total_amount") @db.Decimal(18, 0)
+  status               OrderStatus                @default(PENDING_PAYMENT)
+  paymentDeadline      DateTime?                  @map("payment_deadline") @db.Timestamptz(6)
+  createdAt            DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   auction  Auction   @relation(fields: [auctionId], references: [id], onDelete: Restrict)
   buyer    User      @relation("OrderBuyer", fields: [buyerId], references: [id], onDelete: Restrict)
@@ -412,6 +414,27 @@ model Order {
   @@index([buyerId, status, createdAt])
   @@index([sellerId, status, createdAt])
   @@map("orders")
+}
+
+/// Vé xác nhận từng lần thanh toán: bí mật chỉ gửi trong email, dùng một lần cho đúng người mua/đơn/số tiền.
+model OrderPaymentConfirmation {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId    String    @map("order_id") @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash") @db.VarChar(64)
+  email      String    @db.VarChar(320)
+  amount     Decimal   @db.Decimal(18, 0)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
+  sentAt     DateTime? @map("sent_at") @db.Timestamptz
+  verifiedAt DateTime? @map("verified_at") @db.Timestamptz
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  order      Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)], map: "order_payment_confirmations_user_time")
+  @@index([orderId, createdAt(sort: Desc)], map: "order_payment_confirmations_order_time")
+  @@map("order_payment_confirmations")
 }
 
 /// Chứng từ thanh toán đơn: Ghi lần thanh toán cho đơn đấu giá. Bản hiện tại trả đơn bằng ví nội bộ; chứng từ này khác với yêu cầu nạp tiền từ VNPAY.

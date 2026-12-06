@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { pool, one } from "../lib/db.js";
 import { joinAuction, bid, settle, payOrder, tick } from "../lib/auction.js";
+import { confirmedPayment } from "./helpers/payment-email.mjs";
 
 const local = ["localhost", "127.0.0.1", "::1"].includes(
   new URL(process.env.DATABASE_URL).hostname,
@@ -121,7 +122,8 @@ test("settlement refunds losers exactly once and payment applies winner deposit 
   assert.equal(loser.balance, "10000000");
   assert.equal(loser.locked, "0");
   const order = await one(pool, "SELECT * FROM orders WHERE auction_id=$1", [ids.auction]);
-  await Promise.all([payOrder(order.id, buyer), payOrder(order.id, buyer)]);
+  const email = await confirmedPayment(order.id, buyer.id);
+  await Promise.all([payOrder(order.id, buyer, email), payOrder(order.id, buyer, email)]);
   const wallet = await one(pool, "SELECT * FROM wallets WHERE user_id=$1", [buyer.id]);
   assert.equal(wallet.balance, "8950000");
   assert.equal(wallet.locked, "0");

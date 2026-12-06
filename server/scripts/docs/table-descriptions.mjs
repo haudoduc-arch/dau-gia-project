@@ -17,6 +17,7 @@ export const tableOrder = [
   "wallets",
   "deposits",
   "orders",
+  "order_payment_confirmations",
   "order_delivery_events",
   "payments",
   "payment_events",
@@ -27,6 +28,18 @@ export const tableOrder = [
 ];
 
 export const tables = {
+  order_payment_confirmations: {
+    label: "Xác nhận email từng đơn thanh toán",
+    group: "Tiền và đơn hàng",
+    purpose:
+      "Mỗi lần gửi link thanh toán tạo vé ngẫu nhiên chỉ xuất hiện trong email Firebase. BE lưu băm vé và gắn người mua, đơn, email, số tiền; email đã xác thực tài khoản không thay thế vé này.",
+    important: ["order_id", "user_id", "expires_at", "verified_at", "consumed_at"],
+    notes: [
+      "Vé hết hạn tối đa 10 phút và không vượt hạn trả đơn; gửi lại thu hồi vé cũ.",
+      "sent_at: Google đã nhận yêu cầu gửi, không bảo đảm thư đã vào inbox. verified_at chỉ ghi sau khi BE tiêu thụ mã EMAIL_SIGNIN và kiểm đúng UID/email. consumed_at ghi cùng transaction trả tiền hoặc khi thu hồi.",
+      "Chỉ trả ví khi người dùng bấm; khóa đơn/ví và tiêu thụ vé cùng transaction chống trừ tiền trùng. Mã Firebase và vé thô không lưu DB/log hoặc trả từ API gửi thư.",
+    ],
+  },
   order_delivery_events: {
     label: "Lịch sử giao nhận đơn",
     group: "Tiền và đơn hàng",
@@ -361,6 +374,14 @@ const common = {
  */
 export function describeColumn(table, column) {
   const specific = {
+    "order_payment_confirmations.email":
+      "Email người mua tại lúc gửi; phải vẫn khớp tài khoản lúc trả tiền.",
+    "order_payment_confirmations.amount":
+      "Giá trị đơn lúc gửi; thay đổi số tiền làm vé mất hiệu lực.",
+    "order_payment_confirmations.sent_at":
+      "Google đã nhận yêu cầu gửi link; để trống nếu gửi lỗi/chưa gửi xong.",
+    "order_payment_confirmations.verified_at":
+      "BE đã tiêu thụ mã email Firebase và kiểm đúng UID liên kết; chưa chuyển tiền.",
     "order_delivery_events.order_id": "Đơn hàng có bước cập nhật giao nhận này.",
     "order_delivery_events.status": "Trạng thái sau bước cập nhật: READY, SHIPPED hoặc DELIVERED.",
     "categories.name": "Tên danh mục, ví dụ Đồng hồ.",

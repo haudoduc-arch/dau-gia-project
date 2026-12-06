@@ -31,4 +31,4 @@ export const getOrderDetail = (orderId, user) =>
   findOrderForUser({ orderId, userId: user.id, isAdmin: user.role === "ADMIN" });
 
 export const listDetailedOrders = (userId) => findDetailedOrders(userId);
-export const payFromWallet = (orderId, user) => payOrder(orderId, user);
+export const payFromWallet = (orderId, user, input) => payOrder(orderId, user, input);

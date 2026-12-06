@@ -2,6 +2,12 @@
  * Mô tả địa chỉ API theo thao tác người dùng; dùng khi xuất danh sách API và chú thích controller.
  */
 export const apiDescriptions = {
+  "POST orders/:orderId/payment-email":
+    "Gửi link EMAIL_SIGNIN Firebase cho từng đơn chờ trả: vé 10 phút gắn người mua/email/số tiền, không trả vé bí mật qua API. Gửi lại hủy link cũ, chờ 60 giây và tối đa 5 lượt/15 phút/tài khoản.",
+  "POST orders/:orderId/payment-email/details":
+    "Nhận token từ email trong body, kiểm quyền người mua và vé còn hạn, trả tên sản phẩm/số tiền/cọc/số dư/trạng thái xác nhận. Không tiêu thụ mã hoặc chuyển tiền.",
+  "POST orders/:orderId/payment-email/confirm":
+    "Nhận token và oobCode; BE tiêu thụ EMAIL_SIGNIN tại Google và kiểm chữ ký token/UID liên kết/email. Chỉ xác nhận vé của đúng đơn, chưa trừ ví; gọi lặp vé đã xác nhận không tiêu thụ mã lần nữa.",
   "POST auth/email/pending/prepare":
     "Vé email và mật khẩu cho tài khoản chưa đăng nhập; giữ lượt yêu cầu gửi email, không cấp bearer token.",
   "POST auth/email/pending/sync":
@@ -76,7 +82,8 @@ export const apiDescriptions = {
   "GET me/participations": "Xem các phiên mà chính tài khoản đã đăng ký cọc.",
   "GET orders": "Xem đơn mua và đơn bán của chính tài khoản.",
   "GET orders/:orderId": "Xem một đơn hàng nếu có quyền truy cập.",
-  "POST orders/:orderId/pay": "Người thắng trả đơn bằng ví; trừ cọc và phần còn lại đúng một lần.",
+  "POST orders/:orderId/pay":
+    "Bắt buộc token vé đã xác nhận từ email của đúng đơn; khóa đơn/ví, khấu trừ cọc và số tiền còn lại, tiêu thụ vé trong một transaction. Gọi lại đơn PAID không trừ thêm.",
   "GET notifications": "Xem thông báo của chính tài khoản, phân trang và số chưa đọc.",
   "POST notifications/read": "Đánh dấu một thông báo đã đọc; body rỗng để đánh dấu tất cả.",
   "PATCH notifications/read-all": "Đường dẫn tương thích để đánh dấu tất cả thông báo đã đọc.",

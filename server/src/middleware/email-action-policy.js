@@ -8,6 +8,9 @@ const protectedActions = new Set([
   "PATCH auctions/:auctionId",
   "PATCH auctions/:auctionId/listing",
   "POST orders/:orderId/pay",
+  "POST orders/:orderId/payment-email",
+  "POST orders/:orderId/payment-email/details",
+  "POST orders/:orderId/payment-email/confirm",
 ]);
 export function requireEmailForAction(method, route, user) {
   if (protectedActions.has(`${method} ${route}`) && user?.role !== "ADMIN" && !user?.verified)
