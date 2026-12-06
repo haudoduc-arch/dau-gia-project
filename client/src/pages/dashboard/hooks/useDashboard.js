@@ -17,8 +17,13 @@ export function useDashboard({ user, onProfileSaved }) {
     reason: "",
     amount: "1000000",
     fullName: user.fullName,
+    remindersEnabled: user.remindersEnabled !== false,
   }));
-  const { data, error, dialog, busy, reason, amount, fullName } = state;
+  const { data, error, dialog, busy, reason, amount, fullName, remindersEnabled } = state;
+  const setRemindersEnabled = useCallback(
+    (payload) => dispatch(actions.setField("remindersEnabled", payload)),
+    [],
+  );
   const setData = useCallback((payload) => dispatch(actions.setField("data", payload)), []);
   const setError = useCallback((payload) => dispatch(actions.setField("error", payload)), []);
   const setDialog = useCallback((payload) => dispatch(actions.setField("dialog", payload)), []);
@@ -88,6 +93,7 @@ export function useDashboard({ user, onProfileSaved }) {
     try {
       await dashboardApi.request(path, body);
       await refresh();
+      window.dispatchEvent(new Event("auction:admin-changed"));
       notify({ type: "success", message });
       setDialog(null);
       return true;
@@ -113,7 +119,7 @@ export function useDashboard({ user, onProfileSaved }) {
     if (busy) return;
     setBusy(true);
     try {
-      const updated = await dashboardApi.request("auth/profile", { fullName });
+      const updated = await dashboardApi.request("auth/profile", { fullName, remindersEnabled });
       onProfileSaved(updated);
       notify({
         type: "success",
@@ -129,6 +135,8 @@ export function useDashboard({ user, onProfileSaved }) {
   const pending = selectors.pendingOrders(state, user.id);
 
   return {
+    remindersEnabled,
+    setRemindersEnabled,
     setParams,
     data,
     error,

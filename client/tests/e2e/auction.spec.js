@@ -1021,3 +1021,194 @@ test("Formatted bid input rejects off-step amounts and submits the original inte
     await view.context.close();
   }
 });
+
+/** Người bán sửa đủ dữ liệu/ảnh và duyệt lại qua chính UI; cọc mới khóa đường sửa. */
+test("Seller resubmits a rejected listing and admin finds it through server filters", async ({
+  browser,
+}) => {
+  const lot = await createAuction("Resubmit", {
+    start: Date.now() + 3600000,
+    end: Date.now() + 7200000,
+  });
+  const db = new Pool({ connectionString: process.env.DATABASE_URL });
+  try {
+    await db.query("UPDATE auctions SET approval_status='PENDING' WHERE id=$1", [lot.id]);
+    await db.query(
+      "INSERT INTO product_images(id,product_id,image_url,sort_order) VALUES(gen_random_uuid(),$1,$2,1)",
+      [lot.product_id, ui + "/src/assets/hero.png?second=1"],
+    );
+  } finally {
+    await db.end();
+  }
+  await api(
+    "admin/auctions/" + lot.id + "/review",
+    { status: "REJECTED", reason: "Cần bổ sung mô tả" },
+    admin.token,
+  );
+  const selling = await contextFor(browser, seller),
+    moderating = await contextFor(browser, admin);
+  try {
+    await selling.page.goto("/profile?tab=selling");
+    await selling.page
+      .locator(".found-item-row")
+      .filter({ hasText: lot.name || "E2E Resubmit" })
+      .getByRole("link", { name: "Sửa & gửi duyệt lại", exact: true })
+      .click();
+    await expect(selling.page.getByLabel("Tên sản phẩm", { exact: true })).toHaveValue(
+      "E2E Resubmit " + tag,
+    );
+    const updated = "E2E Resubmitted " + tag;
+    await selling.page.getByLabel("Tên sản phẩm", { exact: true }).fill(updated);
+    await selling.page
+      .getByLabel("Mô tả chi tiết", { exact: true })
+      .fill("Mô tả mới đầy đủ sau khi quản trị viên từ chối.");
+    await selling.page.getByRole("button", { name: "Xem lại phiên đấu giá", exact: true }).click();
+    const response = selling.page.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/auctions/" + lot.id + "/listing") &&
+        r.request().method() === "PATCH",
+    );
+    await selling.page
+      .getByRole("button", { name: "Gửi duyệt phiên đấu giá", exact: true })
+      .click();
+    const saved = await response;
+    expect(saved.status()).toBe(200);
+    expect(saved.request().postDataJSON().images).toHaveLength(2);
+    await expect(selling.page.getByRole("heading", { name: updated, exact: true })).toBeVisible();
+    await expect(selling.page.locator(".found-live-heading")).toContainText("Chờ duyệt");
+    await moderating.page.goto("/profile?tab=admin");
+    const panel = moderating.page.locator(".found-panel").filter({
+      has: moderating.page.getByRole("heading", { name: "Duyệt sản phẩm & phiên", exact: true }),
+    });
+    await panel.getByLabel("Tìm phiên/người bán", { exact: true }).fill(updated);
+    await panel.getByRole("button", { name: "Lọc danh sách", exact: true }).click();
+    const row = panel.locator(".found-moderation-row").filter({ hasText: updated });
+    await expect(row).toBeVisible();
+    await row.getByRole("button", { name: "Xét duyệt", exact: true }).click();
+    await moderating.page
+      .getByLabel("Ghi chú / lý do", { exact: true })
+      .fill("Đã bổ sung đủ thông tin");
+    await moderating.page.getByRole("button", { name: "Lưu kết quả duyệt", exact: true }).click();
+    await expect(moderating.page.getByRole("dialog")).toHaveCount(0);
+    const rules = await api("auctions/rules");
+    await api(
+      "auctions/" + lot.id + "/join",
+      { acceptRules: true, rulesVersion: rules.version },
+      buyerA.token,
+    );
+    await selling.page.goto("/product/" + lot.id);
+    await expect(
+      selling.page.getByRole("link", { name: "Sửa & gửi duyệt lại", exact: true }),
+    ).toHaveCount(0);
+  } finally {
+    await selling.context.close();
+    await moderating.context.close();
+  }
+});
+
+/** Theo dõi đơn đã trả tới khi nhận hàng; hai bên chỉ thao tác đúng phần được giao. */
+test("Paid order moves through address, shipping and receipt with a visible delivery history", async ({
+  browser,
+}) => {
+  const lot = await createAuction("Delivery UI");
+  const rules = await api("auctions/rules");
+  await api(
+    "auctions/" + lot.id + "/join",
+    { acceptRules: true, rulesVersion: rules.version },
+    buyerA.token,
+  );
+  await api(
+    "auctions/" + lot.id + "/bids",
+    { amount: "100000", requestKey: randomUUID() },
+    buyerA.token,
+  );
+  const db = new Pool({ connectionString: process.env.DATABASE_URL });
+  try {
+    await db.query("UPDATE auctions SET end_time=now()-interval '1 second' WHERE id=$1", [lot.id]);
+  } finally {
+    await db.end();
+  }
+  await api("auctions/" + lot.id + "/result", undefined, buyerA.token);
+  const order = (await api("orders", undefined, buyerA.token)).find((o) => o.auction_id === lot.id);
+  await api("orders/" + order.id + "/pay", {}, buyerA.token);
+  const buying = await contextFor(browser, buyerA),
+    selling = await contextFor(browser, seller);
+  try {
+    await buying.page.goto("/profile?tab=orders");
+    await buying.page
+      .locator(".found-order-card")
+      .filter({ hasText: "E2E Delivery UI " + tag })
+      .getByRole("button", { name: "Chi tiết giao nhận", exact: true })
+      .click();
+    await buying.page.getByLabel("Tên người nhận", { exact: true }).fill("Người nhận E2E");
+    await buying.page.getByLabel("Số điện thoại nhận hàng", { exact: true }).fill("0901234567");
+    await buying.page
+      .getByLabel("Địa chỉ nhận hàng", { exact: true })
+      .fill("Địa chỉ giao nhận kiểm thử tại HCM");
+    await buying.page.getByRole("button", { name: "Lưu thông tin nhận hàng", exact: true }).click();
+    await expect(buying.page.getByRole("dialog").locator(".found-badge").first()).toContainText(
+      "Sẵn sàng giao",
+    );
+    await selling.page.goto("/profile?tab=orders");
+    await selling.page
+      .locator(".found-order-card")
+      .filter({ hasText: "E2E Delivery UI " + tag })
+      .getByRole("button", { name: "Chi tiết giao nhận", exact: true })
+      .click();
+    await expect(selling.page.getByRole("dialog")).toContainText("0901234567");
+    await selling.page
+      .getByLabel("Đơn vị / cách giao hàng", { exact: true })
+      .fill("Giao trực tiếp");
+    await selling.page.getByLabel("Mã vận đơn (nếu có)", { exact: true }).fill("E2E-001");
+    await selling.page.getByRole("button", { name: "Xác nhận đã gửi hàng", exact: true }).click();
+    await expect(selling.page.getByRole("dialog").locator(".found-badge").first()).toContainText(
+      "Đang giao",
+    );
+    await buying.page.getByRole("button", { name: "Làm mới giao nhận", exact: true }).click();
+    await buying.page.getByRole("button", { name: "Tôi đã nhận hàng", exact: true }).click();
+    await expect(buying.page.getByRole("dialog").locator(".found-badge").first()).toContainText(
+      "Đã nhận hàng",
+    );
+    await expect(buying.page.locator(".delivery-history li")).toHaveCount(3);
+    await buying.page.getByRole("button", { name: "Đóng hộp thoại", exact: true }).click();
+    await buying.page.goto("/profile?tab=account");
+    const checkbox = buying.page.getByRole("checkbox", {
+      name: "Nhắc lịch phiên đã lưu hoặc đã đặt cọc",
+      exact: true,
+    });
+    await checkbox.uncheck();
+    await buying.page.getByRole("button", { name: "Lưu thông tin", exact: true }).click();
+    await expect(checkbox).not.toBeChecked();
+    expect((await api("auth/me", undefined, buyerA.token)).remindersEnabled).toBe(false);
+  } finally {
+    await buying.context.close();
+    await selling.context.close();
+  }
+});
+
+/** Phản hồi 429 từ BE phải vô hiệu hóa gửi lại và hiển thị thời gian chờ, không báo sai mật khẩu. */
+test("Login rate limit displays server retry time and enables retry after the countdown", async ({
+  browser,
+}) => {
+  const context = await browser.newContext(),
+    page = await context.newPage();
+  try {
+    await page.route("**/api/auth/login", (route) =>
+      route.fulfill({
+        status: 429,
+        headers: { "Retry-After": "2" },
+        json: { success: false, error: "Vui lòng chờ trước khi thử lại.", retryAfterSeconds: 2 },
+      }),
+    );
+    await page.goto("/login");
+    await page.getByLabel("Email", { exact: true }).fill("rate-limit@test.invalid");
+    await page.getByLabel("Mật khẩu", { exact: true }).fill("BrowserTest123!");
+    const button = page.getByRole("dialog").getByRole("button", { name: "Đăng nhập", exact: true });
+    await button.click();
+    await expect(button).toBeDisabled();
+    await expect(page.getByRole("dialog")).toContainText("giây trước khi thử lại");
+    await expect(button).toBeEnabled({ timeout: 5000 });
+  } finally {
+    await context.close();
+  }
+});

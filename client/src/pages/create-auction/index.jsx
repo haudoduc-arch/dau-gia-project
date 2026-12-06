@@ -12,6 +12,7 @@ import { useCreateAuction } from "./hooks/useCreateAuction.js";
 
 export default function CreateAuction() {
   const {
+    editing,
     categories,
     error,
     busy,
@@ -40,7 +41,8 @@ export default function CreateAuction() {
         <div>
           <div className="eyebrow">MỘT CÂU CHUYỆN MỚI</div>
           <h1>
-            Trao món đồ một cơ hội<span className="title-period">.</span>
+            {editing ? "Chỉnh sửa sản phẩm & phiên" : "Trao món đồ một cơ hội"}
+            <span className="title-period">.</span>
           </h1>
           <p>Giới thiệu sản phẩm, đặt quy tắc và để những người trân trọng nó tìm thấy bạn.</p>
         </div>
@@ -48,6 +50,12 @@ export default function CreateAuction() {
           Các phiên của tôi
         </Link>
       </div>
+      {editing && (
+        <p className="found-notice">
+          Bạn đang chỉnh sửa phiên. Lưu thay đổi sẽ đưa sản phẩm về chờ quản trị viên duyệt lại;
+          lịch và giá cũ được thay bằng thông tin bạn xác nhận.
+        </p>
+      )}
       <div className="found-step-indicator">
         <span className={step === 1 ? "is-active" : ""}>1. Thông tin sản phẩm</span>
         <span className={step === 2 ? "is-active" : ""}>2. Xem lại & gửi duyệt</span>

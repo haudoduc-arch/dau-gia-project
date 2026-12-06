@@ -25,6 +25,11 @@ export default function AuctionList({ items, cancellable = false, open }) {
           <div className="found-row-end">
             <strong>{money(a.current_price)}</strong>
             <small>{a.bid_count} lượt trả giá</small>
+            {cancellable && a.editable && (
+              <Link className="found-link" to={"/create-auction?edit=" + a.id}>
+                Sửa & gửi duyệt lại
+              </Link>
+            )}
             {cancellable && !a.bid_count && !["ENDED", "CANCELLED"].includes(phaseOf(a)) && (
               <button className="found-link danger" onClick={() => open("cancel", a)}>
                 Hủy phiên

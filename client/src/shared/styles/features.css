@@ -2489,3 +2489,34 @@ select {
 .found-section-heading p {
   white-space: normal;
 }
+
+/* Biểu mẫu bổ sung dùng cùng bố cục nền/viền với dashboard hiện có. */
+.admin-list-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  align-items: end;
+  gap: 16px;
+  margin: 20px 0;
+}
+.admin-list-filters .found-actions {
+  margin-top: 0;
+}
+.delivery-history {
+  margin: 16px 0;
+  padding-left: 24px;
+}
+.delivery-history li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--found-line);
+}
+.delivery-history p {
+  margin: 6px 0;
+}
+.delivery-history small {
+  color: var(--found-muted);
+}
+@media (max-width: 480px) {
+  .admin-list-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

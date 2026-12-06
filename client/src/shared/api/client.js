@@ -5,11 +5,12 @@ import { getSession } from "../auth/session.js";
 
 export const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/$/, "");
 export class ApiError extends Error {
-  constructor(message, status = 0, details = []) {
+  constructor(message, status = 0, details = [], retryAfterSeconds = 0) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.details = details;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -44,6 +45,9 @@ export async function api(path, body, options = {}) {
         : result.error?.message || "Thao tác chưa thành công.",
       response.status,
       result.details || result.error?.details || [],
+      response.status === 429
+        ? Math.max(1, Number(result.retryAfterSeconds || response.headers.get("Retry-After")) || 60)
+        : 0,
     );
   }
   return result.data;

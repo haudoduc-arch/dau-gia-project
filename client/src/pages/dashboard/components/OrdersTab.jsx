@@ -1,14 +1,25 @@
 /**
  * Hiển thị phần đơn mua/bán trong dashboard.
  */
+import { useState } from "react";
+import OrderDeliveryDialog from "./OrderDeliveryDialog.jsx";
 import { Link } from "react-router-dom";
 import { money, dateTime, statusLabels } from "../../../shared/lib/format.js";
 import { Badge, Empty, ProductImage } from "../../../components/ui/index.js";
 
-export default function OrdersTab({ user, data, open }) {
+export default function OrdersTab({ user, data, open, refresh }) {
+  const [delivery, setDelivery] = useState(null);
   return (
     <div className="found-panel">
       <h2>Đơn hàng đấu giá</h2>
+      {delivery && (
+        <OrderDeliveryDialog
+          order={delivery}
+          user={user}
+          onClose={() => setDelivery(null)}
+          onChanged={refresh}
+        />
+      )}
       {data.orders.length ? (
         <div className="found-item-list">
           {data.orders.map((o) => (
@@ -37,6 +48,23 @@ export default function OrdersTab({ user, data, open }) {
                   {statusLabels[o.deposit_status] || "Không có cọc"}
                 </span>
               </div>
+              {o.status === "PAID" && (
+                <div className="found-actions">
+                  <Badge status={o.delivery_status}>
+                    {
+                      {
+                        AWAITING_DETAILS: "Chờ thông tin nhận hàng",
+                        READY: "Sẵn sàng giao",
+                        SHIPPED: "Đang giao",
+                        DELIVERED: "Đã nhận hàng",
+                      }[o.delivery_status]
+                    }
+                  </Badge>
+                  <button className="found-button secondary" onClick={() => setDelivery(o)}>
+                    Chi tiết giao nhận
+                  </button>
+                </div>
+              )}
               {o.status === "PENDING_PAYMENT" && (
                 <p className="found-payment-deadline">
                   Hạn thanh toán: {dateTime(o.payment_deadline)}

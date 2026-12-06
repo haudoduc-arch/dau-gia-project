@@ -44,6 +44,7 @@ export default function DeliveryFields({
       <label>
         Thông tin giao nhận
         <textarea
+          aria-label="Thông tin giao nhận"
           maxLength={4000}
           rows={3}
           value={form.shippingInfo}

@@ -6,8 +6,8 @@ Bắt đầu từ tài liệu phù hợp với công việc của bạn. Bộ t�
 | --------------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------- |
 | [01 — Tổng quan](./01-TONG-QUAN.md)           | Người mới, giảng viên, người xem demo     | Website làm gì, ai dùng, luồng mua/bán và quy tắc tiền/cọc.                 |
 | [02 — Chạy và phát triển](./02-PHAT-TRIEN.md) | Người nhận source                         | Cách chạy, cấu hình, tài khoản mẫu, cấu trúc Duck/MVC, sandbox và kiểm tra. |
-| [03 — API](./03-API.md)                       | Người nối giao diện hoặc kiểm tra Postman | Hợp đồng dữ liệu, ví dụ, quyền truy cập, 67 API và các sự kiện realtime.    |
-| [04 — Cơ sở dữ liệu](./04-CO-SO-DU-LIEU.md)   | Người thiết kế, viết báo cáo, bảo trì DB  | Ảnh ERD, 20 bảng và toàn bộ trường, kiểu dữ liệu, ý nghĩa và liên kết.      |
+| [03 — API](./03-API.md)                       | Người nối giao diện hoặc kiểm tra Postman | Hợp đồng dữ liệu, ví dụ, quyền truy cập, 70 API và các sự kiện realtime.    |
+| [04 — Cơ sở dữ liệu](./04-CO-SO-DU-LIEU.md)   | Người thiết kế, viết báo cáo, bảo trì DB  | Ảnh ERD, 21 bảng và toàn bộ trường, kiểu dữ liệu, ý nghĩa và liên kết.      |
 
 Bản Word đầy đủ: [04-CO-SO-DU-LIEU.docx](./04-CO-SO-DU-LIEU.docx).
 

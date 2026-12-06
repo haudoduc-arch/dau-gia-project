@@ -2,7 +2,7 @@
  * Quản lý form đăng nhập/đăng ký và ngăn gửi lặp khi đang xử lý.
  */
 import { authenticate } from "../api.js";
-import { useRef, useReducer, useCallback } from "react";
+import { useRef, useReducer, useCallback, useEffect } from "react";
 import { saveSession } from "../../../shared/auth/session.js";
 import { useNotify } from "../../../features/notifications/notification-context.js";
 import { actions, reducer } from "../duck.js";
@@ -14,8 +14,20 @@ export function useAuthDialog({ mode, onSuccess }) {
     password: "",
     busy: false,
     error: "",
+    retryUntil: 0,
+    remaining: 0,
   }));
-  const { fullName, email, password, busy, error } = state;
+  const { fullName, email, password, busy, error, retryUntil, remaining } = state;
+  useEffect(() => {
+    if (!retryUntil) return;
+    const update = () =>
+      dispatch(
+        actions.setField("remaining", Math.max(0, Math.ceil((retryUntil - Date.now()) / 1000))),
+      );
+    update();
+    const timer = setInterval(update, 1000);
+    return () => clearInterval(timer);
+  }, [retryUntil]);
   const setFullName = useCallback((payload) => dispatch(actions.setField("fullName", payload)), []);
   const setEmail = useCallback((payload) => dispatch(actions.setField("email", payload)), []);
   const setPassword = useCallback((payload) => dispatch(actions.setField("password", payload)), []);
@@ -30,7 +42,7 @@ export function useAuthDialog({ mode, onSuccess }) {
    */
   async function submit(event) {
     event.preventDefault();
-    if (lock.current) return;
+    if (lock.current || retryUntil > Date.now()) return;
     lock.current = true;
     setBusy(true);
     setError("");
@@ -50,6 +62,8 @@ export function useAuthDialog({ mode, onSuccess }) {
           : `Xin chào ${session.user.fullName}.`,
       });
     } catch (e) {
+      if (e.status === 429)
+        dispatch(actions.setField("retryUntil", Date.now() + e.retryAfterSeconds * 1000));
       setError(e.message);
       notify({
         type: "error",
@@ -63,6 +77,7 @@ export function useAuthDialog({ mode, onSuccess }) {
   }
 
   return {
+    remaining,
     signup,
     fullName,
     setFullName,

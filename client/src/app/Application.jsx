@@ -77,7 +77,7 @@ export default function Application() {
             />
           )
         ) : isCreate ? (
-          user && <CreateAuction />
+          user && <CreateAuction key={location.search} />
         ) : product ? (
           <ProductDetail
             key={product[1] + (userId || "guest")}

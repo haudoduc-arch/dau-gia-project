@@ -183,7 +183,7 @@ npm.cmd run build
 npm.cmd run test:e2e
 ```
 
-Bộ test hiện có 25 test BE và 13 kịch bản giao diện: cạnh tranh trả giá, thời gian kết thúc, hoàn cọc, thanh toán, quản trị, upload, vị trí, nhập số tiền và phiên nhiều tab. Có kiểm tra nút quản trị/khối giá trên mobile, tablet, desktop và payload/bước giá khi nhập VND đã định dạng. BE cần DB local; test trình duyệt cần BE/DB và Chrome, có thể đặt PLAYWRIGHT_CHROME. Không chạy test với DB thật; các kịch bản tạo và dọn dữ liệu kiểm thử.
+Bộ test hiện có 32 test BE và 16 kịch bản giao diện: cạnh tranh trả giá, thời gian kết thúc, hoàn cọc, thanh toán, quản trị, upload, vị trí, nhập số tiền và phiên nhiều tab. Có kiểm tra nút quản trị/khối giá trên mobile, tablet, desktop và payload/bước giá khi nhập VND đã định dạng. BE cần DB local; test trình duyệt cần BE/DB và Chrome, có thể đặt PLAYWRIGHT_CHROME. Không chạy test với DB thật; các kịch bản tạo và dọn dữ liệu kiểm thử.
 
 Docs gốc ở BE/auctionweb123/Docs. Khi thay API, cập nhật scripts/docs/api-descriptions.mjs và chạy docs:api. Khi đổi schema, bổ sung giải thích vào scripts/docs/table-descriptions.mjs, áp dụng migration rồi chạy db:report; lệnh đọc cấu trúc DB để tạo lại Markdown, Word và ảnh ERD. Sau đó đồng bộ sang FE:
 
@@ -193,3 +193,21 @@ npm.cmd run docs:sync
 ```
 
 Bộ tài liệu giữ gọn: [tổng quan](./01-TONG-QUAN.md), file hướng dẫn này, [API](./03-API.md), [ERD và chi tiết bảng](./04-CO-SO-DU-LIEU.md). Bản Word chứa sơ đồ và bảng/field, không chứa SQL. Đổi thư mục đích docs bằng FE_DOCUMENTATION_DIR nếu máy người nhận có đường dẫn khác. Tài liệu trong _archive chỉ phục vụ đối chiếu lịch sử.
+
+## 8. Sửa phiên, quản trị, giới hạn truy cập và giao nhận
+
+Migration 20261206000000_delivery_and_reminders thêm tùy chọn nhắc cho users, các trường giao nhận trong orders, bảng order_delivery_events và khóa chống nhắc trùng trong notifications. Chạy db:migrate:deploy trước khi khởi động BE; không reset/seed lại DB hiện có. Trên Render, start-render.mjs tự chạy migration: deploy BE thành công trước, sau đó deploy FE. Không có API key mới cho bốn phần này.
+
+Khi sửa/gửi duyệt lại, nội dung tạm ẩn cả trong danh sách đã lưu và API sản phẩm công khai, hiện lại sau khi được duyệt. Nếu một sản phẩm đã dùng cho phiên khác thì cần đăng sản phẩm mới, tránh sửa nội dung của lịch sử đấu giá.
+
+Người bán mở Phiên của tôi → Sửa & gửi duyệt lại. Form nạp đầy đủ dữ liệu/ảnh, giữ mã phiên/sản phẩm và luôn cần duyệt lại. Phiên chưa công khai có thể đặt lại lịch quá hạn. Phiên đã mở công khai, có bất kỳ cọc/bid, kết thúc/hủy bị chặn sau khóa DB. Đọc listing-update.repository.js, PATCH auctions/:id/listing và useCreateAuction. Không nối form đầy đủ vào API PATCH phiên cũ chỉ sửa một phần điều kiện.
+
+Quản trị dùng useAdminList với Duck của dashboard; AdminAuctionList, AdminUserList và AdminListFilters thuộc components của trang. FE gửi page/limit/search để lọc/đếm/phân trang toàn DB, mặc định 20 hàng/trang. API không query giữ mảng cũ cho client tương thích; không dùng dạng cũ cho bộ lọc mới.
+
+Đơn vẫn có thanh toán PAID, tiến độ giao nhận riêng: AWAITING_DETAILS → READY → SHIPPED → DELIVERED. Người mua điền tên/điện thoại/địa chỉ; người bán nhập cách giao/mã vận đơn tùy chọn; người mua xác nhận nhận. Chi tiết giao nhận có lịch sử và nút Làm mới giao nhận. Chỉ các bên của đơn và admin được đọc địa chỉ; admin không thay các bên xác nhận. Không gọi API hãng vận chuyển hoặc chuyển thêm tiền.
+
+Worker nhắc trong web cho người đã lưu/giữ cọc trước mở 10 phút hoặc kết thúc 5 phút. Loại người bán, tài khoản ngừng hoạt động và người tắt nhắc. Đổi tùy chọn ở Tài khoản rồi Lưu thông tin. Khóa DB chống trùng qua restart/nhiều worker; đổi lịch hợp lệ có lịch nhắc mới. Hosting ngủ thì worker dừng, chỉ nhắc lịch còn trong cửa sổ hợp lệ khi thức dậy. Chưa gửi SMS/email, không cần API Brevo.
+
+Giới hạn trong auth-attempt-limits.js, cửa sổ 15 phút: 5 lượt sai/IP + email, 30 lượt sai/email qua nhiều IP, 100 lượt đăng nhập/IP; đăng ký tối đa 10 lượt/IP và 3 lượt/email. Đặt trước lượt đang xử lý để chặn gửi song song, chuẩn hóa chữ hoa/thường và dấu / cuối route. Email chuẩn hóa/băm cho khóa đếm, không log mật khẩu/email. Đăng nhập đúng không tăng bộ đếm sai. Giới hạn chung cũ 30 thao tác auth/phút và 300 thao tác ghi/phút vẫn áp dụng, có thể chặn sớm hơn.
+
+BE trả 429 và Retry-After; FE khóa nút và đếm ngược. Bộ đếm ở bộ nhớ từng instance, hết khi restart; nhiều instance cần kho chung. Khi RENDER=true, Express tin một hop reverse proxy để đọc IP khách; local không tin X-Forwarded-For. Đổi hosting cần kiểm tra proxy theo [tài liệu Express](https://expressjs.com/en/guide/behind-proxies/), không bật trust proxy=true cho mọi nguồn.

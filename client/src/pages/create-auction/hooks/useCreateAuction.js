@@ -3,11 +3,15 @@
  */
 import { listingApi } from "../api.js";
 import { useEffect, useRef, useReducer, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useNotify } from "../../../features/notifications/notification-context.js";
 import { actions, reducer } from "../duck.js";
 
 export function useCreateAuction() {
+  const [params] = useSearchParams();
+  const editId = params.get("edit"),
+    editing = Boolean(editId);
+  const initialized = useRef(null);
   const [state, dispatch] = useReducer(reducer, undefined, () => ({
     categories: null,
     error: "",
@@ -50,7 +54,50 @@ export function useCreateAuction() {
 
   const load = useCallback(async () => {
     try {
-      const values = await listingApi.categories();
+      if (editId && !/^[a-f0-9-]{36}$/i.test(editId))
+        throw new Error("Mã phiên cần sửa chưa hợp lệ.");
+      const [values, listing] = await Promise.all([
+        listingApi.categories(),
+        editing ? listingApi.detail(editId) : null,
+      ]);
+      if (listing && !listing.editable)
+        throw new Error("Phiên đã mở hoặc có người đặt cọc/trả giá, không thể chỉnh sửa.");
+      if (listing && initialized.current !== editId) {
+        const localTime = (value) => {
+          const date = new Date(value);
+          return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+            .toISOString()
+            .slice(0, 16);
+        };
+        // Chỉ nạp form lần đầu; bấm thử lại không ghi đè phần người bán đang chỉnh.
+        setForm((f) => ({
+          ...f,
+          name: listing.name,
+          categoryId: listing.category_id,
+          condition: listing.condition,
+          description: listing.description,
+          story: listing.story,
+          shippingInfo: listing.shipping_info,
+          location: listing.location_label
+            ? {
+                label: listing.location_label,
+                latitude: listing.latitude,
+                longitude: listing.longitude,
+              }
+            : null,
+          images: listing.images.map((i) => i.image_url).join("\n"),
+          material: listing.specifications?.material || "",
+          dimensions: listing.specifications?.dimensions || "",
+          origin: listing.specifications?.origin || "",
+          includes: listing.specifications?.includes || "",
+          startingPrice: listing.starting_price,
+          customIncrement: listing.custom_increment,
+          depositAmount: listing.deposit_amount,
+          startTime: localTime(listing.start_time),
+          endTime: localTime(listing.end_time),
+        }));
+        initialized.current = editId;
+      }
       setCategories(values);
       setForm((f) => ({
         ...f,
@@ -60,7 +107,7 @@ export function useCreateAuction() {
     } catch (e) {
       setError(e.message);
     }
-  }, [setCategories, setForm, setError]);
+  }, [editId, editing, setCategories, setForm, setError]);
   useEffect(() => {
     queueMicrotask(load);
   }, [load]);
@@ -133,7 +180,9 @@ export function useCreateAuction() {
     lock.current = true;
     setBusy(true);
     try {
-      const result = await listingApi.create({
+      const save = (input) =>
+        editing ? listingApi.update(editId, input) : listingApi.create(input);
+      const result = await save({
         name: form.name.trim(),
         categoryId: form.categoryId,
         condition: form.condition.trim(),
@@ -156,7 +205,7 @@ export function useCreateAuction() {
       });
       notify({
         type: "success",
-        title: "Đã gửi phiên đấu giá",
+        title: editing ? "Đã cập nhật và gửi duyệt lại" : "Đã gửi phiên đấu giá",
         message: "Sản phẩm sẽ xuất hiện công khai sau khi quản trị viên duyệt.",
       });
       navigate(`/product/${result.id}`);
@@ -170,6 +219,7 @@ export function useCreateAuction() {
   }
 
   return {
+    editing,
     categories,
     error,
     busy,

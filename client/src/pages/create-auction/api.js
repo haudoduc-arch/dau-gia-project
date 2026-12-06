@@ -8,6 +8,8 @@ import { API_URL, ApiError, api } from "../../shared/api/client.js";
 export const listingApi = {
   categories: () => api("categories"),
   create: (input) => api("auctions", input),
+  detail: (id) => api("auctions/" + id),
+  update: (id, input) => api("auctions/" + id + "/listing", input, { method: "PATCH" }),
   uploadConfig: () => api("uploads/config"),
   uploadImage: uploadProductImage,
 };

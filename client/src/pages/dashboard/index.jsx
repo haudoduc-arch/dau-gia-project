@@ -20,6 +20,8 @@ import { useDashboard } from "./hooks/useDashboard.js";
 
 export default function Dashboard({ user, onProfileSaved, onSignOut, onSave }) {
   const {
+    remindersEnabled,
+    setRemindersEnabled,
     setParams,
     data,
     error,
@@ -91,6 +93,8 @@ export default function Dashboard({ user, onProfileSaved, onSignOut, onSave }) {
                   fullName={fullName}
                   setFullName={setFullName}
                   saveProfile={saveProfile}
+                  remindersEnabled={remindersEnabled}
+                  setRemindersEnabled={setRemindersEnabled}
                 />
               )}
               {tab === "wallet" && (
@@ -103,7 +107,9 @@ export default function Dashboard({ user, onProfileSaved, onSignOut, onSave }) {
               )}
               {tab === "participations" && <ParticipationsTab data={data} open={open} />}
               {tab === "selling" && <SellingTab data={data} open={open} />}
-              {tab === "orders" && <OrdersTab user={user} data={data} open={open} />}
+              {tab === "orders" && (
+                <OrdersTab user={user} data={data} open={open} refresh={refresh} />
+              )}
               {tab === "bids" && <BidHistoryTab data={data} />}
               {tab === "saved" && (
                 <SavedTab onSave={onSave} data={data} refresh={refresh} open={open} />

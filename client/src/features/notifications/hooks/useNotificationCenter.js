@@ -111,9 +111,11 @@ export function useNotificationCenter() {
       if (item) {
         setOpen(false);
         navigate(
-          item.data?.auctionId
-            ? `/product/${item.data.auctionId}`
-            : `/profile?tab=${item.type === "VERIFICATION" ? "account" : "wallet"}`,
+          item.type === "ORDER_DELIVERY"
+            ? "/profile?tab=orders"
+            : item.data?.auctionId
+              ? `/product/${item.data.auctionId}`
+              : `/profile?tab=${item.type === "VERIFICATION" ? "account" : "wallet"}`,
         );
       }
     } catch (e) {

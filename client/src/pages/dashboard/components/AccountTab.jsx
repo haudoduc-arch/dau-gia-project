@@ -3,7 +3,15 @@
  */
 import { Symbol } from "../../../components/ui/index.js";
 
-export default function AccountTab({ user, busy, fullName, setFullName, saveProfile }) {
+export default function AccountTab({
+  user,
+  busy,
+  fullName,
+  setFullName,
+  saveProfile,
+  remindersEnabled,
+  setRemindersEnabled,
+}) {
   return (
     <div className="found-panel">
       <h2>Thông tin tài khoản</h2>
@@ -22,6 +30,19 @@ export default function AccountTab({ user, busy, fullName, setFullName, saveProf
           Email
           <input value={user.email} readOnly type="email" />
         </label>
+        <label className="found-consent">
+          <input
+            type="checkbox"
+            checked={remindersEnabled}
+            onChange={(e) => setRemindersEnabled(e.target.checked)}
+            disabled={busy}
+          />
+          Nhắc lịch phiên đã lưu hoặc đã đặt cọc
+        </label>
+        <p className="found-muted">
+          Nhận thông báo trong web trước giờ mở 10 phút và trước khi kết thúc 5 phút. Nhấn Lưu thông
+          tin để áp dụng; không gửi SMS/email.
+        </p>
         <div className="found-notice">
           <Symbol name="shield" />
           <div>

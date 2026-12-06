@@ -8,6 +8,7 @@ import { useAuthDialog } from "../hooks/useAuthDialog.js";
 
 export default function AuthDialog({ mode, onClose, onModeChange, onSuccess }) {
   const {
+    remaining,
     signup,
     fullName,
     setFullName,
@@ -87,7 +88,12 @@ export default function AuthDialog({ mode, onClose, onModeChange, onSuccess }) {
             {error}
           </p>
         )}
-        <button className="found-button" disabled={busy}>
+        {remaining > 0 && (
+          <p className="found-notice" role="status">
+            Vui lòng chờ {remaining} giây trước khi thử lại.
+          </p>
+        )}
+        <button className="found-button" disabled={busy || remaining > 0}>
           {busy ? "Đang xử lý…" : signup ? "Tạo tài khoản" : "Đăng nhập"}
         </button>
       </form>

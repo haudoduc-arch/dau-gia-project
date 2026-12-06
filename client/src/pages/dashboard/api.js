@@ -7,6 +7,9 @@ import { getSession } from "../../shared/auth/session.js";
 
 export const dashboardApi = {
   request: api,
+  adminList: (kind, params, signal) => api("admin/" + kind + "?" + params, undefined, { signal }),
+  delivery: (id, signal) => api("orders/" + id + "/delivery", undefined, { signal }),
+  updateDelivery: (id, input) => api("orders/" + id + "/delivery", input),
   topups: () => api("wallet/topups/online"),
   topup: (id, signal) => api("wallet/topups/online/" + id, undefined, { signal }),
   createTopup: (input) => api("wallet/topups/online", input),
@@ -39,8 +42,6 @@ export async function loadDashboard(role) {
   };
   if (role === "ADMIN")
     Object.assign(paths, {
-      adminAuctions: "admin/auctions",
-      users: "admin/users",
       stats: "admin/stats",
     });
   const entries = await Promise.all(

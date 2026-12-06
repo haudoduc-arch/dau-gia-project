@@ -51,6 +51,7 @@ export default function ProductFields({ categories, form, change }) {
       <label>
         Mô tả chi tiết
         <textarea
+          aria-label="Mô tả chi tiết"
           required
           maxLength={20000}
           rows={5}
@@ -61,6 +62,7 @@ export default function ProductFields({ categories, form, change }) {
       <label>
         Câu chuyện sản phẩm
         <textarea
+          aria-label="Câu chuyện sản phẩm"
           maxLength={10000}
           rows={3}
           value={form.story}

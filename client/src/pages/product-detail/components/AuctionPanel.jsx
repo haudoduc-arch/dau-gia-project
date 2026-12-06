@@ -147,6 +147,11 @@ export default function AuctionPanel({
             </Link>
           </div>
         )}
+        {a.editable && (
+          <Link className="found-button secondary" to={"/create-auction?edit=" + id}>
+            Sửa & gửi duyệt lại
+          </Link>
+        )}
         {a.reviews?.length > 0 && (
           <div className="found-review-note">
             <strong>Kết quả duyệt</strong>
