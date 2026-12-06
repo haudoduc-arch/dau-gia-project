@@ -2,6 +2,10 @@
  * Mô tả địa chỉ API theo thao tác người dùng; dùng khi xuất danh sách API và chú thích controller.
  */
 export const apiDescriptions = {
+  "POST auth/email/pending/prepare":
+    "Vé email và mật khẩu cho tài khoản chưa đăng nhập; giữ lượt yêu cầu gửi email, không cấp bearer token.",
+  "POST auth/email/pending/sync":
+    "Kiểm token Firebase bằng vé email, cập nhật email và kết thúc vé sau xác thực; không tự login hoặc cấp admin verified.",
   "POST auth/password/forgot":
     "Yêu cầu Firebase gửi email đặt lại mật khẩu, trả cùng thông điệp cho email có/không tồn tại; giới hạn gửi lại và chống thử dồn.",
   "POST auth/password/reset":
@@ -25,8 +29,10 @@ export const apiDescriptions = {
   "GET uploads/config": "Kiểm tra upload đã cấu hình và giới hạn ảnh; không trả khóa Cloudinary.",
   "POST uploads/images":
     "Upload một ảnh JPG/PNG/WebP tối đa 5 MB từ máy, cần đăng nhập; trả URL Cloudinary.",
-  "POST auth/register": "Tạo tài khoản người dùng và ví nội bộ.",
-  "POST auth/login": "Đăng nhập bằng email/mật khẩu, trả tài khoản và token phiên.",
+  "POST auth/register":
+    "Tạo tài khoản/ví và trả verificationToken giới hạn quyền; không trả token đăng nhập trước xác thực email.",
+  "POST auth/login":
+    "Kiểm email/mật khẩu; tài khoản mới chưa xác thực nhận vé email, chỉ người đã đủ điều kiện mới nhận token phiên.",
   "GET auth/me": "Lấy thông tin tài khoản đang đăng nhập.",
   "POST auth/logout": "Thu hồi phiên đăng nhập hiện tại.",
   "POST auth/profile":

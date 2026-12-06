@@ -230,3 +230,7 @@ Có Web config public project do-an-dau-gia để xác thực email. Dùng proje
 ### Điều kiện mới khi thử chức năng
 
 Đăng/sửa sản phẩm và trả đơn thắng cần email thật đã xác thực. Email giả của tài khoản mẫu không được tự đánh dấu. Quên mật khẩu có link tại trang đăng nhập; cần cấu hình Password reset Action URL trong Firebase như [hướng dẫn phát triển](./02-PHAT-TRIEN.md). Nạp ví/cọc/bid giữ điều kiện cũ.
+
+### Tài khoản đăng ký mới
+
+Đăng ký mới phải xác thực email trước khi nhận phiên đăng nhập, sau đó chờ admin duyệt giao dịch. Tài khoản mẫu cũ giữ đăng nhập theo chính sách trước. Vé gửi/kiểm email tách khỏi phiên đăng nhập và không được dùng để gọi API ví/tài khoản. Xem [hướng dẫn phát triển](./02-PHAT-TRIEN.md).

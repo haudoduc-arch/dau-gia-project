@@ -1,6 +1,10 @@
 /** Điều phối xác thực email; giao kiểm token cho Firebase verifier và mọi thao tác DB cho repository. */
 import { firebaseConfiguration, verifyFirebaseToken } from "./firebase-token.service.js";
 import { publicUser } from "./auth.service.js";
+import {
+  resolveEmailTicket,
+  consumeEmailTickets,
+} from "../repositories/email-ticket.repository.js";
 import { fail } from "../utils/domain-error.js";
 import {
   reserveEmailVerificationRequest,
@@ -23,3 +27,19 @@ export function createEmailSynchronizer({ verifyToken = verifyFirebaseToken } = 
   };
 }
 export const synchronizeEmailVerification = createEmailSynchronizer();
+
+/** Trước đăng nhập chỉ cho gửi/kiểm email bằng vé giới hạn quyền và mật khẩu tài khoản. */
+export async function preparePendingEmail(input) {
+  const user = await resolveEmailTicket(input.verificationToken);
+  return prepareEmailVerification(user.id, input.currentPassword);
+}
+export function createPendingEmailSynchronizer(options) {
+  const synchronize = createEmailSynchronizer(options);
+  return async (input) => {
+    const user = await resolveEmailTicket(input.verificationToken);
+    const updated = await synchronize(user.id, input);
+    if (updated.emailVerified) await consumeEmailTickets(user.id);
+    return updated;
+  };
+}
+export const synchronizePendingEmail = createPendingEmailSynchronizer();

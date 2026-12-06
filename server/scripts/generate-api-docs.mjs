@@ -61,12 +61,16 @@ Tiền được gửi/nhận bằng chuỗi số nguyên VND như \`"1000000"\`;
 `;
   text += `## 3. Luồng tích hợp thường dùng
 
-1. Gọi auth/login hoặc auth/register, lưu token.
+1. Gọi auth/register: tài khoản mới nhận verificationToken, chưa có phiên. Hoàn tất email qua auth/email/pending/prepare và pending/sync, sau đó gọi auth/login để nhận token. Tài khoản cũ giữ chính sách login trước.
 2. Đọc categories và auctions; mở chi tiết bằng **mã phiên**.
 3. Đọc wallet và detail.rules.version. Người dùng phải tự chọn đồng ý quy chế.
 4. Gọi join để giữ cọc. Đăng ký sớm được phép nếu phiên đã duyệt.
 5. Trong giờ mở, gửi bid với amount và một requestKey mới.
 6. Hết giờ, đọc result và orders. Người thắng gọi orders/:orderId/pay.
+
+### Đăng ký, email và admin
+
+Register trả user/emailVerificationRequired/verificationToken, không có token đăng nhập. Login của tài khoản mới chưa xác thực cũng trả vé email. POST auth/email/pending/prepare nhận verificationToken/currentPassword; pending/sync nhận thêm idToken Firebase. Vé chỉ có quyền email, không làm bearer token. Email hợp lệ kết thúc vé; người dùng gọi login lại để nhận phiên và chờ admin. Admin không được duyệt tài khoản mới khi email chưa xong. Đăng/sửa sản phẩm, cọc/bid và trả đơn cần admin verified; nạp ví giữ chính sách trước.
 
 ### Quên mật khẩu và yêu cầu email
 

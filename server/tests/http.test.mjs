@@ -95,7 +95,9 @@ test("HTTP auth → moderation → verification → wallet → deposit → bid �
     });
     assert.equal(r.status, 201);
     created.push(r.data.user.id);
-    return r.data;
+    assert.equal(r.data.token, undefined);
+    await pool.query("UPDATE users SET email_verified_at=now() WHERE id=$1", [r.data.user.id]);
+    return (await request("auth/login", { email: r.data.user.email, password })).data;
   }
   const seller = await register(),
     buyer = await register();
@@ -103,7 +105,9 @@ test("HTTP auth → moderation → verification → wallet → deposit → bid �
   assert.equal((await request("auctions", {}, seller.token)).status, 403);
   assert.equal((await request(`orders/${randomUUID()}/pay`, {}, buyer.token)).status, 403);
   // Chỉ xác thực fixture test local; không tự nâng trạng thái tài khoản mẫu/production.
-  await pool.query("UPDATE users SET email_verified_at=now() WHERE id=$1", [seller.user.id]);
+  await pool.query("UPDATE users SET email_verified_at=now(),verified=true WHERE id=$1", [
+    seller.user.id,
+  ]);
   assert.equal((await request("admin/stats", undefined, buyer.token)).status, 403);
   const statistics = (await request("admin/stats", undefined, admin.token)).data;
   const formatter = new Intl.DateTimeFormat("en-GB", {
@@ -278,7 +282,7 @@ test("HTTP auth → moderation → verification → wallet → deposit → bid �
     422,
   );
   assert.equal((await request("auth/me", undefined, buyer.token)).status, 200);
-  assert.equal((await request("auth/me", undefined, buyer.token)).data.emailVerified, false);
+  assert.equal((await request("auth/me", undefined, buyer.token)).data.emailVerified, true);
   const history = (await request(`auctions/${auction.id}/bids?page=1&limit=1`)).data;
   assert.equal(history.pagination.total, 1);
   assert.match(history.items[0].bidder_label, /Người tham gia/);

@@ -169,7 +169,7 @@ test("Email gate chặn đăng/sửa sản phẩm và trả đơn bằng dữ li
       (e) => e.status === 403,
     );
     assert.doesNotThrow(() =>
-      requireEmailForAction(method, route, { email_verified_at: new Date() }),
+      requireEmailForAction(method, route, { email_verified_at: new Date(), verified: true }),
     );
   }
   for (const [method, route] of [

@@ -8,7 +8,7 @@ import { credentials } from "../validators/auth.validator.js";
 import * as service from "../services/auth.service.js";
 
 /**
- * POST /api/auth/register: Tạo tài khoản người dùng và ví nội bộ.
+ * POST /api/auth/register: Tạo tài khoản/ví chờ email, trả vé giới hạn quyền; chưa đăng nhập.
  * Quyền: Không cần đăng nhập.
  */
 export const register = endpoint(
@@ -16,7 +16,7 @@ export const register = endpoint(
   201,
 );
 /**
- * POST /api/auth/login: Đăng nhập bằng email/mật khẩu, trả tài khoản và token phiên.
+ * POST /api/auth/login: Kiểm mật khẩu; tài khoản mới chưa xong email nhận vé email, chưa nhận phiên.
  * Quyền: Không cần đăng nhập.
  */
 export const login = endpoint((req) => service.loginAccount(credentials.parse(req.body)));

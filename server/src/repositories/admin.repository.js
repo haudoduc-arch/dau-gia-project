@@ -11,11 +11,19 @@ export const findModerationAuctions = () =>
 export const findAdminUsers = () =>
   pool
     .query(
-      "SELECT id,email,full_name,verified,status,role FROM users ORDER BY created_at DESC LIMIT 100",
+      "SELECT id,email,full_name,verified,email_verified_at,email_verification_required,status,role FROM users ORDER BY created_at DESC LIMIT 100",
     )
     .then((r) => r.rows);
 export const verifyUser = (userId, verified) =>
   transaction(async (db) => {
+    const current = await one(
+      db,
+      "SELECT email_verification_required,email_verified_at FROM users WHERE id=$1 FOR UPDATE",
+      [userId],
+    );
+    if (!current) fail(404, "Không tìm thấy tài khoản.");
+    if (verified && current.email_verification_required && !current.email_verified_at)
+      fail(409, "Người dùng cần xác thực email trước khi quản trị viên duyệt tài khoản.");
     const user = await one(
       db,
       "UPDATE users SET verified=$2,updated_at=now() WHERE id=$1 RETURNING id,email,full_name,verified",

@@ -1,4 +1,4 @@
-/** Kiểm email từ dữ liệu BE cho thao tác đăng/sửa sản phẩm và trả đơn; không tin emailVerified trong body. */
+/** Kiểm email và duyệt admin từ DB cho đăng/sửa sản phẩm/trả đơn; không tin các cờ do FE gửi. */
 import { fail } from "../utils/domain-error.js";
 
 const protectedActions = new Set([
@@ -10,6 +10,8 @@ const protectedActions = new Set([
   "POST orders/:orderId/pay",
 ]);
 export function requireEmailForAction(method, route, user) {
+  if (protectedActions.has(`${method} ${route}`) && user?.role !== "ADMIN" && !user?.verified)
+    fail(403, "Tài khoản đang chờ quản trị viên xác minh trước khi đăng sản phẩm hoặc thanh toán.");
   if (protectedActions.has(`${method} ${route}`) && !user?.email_verified_at)
     fail(
       403,

@@ -18,7 +18,7 @@ export async function adminList(kind, input) {
     const { total } = await one(db, `SELECT count(*)::int AS total ${from} WHERE ${where}`, args);
     const offset = args.length;
     const select = users
-      ? "SELECT u.id,u.email,u.full_name,u.verified,u.status,u.role FROM users u"
+      ? "SELECT u.id,u.email,u.full_name,u.verified,u.email_verified_at,u.email_verification_required,u.status,u.role FROM users u"
       : selectAuction.replace("SELECT a.*", "SELECT (a.end_time<=now()) AS is_expired,a.*");
     const items = (
       await db.query(

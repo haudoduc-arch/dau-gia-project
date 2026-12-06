@@ -126,7 +126,7 @@ Nếu chuyển thành hệ thống đấu giá tài sản theo quy trình pháp 
 - Đăng nhập/đăng ký có nút hiện/ẩn mật khẩu. Chi tiết sản phẩm có ảnh lớn và chuyển ảnh trong hộp thoại.
 - Ô tiền ở form đăng bán và trả giá dùng định dạng VND như ví. Giá gửi lên API vẫn là chuỗi số nguyên; ô trả giá vẫn kiểm tra mức tối thiểu và bước giá, kể cả giá khởi điểm không phải số tròn.
 
-Bộ test hiện có 41 test BE, 3 unit test FE và 21 kịch bản trình duyệt. Các kịch bản bảo vệ bố cục, số tiền, sửa/gửi duyệt lại, giao nhận và đếm ngược khi bị giới hạn đăng nhập. Kiểm thử local không thay thế việc kiểm tra cấu hình, email, kho ảnh hoặc cổng thanh toán thật trên môi trường deploy.
+Bộ test hiện có 43 test BE, 3 unit test FE và 22 kịch bản trình duyệt. Các kịch bản bảo vệ bố cục, số tiền, sửa/gửi duyệt lại, giao nhận và đếm ngược khi bị giới hạn đăng nhập. Kiểm thử local không thay thế việc kiểm tra cấu hình, email, kho ảnh hoặc cổng thanh toán thật trên môi trường deploy.
 
 ### Đối chiếu với năm nhóm yêu cầu thực hành
 
@@ -209,16 +209,30 @@ Nguồn đối chiếu chính thức:
 
 ### Xác thực email đã triển khai bằng Firebase
 
-Người dùng mở Hồ sơ → Tài khoản → Xác thực email, nhập mật khẩu hiện tại rồi bấm gửi. Lần đầu BE kiểm mật khẩu, ứng dụng tạo/đăng nhập tài khoản Firebase email/password và gắn UID với tài khoản nội bộ. Firebase gửi link bằng dịch vụ của họ. Sau khi bấm link, quay lại bấm kiểm tra; BE chỉ ghi email_verified_at khi token được Google ký đúng project, còn hạn, trùng email và UID liên kết, có email_verified=true.
+Tài khoản mới xác thực email ngay sau đăng ký, trước khi được đăng nhập. Tài khoản cũ chưa xác thực có thể mở Hồ sơ → Tài khoản → Xác thực email, nhập mật khẩu hiện tại rồi bấm gửi. Lần đầu BE kiểm mật khẩu, ứng dụng tạo/đăng nhập tài khoản Firebase email/password và gắn UID với tài khoản nội bộ. Firebase gửi link bằng dịch vụ của họ. Sau khi bấm link, quay lại bấm kiểm tra; BE chỉ ghi email_verified_at khi token được Google ký đúng project, còn hạn, trùng email và UID liên kết, có email_verified=true.
 
-Đăng nhập chính, ví và đấu giá vẫn ở Express/PostgreSQL. Email không tự cấp admin verified. Theo lựa chọn của chủ dự án, **chưa bắt buộc emailVerified khi cọc/bid**; email mẫu giả vẫn dùng được nhưng không được đánh dấu đã xác thực email. Không thêm Analytics/Firestore. Cấu hình Web public có mặc định project do-an-dau-gia; không cần Service Account/private key. Xem mục Firebase trong [hướng dẫn phát triển](./02-PHAT-TRIEN.md).
+Đăng nhập chính, ví và đấu giá vẫn ở Express/PostgreSQL. Email không tự cấp admin verified. Tài khoản cũ vẫn giữ chính sách đăng nhập; tài khoản mẫu dùng email giả không được đánh dấu đã xác thực email. Tài khoản mới phải xác thực email trước đăng nhập, sau đó chờ admin duyệt để giao dịch. Không thêm Analytics/Firestore. Cấu hình Web public có mặc định project do-an-dau-gia; không cần Service Account/private key. Xem mục Firebase trong [hướng dẫn phát triển](./02-PHAT-TRIEN.md).
 
 Mailjet không dùng ở bản này vì tài khoản thực tế của chủ dự án đang yêu cầu thêm thẻ. Thông tin Free trên trang giá không bảo đảm kích hoạt và gửi được thư. Quên mật khẩu BE đã nối mã reset Firebase; đổi mật khẩu chủ động trong hồ sơ chưa triển khai.
 
 ### Chính sách email và quên mật khẩu mới
 
 - Bắt buộc emailVerified khi tạo/sửa/gửi duyệt lại sản phẩm hoặc phiên, gồm cả API MVC cũ, và khi người thắng thanh toán đơn. Kiểm tra tại BE sau xác thực phiên, không tin cờ do FE tự gửi. FE có đường dẫn tới Hồ sơ → Tài khoản.
-- Đặt cọc/trả giá vẫn cần admin verified như trước, chưa bắt buộc email. Nạp ví giữ nguyên điều kiện hiện tại. Hủy phiên/hoàn cọc và callback VNPAY không bị chặn để tránh làm mất các giao dịch đã khởi tạo.
+- Đặt cọc/trả giá cần admin verified. Tài khoản mới đã phải xác thực email ở bước đăng nhập; tài khoản cũ không bị bổ sung điều kiện email riêng cho hai thao tác này. Nạp ví giữ nguyên điều kiện hiện tại. Hủy phiên/hoàn cọc và callback VNPAY không bị chặn để tránh làm mất các giao dịch đã khởi tạo.
 - Quên mật khẩu: từ Đăng nhập → Quên mật khẩu → nhập email → nhận link → chọn mật khẩu mới. Firebase kiểm/tiêu thụ mã, BE gắn đúng UID, cập nhật mật khẩu băm và thu hồi mọi phiên cũ. Chứng minh bằng mã reset email hợp lệ cũng xác nhận quyền dùng email, nhưng không cấp admin verified hay đổi số dư ví.
 - Email giả không nhận được link. Tài khoản mẫu email giả vẫn có thể đăng nhập/cọc/bid và xem dữ liệu; không được đăng/sửa sản phẩm hoặc trả đơn khi chưa xác thực email thật.
 - Cần đổi Action URL của mẫu Password reset trong Firebase thành https://auctionweb-ui.onrender.com/reset-password. Handler cũng xử lý verifyEmail nếu Firebase dùng chung URL cho các mẫu.
+
+## Đăng ký hai bước: email trước, admin sau
+
+Chính sách mới áp dụng cho tài khoản đăng ký mới sau khi triển khai. Tài khoản cũ giữ đăng nhập theo chính sách trước; không tự xác thực email giả hoặc đổi trạng thái admin của tài khoản cũ.
+
+1. Đăng ký tạo tài khoản/ví với email_verification_required=true, verified=false; chỉ trả user/verificationToken/emailVerificationRequired. Không tạo refresh_tokens, không tự đăng nhập.
+2. FE gửi thư và hiển thị bước xác thực ngay trong hộp thoại. Người dùng chưa xác thực không có bearer token hoặc quyền API tài khoản. Vé email lưu trong bộ nhớ màn hình, chỉ được gửi/kiểm email, DB chỉ lưu băm và hết hạn sau 30 phút.
+3. Sau khi bấm link, chọn kiểm tra lại. BE kiểm token Firebase đúng project/email/UID, ghi email_verified_at, kết thúc các vé email. Không cấp admin verified hoặc tự tạo phiên ở API sync.
+4. Bấm Tiếp tục đăng nhập để gọi login. Lúc này BE mới cấp phiên. FE đưa tài khoản chưa được admin duyệt về Hồ sơ → Tài khoản, hiển thị Bước 2: Chờ quản trị viên xác minh.
+5. Admin chỉ duyệt tài khoản mới sau khi email đã xác thực. Chưa được duyệt thì không được đăng/sửa sản phẩm, đặt cọc, trả giá hoặc trả đơn. Nạp ví vẫn giữ điều kiện trước. Quản trị viên không có ngoại lệ bỏ qua yêu cầu email cho tài khoản mới.
+
+Đóng/tải lại màn hình thì nhập email/mật khẩu ở Login để cấp vé mới và tiếp tục; chưa có email hợp lệ vẫn không được cấp phiên. API pending/prepare nhận verificationToken/currentPassword; pending/sync thêm idToken. Vé không dùng được tại auth/me hoặc làm bearer token. Các API email cũ có bearer vẫn phục vụ tài khoản cũ đang đăng nhập. Quên mật khẩu bằng mã email hợp lệ cũng chứng minh quyền dùng hộp thư, nhưng vẫn không cấp quyền admin.
+
+Không lưu mật khẩu hoặc vé email trong localStorage. Test BE kiểm không tạo phiên trước email, vé không được dùng như session, vé hết hiệu lực khi xong, admin không duyệt sớm và tài khoản cũ vẫn login được. E2E mô phỏng thư Google, kiểm không có session trước email và sau sync cho tới khi người dùng bấm login, rồi kiểm gate admin và được duyệt.

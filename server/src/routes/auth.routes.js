@@ -7,6 +7,8 @@ import * as email from "../controllers/email-verification.controller.js";
 import * as recovery from "../controllers/password-recovery.controller.js";
 
 export const endpoints = [
+  ["POST", "auth/email/pending/prepare", email.pendingPrepare, "public"],
+  ["POST", "auth/email/pending/sync", email.pendingSynchronize, "public"],
   ["POST", "auth/password/forgot", recovery.forgot, "public"],
   ["POST", "auth/password/reset", recovery.reset, "public"],
   ["GET", "auth/email/config", email.configuration, "public"],

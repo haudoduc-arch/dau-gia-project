@@ -70,6 +70,8 @@ model User {
   auctionRemindersEnabled      Boolean              @default(true) @map("auction_reminders_enabled")
   deliveryEvents               OrderDeliveryEvent[]
   verified                     Boolean              @default(false)
+  /// Chỉ tài khoản đăng ký mới bắt buộc xác thực email trước đăng nhập.
+  emailVerificationRequired    Boolean              @default(false) @map("email_verification_required")
   /// Thời điểm xác nhận quyền dùng email bằng token Firebase đã được BE kiểm chữ ký.
   emailVerifiedAt              DateTime?            @map("email_verified_at") @db.Timestamptz(6)
   /// Lần yêu cầu khôi phục mật khẩu gần nhất; mã dùng một lần do Firebase quản lý.
@@ -89,18 +91,33 @@ model User {
   createdAt                    DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt                    DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  refreshTokens     RefreshToken[]
-  authIdentities    AuthIdentity[]
-  products          Product[]
-  bids              Bid[]
-  watchlists        Watchlist[]
-  wonAuctions       Auction[]                 @relation("AuctionWinner")
-  moderationReviews AuctionModerationReview[] @relation("ModerationReviewer")
-  boughtOrders      Order[]                   @relation("OrderBuyer")
-  soldOrders        Order[]                   @relation("OrderSeller")
-  notifications     Notification[]
+  refreshTokens            RefreshToken[]
+  emailVerificationTickets EmailVerificationTicket[]
+  authIdentities           AuthIdentity[]
+  products                 Product[]
+  bids                     Bid[]
+  watchlists               Watchlist[]
+  wonAuctions              Auction[]                 @relation("AuctionWinner")
+  moderationReviews        AuctionModerationReview[] @relation("ModerationReviewer")
+  boughtOrders             Order[]                   @relation("OrderBuyer")
+  soldOrders               Order[]                   @relation("OrderSeller")
+  notifications            Notification[]
 
   @@map("users")
+}
+
+/// Vé 30 phút chỉ dùng gửi/kiểm email, không phải phiên đăng nhập và chỉ lưu băm.
+model EmailVerificationTicket {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash") @db.VarChar(64)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt], map: "email_verification_tickets_user_expiry")
+  @@map("email_verification_tickets")
 }
 
 /// Phiên đăng nhập: Ghi nhận mỗi lần đăng nhập để máy chủ biết yêu cầu đang thuộc về tài khoản nào. Dù tên bảng là refresh_tokens, bản hiện tại dùng bảng này để lưu phiên bearer token; chưa có API cấp lại token riêng.

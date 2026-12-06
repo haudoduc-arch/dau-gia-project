@@ -45,6 +45,10 @@ export async function resetPasswordFromEmail(email, password, provider, consumeC
       "UPDATE refresh_tokens SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL",
       [user.id],
     );
+    await db.query(
+      "UPDATE email_verification_tickets SET consumed_at=now() WHERE user_id=$1 AND consumed_at IS NULL",
+      [user.id],
+    );
     await notify(
       db,
       user.id,

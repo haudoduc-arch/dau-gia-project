@@ -3,6 +3,7 @@
  */
 export const tableOrder = [
   "users",
+  "email_verification_tickets",
   "refresh_tokens",
   "auth_identities",
   "categories",
@@ -35,6 +36,16 @@ export const tables = {
     notes: [
       "READY: đã có thông tin nhận; SHIPPED: người bán đã gửi; DELIVERED: người mua đã nhận.",
       "Lịch sử không thay thế chứng từ thanh toán và không làm phát sinh chuyển tiền. Gọi lại cùng bước không ghi trùng.",
+    ],
+  },
+  email_verification_tickets: {
+    label: "Vé xác thực email trước đăng nhập",
+    group: "Tài khoản",
+    purpose:
+      "Cho tài khoản mới gửi/kiểm email khi chưa có phiên đăng nhập. Chỉ lưu băm của vé, hết hạn sau 30 phút; không dùng vé làm bearer token.",
+    important: ["expires_at", "consumed_at"],
+    notes: [
+      "Sau email hợp lệ, mọi vé của tài khoản được đánh dấu đã dùng. Đăng nhập lại trước xác thực cấp vé mới thay vé cũ.",
     ],
   },
   users: {
@@ -277,6 +288,9 @@ const common = {
   avatar_url: "Đường dẫn ảnh đại diện.",
   role: "Vai trò USER hoặc ADMIN.",
   verified: "Đã được quản trị viên xác minh thủ công hay chưa.",
+  email_verification_required:
+    "Tài khoản đăng ký mới phải xác thực email trước login. Tài khoản cũ được giữ false; không đồng nghĩa email đã xác thực.",
+  consumed_at: "Thời điểm vé email được kết thúc; vé đã dùng không được gọi API email tiếp.",
   email_verified_at:
     "Thời điểm BE xác nhận quyền dùng email từ token Firebase hợp lệ hoặc mã PASSWORD_RESET đã được Google chấp nhận; để trống nếu chưa xác thực. Không thay thế verified do admin duyệt.",
   password_reset_requested_at:
@@ -284,7 +298,7 @@ const common = {
   email_verification_requested_at:
     "Lần yêu cầu gửi xác thực gần nhất, dùng giới hạn gửi lại 60 giây. Không chứng minh thư đã gửi hoặc người dùng đã bấm link.",
   status: "Trạng thái của bản ghi; xem phần giải thích ngay dưới bảng.",
-  token_hash: "Giá trị băm để kiểm tra token đăng nhập.",
+  token_hash: "Giá trị băm để kiểm tra token theo phạm vi của bảng; không lưu token nguyên bản.",
   expires_at: "Thời điểm hết hạn.",
   revoked_at: "Thời điểm thu hồi phiên khi đăng xuất.",
   provider: "Tên hệ thống cung cấp dịch vụ liên quan.",

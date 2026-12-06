@@ -13,7 +13,12 @@ import {
 import {
   createEmailSynchronizer,
   prepareEmailVerification,
+  createPendingEmailSynchronizer,
+  preparePendingEmail,
 } from "../src/services/email-verification.service.js";
+import { registerAccount, loginAccount, authenticate } from "../src/services/auth.service.js";
+import { verifyUser } from "../src/repositories/admin.repository.js";
+import { requireEmailForAction } from "../src/middleware/email-action-policy.js";
 
 if (!["localhost", "127.0.0.1", "::1"].includes(new URL(process.env.DATABASE_URL).hostname))
   throw Error("Email tests chỉ chạy trên DB local.");
@@ -48,10 +53,87 @@ test.before(async () => {
     );
 });
 test.after(async () => {
+  for (const table of ["wallets", "refresh_tokens", "email_verification_tickets"])
+    await pool.query(`DELETE FROM ${table} WHERE user_id=ANY($1::uuid[])`, [ids]);
   await pool.query("DELETE FROM notifications WHERE user_id=ANY($1::uuid[])", [ids]);
   await pool.query("DELETE FROM auth_identities WHERE user_id=ANY($1::uuid[])", [ids]);
   await pool.query("DELETE FROM users WHERE id=ANY($1::uuid[])", [ids]);
   await pool.end();
+});
+
+test("Đăng ký mới không cấp phiên; email phải xác thực trước login và admin chỉ duyệt sau bước email", async () => {
+  const input = {
+    email: randomUUID() + "@test.invalid",
+    password,
+    fullName: "Pending signup test",
+  };
+  const registered = await registerAccount(input);
+  ids.push(registered.user.id);
+  assert.equal(registered.token, undefined);
+  assert.equal(registered.emailVerificationRequired, true);
+  assert.equal(
+    (
+      await one(pool, "SELECT count(*)::int AS n FROM refresh_tokens WHERE user_id=$1", [
+        registered.user.id,
+      ])
+    ).n,
+    0,
+  );
+  await assert.rejects(
+    authenticate({ headers: { authorization: "Bearer " + registered.verificationToken } }),
+    (e) => e.status === 401,
+  );
+  await assert.rejects(verifyUser(registered.user.id, true), (e) => e.status === 409);
+  const pending = await loginAccount(input);
+  assert.equal(pending.token, undefined);
+  await assert.rejects(
+    preparePendingEmail({
+      verificationToken: registered.verificationToken,
+      currentPassword: password,
+    }),
+    (e) => e.status === 422,
+  );
+  await preparePendingEmail({
+    verificationToken: pending.verificationToken,
+    currentPassword: password,
+  });
+  const sync = createPendingEmailSynchronizer({ verifyToken: verify });
+  const unverified = await sync({
+    verificationToken: pending.verificationToken,
+    currentPassword: password,
+    idToken: await token({ email: input.email, sub: registered.user.id, email_verified: false }),
+  });
+  assert.equal(unverified.emailVerified, false);
+  const updated = await sync({
+    verificationToken: pending.verificationToken,
+    currentPassword: password,
+    idToken: await token({ email: input.email, sub: registered.user.id, email_verified: true }),
+  });
+  assert.equal(updated.emailVerified, true);
+  assert.equal(updated.verified, false);
+  await assert.rejects(
+    preparePendingEmail({
+      verificationToken: pending.verificationToken,
+      currentPassword: password,
+    }),
+    (e) => e.status === 422,
+  );
+  const session = await loginAccount(input);
+  assert.ok(session.token);
+  const user = await authenticate({ headers: { authorization: "Bearer " + session.token } });
+  assert.throws(
+    () => requireEmailForAction("POST", "auctions", user),
+    (e) => e.status === 403,
+  );
+  await verifyUser(user.id, true);
+  const approved = await authenticate({ headers: { authorization: "Bearer " + session.token } });
+  assert.doesNotThrow(() => requireEmailForAction("POST", "auctions", approved));
+});
+
+test("Tài khoản cũ chưa có email vẫn đăng nhập theo chính sách trước", async () => {
+  const result = await loginAccount({ email: ids[1] + "@test.invalid", password });
+  assert.ok(result.token);
+  assert.equal(result.user.emailVerificationRequired, false);
 });
 
 test("Firebase kiểm chữ ký, issuer, audience, hạn, thời điểm và thông tin email", async () => {
