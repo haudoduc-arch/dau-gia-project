@@ -220,6 +220,12 @@ BE trả 429 và Retry-After; FE khóa nút và đếm ngược. Bộ đếm ở
 
 ## Xác thực email bằng Firebase Authentication
 
+### Đăng ký lại email đã từng bị xóa khỏi DB
+
+PostgreSQL lưu tài khoản ứng dụng; Firebase Authentication lưu tài khoản dùng để gửi/xác thực email. Xóa user và các liên kết trong PostgreSQL không tự xóa user trên Firebase. Đây không phải phiên đăng nhập BE còn sót lại. Nếu đăng ký lại cùng email bằng mật khẩu khác, đăng nhập Firebase có thể thất bại trước khi gửi thư.
+
+Người dùng chọn **Quên mật khẩu / Khôi phục xác thực email**, nhập email, mở liên kết trong thư và đặt mật khẩu mới. Luồng khôi phục đã có sẽ cập nhật mật khẩu Firebase và BE, xác nhận quyền dùng email từ mã khôi phục hợp lệ, thu hồi phiên/vé cũ. Sau đó đăng nhập lại và chờ admin duyệt như bình thường. Không cần xóa tài khoản ứng dụng vừa tạo; không tự đánh dấu email đã xác thực chỉ vì email trùng với tài khoản cũ. Nếu quản trị muốn xóa cả Firebase, phải thực hiện riêng trong Authentication → Users hoặc dùng Firebase Admin SDK với quyền phù hợp; source hiện không có Service Account để tự làm việc này.
+
 Chức năng xác nhận quyền dùng email, độc lập với admin duyệt tham gia. Tài khoản mới phải xác thực email trước đăng nhập. Đặt cọc/trả giá cần admin duyệt; tài khoản cũ không bị bổ sung điều kiện email riêng cho hai thao tác này. Đăng/sửa sản phẩm và thanh toán đơn thắng cần cả email đã xác thực và admin duyệt (admin không cần tự duyệt). Nạp ví giữ nguyên. Không tự xác thực email mẫu. Luồng xác thực email không đổi mật khẩu BE; luồng quên mật khẩu riêng bên dưới cập nhật cả Firebase/BE.
 
 ### Cài Console và source
