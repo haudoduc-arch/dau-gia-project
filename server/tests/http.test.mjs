@@ -99,6 +99,11 @@ test("HTTP auth → moderation → verification → wallet → deposit → bid �
   }
   const seller = await register(),
     buyer = await register();
+  assert.equal((await request("products", {}, seller.token)).status, 403);
+  assert.equal((await request("auctions", {}, seller.token)).status, 403);
+  assert.equal((await request(`orders/${randomUUID()}/pay`, {}, buyer.token)).status, 403);
+  // Chỉ xác thực fixture test local; không tự nâng trạng thái tài khoản mẫu/production.
+  await pool.query("UPDATE users SET email_verified_at=now() WHERE id=$1", [seller.user.id]);
   assert.equal((await request("admin/stats", undefined, buyer.token)).status, 403);
   const statistics = (await request("admin/stats", undefined, admin.token)).data;
   const formatter = new Intl.DateTimeFormat("en-GB", {

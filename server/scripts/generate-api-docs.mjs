@@ -68,6 +68,12 @@ Tiền được gửi/nhận bằng chuỗi số nguyên VND như \`"1000000"\`;
 5. Trong giờ mở, gửi bid với amount và một requestKey mới.
 6. Hết giờ, đọc result và orders. Người thắng gọi orders/:orderId/pay.
 
+### Quên mật khẩu và yêu cầu email
+
+POST auth/password/forgot nhận {"email":"<email đã đăng ký>"}, trả thông điệp chung và thời gian chờ. POST auth/password/reset nhận {"oobCode":"<mã từ thư>","newPassword":"<8–128 ký tự>"}; BE kiểm/tiêu thụ mã Google, cập nhật mật khẩu Firebase/BE, thu hồi mọi phiên cũ, trả ok/userId/message. Không tự đăng nhập. Link dùng /reset-password với mode/oobCode; Action URL cần cấu hình trên Firebase.
+
+Đăng/sửa sản phẩm, tạo/sửa phiên và trả đơn bắt buộc email_verified_at có giá trị; chỉ đổi emailVerified trong body không cấp quyền. Cọc/bid và nạp ví giữ điều kiện cũ. Callback VNPAY vẫn xử lý giao dịch đã khởi tạo.
+
 ### Xác thực email Firebase
 
 GET auth/email/config đọc enabled/projectId/cooldownSeconds. POST auth/email/prepare cần bearer token và body {"currentPassword":"<mật khẩu hiện tại>"}; giữ lượt yêu cầu 60 giây, chưa gửi thư. FE dùng Firebase SDK để gửi. POST auth/email/sync nhận {"idToken":"<Firebase ID token>","currentPassword":"<cần khi liên kết đầu>"}; BE kiểm chữ ký/claims, email và UID trước khi ghi email_verified_at. User có emailVerified/emailVerifiedAt; verified vẫn do admin cấp. Chưa bắt buộc emailVerified khi cọc/bid. Không nhận emailVerified=true từ FE làm bằng chứng. Xem [hướng dẫn phát triển](./02-PHAT-TRIEN.md).

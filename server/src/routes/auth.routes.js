@@ -4,8 +4,11 @@
  */
 import * as controller from "../controllers/auth.controller.js";
 import * as email from "../controllers/email-verification.controller.js";
+import * as recovery from "../controllers/password-recovery.controller.js";
 
 export const endpoints = [
+  ["POST", "auth/password/forgot", recovery.forgot, "public"],
+  ["POST", "auth/password/reset", recovery.reset, "public"],
   ["GET", "auth/email/config", email.configuration, "public"],
   ["POST", "auth/email/prepare", email.prepare, "user"],
   ["POST", "auth/email/sync", email.synchronize, "user"],

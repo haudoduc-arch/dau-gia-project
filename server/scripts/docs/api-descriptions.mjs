@@ -2,6 +2,10 @@
  * Mô tả địa chỉ API theo thao tác người dùng; dùng khi xuất danh sách API và chú thích controller.
  */
 export const apiDescriptions = {
+  "POST auth/password/forgot":
+    "Yêu cầu Firebase gửi email đặt lại mật khẩu, trả cùng thông điệp cho email có/không tồn tại; giới hạn gửi lại và chống thử dồn.",
+  "POST auth/password/reset":
+    "Kiểm và tiêu thụ mã PASSWORD_RESET của Firebase, xác nhận UID/project, đổi mật khẩu băm BE và thu hồi mọi phiên cũ; không tự cấp admin verified.",
   "GET auth/email/config":
     "Đọc trạng thái Firebase, project ID và thời gian chờ gửi lại; không trả khóa bí mật.",
   "POST auth/email/prepare":

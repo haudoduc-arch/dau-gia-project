@@ -278,7 +278,9 @@ const common = {
   role: "Vai trò USER hoặc ADMIN.",
   verified: "Đã được quản trị viên xác minh thủ công hay chưa.",
   email_verified_at:
-    "Thời điểm BE xác nhận quyền dùng email từ token Firebase đã kiểm chữ ký; để trống nếu chưa xác thực. Không thay thế verified do admin duyệt.",
+    "Thời điểm BE xác nhận quyền dùng email từ token Firebase hợp lệ hoặc mã PASSWORD_RESET đã được Google chấp nhận; để trống nếu chưa xác thực. Không thay thế verified do admin duyệt.",
+  password_reset_requested_at:
+    "Lần yêu cầu email đặt lại mật khẩu gần nhất; dùng khoảng chờ 60 giây. Mã dùng một lần do Firebase quản lý, không lưu mã nguyên bản tại DB.",
   email_verification_requested_at:
     "Lần yêu cầu gửi xác thực gần nhất, dùng giới hạn gửi lại 60 giây. Không chứng minh thư đã gửi hoặc người dùng đã bấm link.",
   status: "Trạng thái của bản ghi; xem phần giải thích ngay dưới bảng.",

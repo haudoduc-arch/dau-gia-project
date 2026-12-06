@@ -72,7 +72,7 @@ test.before(async () => {
   for (const user of [seller, buyer, other, admin]) {
     users.push(user.id);
     await pool.query(
-      "INSERT INTO users(id,email,full_name,verified,role,updated_at) VALUES($1,$2,$3,true,$4,now())",
+      "INSERT INTO users(id,email,full_name,verified,email_verified_at,role,updated_at) VALUES($1,$2,$3,true,now(),$4,now())",
       [user.id, `${user.id}@test.invalid`, `Feature ${tag} ${user.id}`, user.role || "USER"],
     );
     await pool.query("INSERT INTO wallets(user_id,balance) VALUES($1,10000000)", [user.id]);

@@ -72,6 +72,8 @@ model User {
   verified                     Boolean              @default(false)
   /// Thời điểm xác nhận quyền dùng email bằng token Firebase đã được BE kiểm chữ ký.
   emailVerifiedAt              DateTime?            @map("email_verified_at") @db.Timestamptz(6)
+  /// Lần yêu cầu khôi phục mật khẩu gần nhất; mã dùng một lần do Firebase quản lý.
+  passwordResetRequestedAt     DateTime?            @map("password_reset_requested_at") @db.Timestamptz(6)
   /// Lần yêu cầu gửi xác thực gần nhất; dùng giới hạn gửi lại, không chứng minh thư đã được gửi.
   emailVerificationRequestedAt DateTime?            @map("email_verification_requested_at") @db.Timestamptz(6)
   wallet                       Wallet?

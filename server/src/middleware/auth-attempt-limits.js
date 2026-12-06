@@ -7,7 +7,15 @@ export function authAttemptLimits({ clock = Date.now, windowMs = 15 * 60000 } = 
   return (req, res, next) => {
     // Express nhận cả chữ hoa/thường và dấu / cuối; chuẩn hóa để không bỏ qua bộ đếm.
     const path = req.path.replace(/\/+$/, "").toLowerCase();
-    if (req.method !== "POST" || !["/api/auth/login", "/api/auth/register"].includes(path))
+    if (
+      req.method !== "POST" ||
+      ![
+        "/api/auth/login",
+        "/api/auth/register",
+        "/api/auth/password/forgot",
+        "/api/auth/password/reset",
+      ].includes(path)
+    )
       return next();
     const now = clock(),
       login = path.endsWith("/login");
@@ -15,22 +23,32 @@ export function authAttemptLimits({ clock = Date.now, windowMs = 15 * 60000 } = 
       for (const [key, b] of buckets) if (b.until <= now) buckets.delete(key);
       swept = now;
     }
-    const email =
-      typeof req.body?.email === "string"
+    const resetting = path.endsWith("/password/reset"),
+      forgetting = path.endsWith("/password/forgot");
+    const email = resetting
+      ? String(req.body?.oobCode || "invalid").slice(0, 2048)
+      : typeof req.body?.email === "string"
         ? req.body.email.trim().toLowerCase().slice(0, 320)
         : "invalid";
     const identity = createHash("sha256").update(email).digest("hex");
-    const prefix = login ? "login" : "register";
-    const limits = login
-      ? [
-          [`${prefix}:ip:${req.ip}`, 100],
-          [`${prefix}:pair:${req.ip}:${identity}`, 5],
-          [`${prefix}:account:${identity}`, 30],
-        ]
-      : [
-          [`${prefix}:ip:${req.ip}`, 10],
-          [`${prefix}:account:${identity}`, 3],
-        ];
+    const prefix = login ? "login" : forgetting ? "forgot" : resetting ? "reset" : "register";
+    const limits =
+      forgetting || resetting
+        ? [
+            [`${prefix}:ip:${req.ip}`, 30],
+            [`${prefix}:pair:${req.ip}:${identity}`, 5],
+            [`${prefix}:account:${identity}`, 10],
+          ]
+        : login
+          ? [
+              [`${prefix}:ip:${req.ip}`, 100],
+              [`${prefix}:pair:${req.ip}:${identity}`, 5],
+              [`${prefix}:account:${identity}`, 30],
+            ]
+          : [
+              [`${prefix}:ip:${req.ip}`, 10],
+              [`${prefix}:account:${identity}`, 3],
+            ];
     // Không cấp thêm bucket khi đầy; giữ bucket cũ tới hết cửa sổ thay vì xóa để né giới hạn.
     if (buckets.size >= 20000 && limits.some(([key]) => !buckets.has(key))) {
       res.setHeader("Retry-After", "60");

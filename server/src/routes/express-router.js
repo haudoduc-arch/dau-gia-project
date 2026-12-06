@@ -4,6 +4,7 @@
 import express from "express";
 import { routes } from "./index.js";
 import { authenticate } from "../services/auth.service.js";
+import { requireEmailForAction } from "../middleware/email-action-policy.js";
 
 const router = express.Router();
 for (const [method, path, controller, access] of routes) {
@@ -13,6 +14,7 @@ for (const [method, path, controller, access] of routes) {
       if (access !== "public" && (access !== "optional" || req.headers.authorization)) {
         req.user = await authenticate(req, access === "admin");
       }
+      requireEmailForAction(method, path, req.user);
       await controller(req, res, next);
     } catch (error) {
       next(error);

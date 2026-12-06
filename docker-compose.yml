@@ -30,6 +30,7 @@ services:
       ENABLE_DEMO_TOPUP: "true"
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
       FRONTEND_URL: ${FRONTEND_URL:-http://127.0.0.1:5173}
+      FIREBASE_API_KEY: ${FIREBASE_API_KEY:-}
       FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-do-an-dau-gia}
       FIREBASE_EMAIL_ENABLED: ${FIREBASE_EMAIL_ENABLED:-true}
       # Có thể điền tại .env ở cạnh file Compose; để trống vẫn chạy được bản demo.
