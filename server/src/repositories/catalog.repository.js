@@ -233,8 +233,12 @@ export async function findCatalogDetails(id, viewer, url, historyOnly = false) {
           )
         ).label
       : null;
+    const viewerBidderKey = viewer
+      ? (await one(db, "SELECT md5($1::text||$2::text) AS label", [viewer.id, id])).label
+      : null;
     return {
       ...a,
+      viewerBidderKey,
       editable: viewer?.id === a.seller_id && canEditListing(a),
       rules: AUCTION_RULES,
       result:

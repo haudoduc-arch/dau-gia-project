@@ -24,7 +24,7 @@ export async function bid(id, user, amount, requestKey) {
     if (old) {
       if (old.auction_id !== id || BigInt(old.amount) !== BigInt(amount))
         fail(409, "Mã yêu cầu đã dùng với nội dung khác.");
-      return old;
+      return { accepted: old };
     }
     await ensureOpen(db, a);
     if (a.seller_id === user.id) fail(403, "Không được tự trả giá.");
@@ -58,8 +58,36 @@ export async function bid(id, user, amount, requestKey) {
         `Giá mới của phiên là ${amount} VND.`,
         { auctionId: id },
       );
-    return accepted;
+    // Số lượt là phiên bản của luồng bid trong một phiên; lấy ngay khi vẫn giữ khóa dòng.
+    // Chỉ gửi mã ẩn danh, không đưa bidder_id/request_key hoặc dữ liệu ví vào room công khai.
+    const publicState = await one(
+      db,
+      `SELECT count(*)::int AS count,
+       'Người tham gia '||upper(substr(md5($2::text||$1::text),1,6)) AS label,
+       md5($2::text||$1::text) AS leader_key
+       FROM bids WHERE auction_id=$1::uuid`,
+      [id, user.id],
+    );
+    return {
+      accepted,
+      update: {
+        kind: "bid",
+        schemaVersion: 1,
+        bidVersion: publicState.count,
+        bidCount: publicState.count,
+        leaderKey: publicState.leader_key,
+        currentPrice: accepted.amount,
+        nextMinimum: (BigInt(accepted.amount) + BigInt(a.custom_increment)).toString(),
+        bid: {
+          id: accepted.id,
+          amount: accepted.amount,
+          sequence: accepted.sequence,
+          created_at: accepted.created_at.toISOString(),
+          bidder_label: publicState.label,
+        },
+      },
+    };
   });
-  publish(id);
-  return result;
+  if (result.update) publish(id, result.update);
+  return result.accepted;
 }

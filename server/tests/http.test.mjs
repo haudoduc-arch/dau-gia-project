@@ -212,19 +212,54 @@ test("HTTP auth → moderation → verification → wallet → deposit → bid �
     socket.once("auction:updated", resolve);
     setTimeout(() => reject(new Error("Bid broadcast timeout")), 10000).unref();
   });
+  const bidEvents = [];
+  socket.on("auction:updated", (event) => bidEvents.push(event));
+  const bidKey = randomUUID();
   const b = await request(
     `auctions/${auction.id}/bids`,
-    { amount: "1000000", requestKey: randomUUID() },
+    { amount: "1000000", requestKey: bidKey },
     buyer.token,
   );
   assert.equal(b.status, 201);
-  assert.equal((await notification).auctionId, auction.id);
+  const event = await notification;
+  assert.equal(event.auctionId, auction.id);
+  assert.equal(event.kind, "bid");
+  assert.equal(event.schemaVersion, 1);
+  assert.equal(event.bidVersion, 1);
+  assert.equal(event.bidCount, 1);
+  assert.equal(event.currentPrice, "1000000");
+  assert.equal(event.nextMinimum, "1050000");
+  assert.equal(event.bid.id, b.data.id);
+  assert.match(event.leaderKey, /^[a-f0-9]{32}$/);
+  assert.equal(event.bid.request_key, undefined);
+  assert.equal(event.bid.bidder_id, undefined);
+  assert.equal(event.bid.email, undefined);
+  // Nhận được event thì một connection khác phải đọc thấy bid đã commit.
+  assert.equal(
+    (await one(pool, "SELECT amount FROM bids WHERE id=$1", [event.bid.id])).amount,
+    event.currentPrice,
+  );
+  const retry = await request(
+    `auctions/${auction.id}/bids`,
+    { amount: "1000000", requestKey: bidKey },
+    buyer.token,
+  );
+  assert.equal(retry.data.id, b.data.id);
+  const rejected = await request(
+    `auctions/${auction.id}/bids`,
+    { amount: "1000001", requestKey: randomUUID() },
+    buyer.token,
+  );
+  assert.equal(rejected.status, 409);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.equal(bidEvents.length, 1, "Không phát lại cho retry hoặc bid bị từ chối");
   assert.equal((await request("auctions/" + auction.id)).data.bid_count, 1);
   const detail = (await request("auctions/" + auction.id, undefined, buyer.token)).data;
   assert.equal(detail.images.length, 1);
   assert.equal(detail.specifications.material, "Steel");
   assert.equal(detail.participation.status, "HELD");
   assert.equal(detail.isLeading, true);
+  assert.equal(detail.viewerBidderKey, event.leaderKey);
   const history = (await request(`auctions/${auction.id}/bids?page=1&limit=1`)).data;
   assert.equal(history.pagination.total, 1);
   assert.match(history.items[0].bidder_label, /Người tham gia/);

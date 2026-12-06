@@ -175,10 +175,10 @@ Socket.IO kết nối cùng địa chỉ/cổng của BE. Kết nối socket kh�
 | --- | --- | --- |
 | FE → BE | auction:join | Gửi UUID phiên để theo dõi. |
 | FE → BE | auction:leave | Gửi UUID phiên để ngừng theo dõi. |
-| BE → FE | auction:updated | Nhận auctionId và serverTime, rồi đọc lại chi tiết từ API. |
+| BE → FE | auction:updated | Bid mang kind=bid, schemaVersion=1, bidVersion, bidCount, currentPrice, nextMinimum, leaderKey và bid công khai; FE cập nhật trực tiếp. Thay đổi khác chỉ có auctionId/serverTime, cần đọc API. |
 | BE → FE | notifications:changed | Chỉ gửi cho tài khoản đã xác thực; đọc lại danh sách thông báo. |
 
-Sau khi kết nối lại, tham gia phòng lại và đọc snapshot mới. Trong lúc mất mạng, không hiển thị một lượt chưa được máy chủ xác nhận như thể đã thành công. FE hiện gộp tín hiệu gần nhau và định kỳ đọc lại dữ liệu để tự phục hồi.
+Sau khi kết nối lại, tham gia phòng lại và đọc snapshot mới. Trong lúc mất mạng, không hiển thị một lượt chưa được máy chủ xác nhận như thể đã thành công. Phòng chi tiết áp dụng bid liên tiếp ngay từ socket, bỏ event cũ/trùng và gọi API khi nhảy phiên bản. bidVersion bằng số lượt của phiên, không phải sequence toàn bảng. bid chỉ có id/amount/sequence/created_at/bidder_label, không chứa bidder_id/request_key/email. Snapshot có viewerBidderKey để FE so với leaderKey cho nhãn dẫn đầu; hai mã này không cấp quyền. Phòng chi tiết đối chiếu API khoảng 30 giây khi socket kết nối, 5 giây khi mất kết nối. Trang lịch sử đầu dùng dữ liệu snapshot/socket; trang cũ hơn vẫn phân trang API.
 
 `;
   text += `## 7. Hai địa chỉ VNPAY cần phân biệt
