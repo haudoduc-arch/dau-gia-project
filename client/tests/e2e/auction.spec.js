@@ -253,11 +253,27 @@ test("Two browsers receive live prices; concurrent bids accept one; reconnect re
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Trả giá ngay", exact: true })).toBeEnabled();
     }
+    // Chặn HTTP đọc phiên/lịch sử ở người đang xem: socket vẫn phải cập nhật trực tiếp.
+    const detailPattern = new RegExp(
+      "/api/auctions/" + realtimeAuction.id + "(?:/bids)?(?:[?].*)?$",
+    );
+    let blockedReads = 0;
+    const blockReads = (route) => {
+      if (route.request().method() === "GET") {
+        blockedReads++;
+        return route.abort("failed");
+      }
+      return route.continue();
+    };
+    await second.page.route(detailPattern, blockReads);
     await first.page.getByRole("button", { name: "Trả giá ngay", exact: true }).click();
     await first.page.getByLabel("Giá bạn muốn trả (VND)").fill("100000");
     await first.page.getByRole("button", { name: "Xác nhận trả giá", exact: true }).click();
     await expect(first.page.getByRole("dialog")).toHaveCount(0);
     await expect(second.page.locator(".found-history tbody tr")).toHaveCount(1, { timeout: 4000 });
+    await expect(second.page.getByTestId("current-price")).toContainText("100.000");
+    expect(blockedReads).toBe(0);
+    await second.page.unroute(detailPattern, blockReads);
     for (const { page } of [first, second]) {
       await page.getByRole("button", { name: "Trả giá ngay", exact: true }).click();
       await page.getByLabel("Giá bạn muốn trả (VND)").fill("110000");
@@ -343,6 +359,77 @@ test("Two browsers receive live prices; concurrent bids accept one; reconnect re
   } finally {
     await first.context.close();
     await second.context.close();
+  }
+});
+
+test("A delayed HTTP snapshot cannot roll back a newer socket price or history", async ({
+  browser,
+}) => {
+  const auction = await createAuction("Socket stale HTTP");
+  await api(
+    "auctions/" + auction.id + "/join",
+    { acceptRules: true, rulesVersion: "2026-12-04" },
+    buyerA.token,
+  );
+  await api(
+    "auctions/" + auction.id + "/bids",
+    { amount: "100000", requestKey: randomUUID() },
+    buyerA.token,
+  );
+  const view = await contextFor(browser, buyerB);
+  let heldRoute;
+  try {
+    await view.page.goto("/product/" + auction.id);
+    await expect(view.page.locator(".found-connection")).toContainText("Đã kết nối trực tiếp");
+    await expect(view.page.locator(".found-history tbody tr")).toHaveCount(1);
+    const old = await api("auctions/" + auction.id, undefined, buyerB.token);
+    let capture;
+    const captured = new Promise((resolve) => {
+      capture = resolve;
+    });
+    const pattern = "**/api/auctions/" + auction.id;
+    await view.page.route(
+      pattern,
+      (route) => {
+        heldRoute = route;
+        capture();
+      },
+      { times: 1 },
+    );
+    await view.page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await captured;
+    await api(
+      "auctions/" + auction.id + "/bids",
+      { amount: "110000", requestKey: randomUUID() },
+      buyerA.token,
+    );
+    await expect(view.page.getByTestId("current-price")).toContainText("110.000");
+    await expect(view.page.locator(".found-history tbody tr")).toHaveCount(2);
+    await view.page.evaluate(() => {
+      window.socketPrices = [];
+      const price = document.querySelector('[data-testid="current-price"]');
+      new MutationObserver(() => window.socketPrices.push(price.textContent)).observe(price, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
+    });
+    const fresh = view.page.waitForResponse(
+      async (response) =>
+        response.url().endsWith("/api/auctions/" + auction.id) &&
+        response.request().method() === "GET" &&
+        (await response.json()).data?.bid_count === 2,
+    );
+    await heldRoute.fulfill({ json: { success: true, data: old } });
+    heldRoute = null;
+    await fresh;
+    await expect(view.page.getByTestId("current-price")).toContainText("110.000");
+    await expect(view.page.locator(".found-history tbody tr")).toHaveCount(2);
+    const prices = await view.page.evaluate(() => window.socketPrices);
+    expect(prices.every((price) => !price.includes("100.000"))).toBe(true);
+  } finally {
+    await heldRoute?.abort().catch(() => {});
+    await view.context.close();
   }
 });
 

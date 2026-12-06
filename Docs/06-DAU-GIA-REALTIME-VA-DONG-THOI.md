@@ -12,13 +12,13 @@
 
 ## 2. Socket.IO và HTTP mỗi phần làm gì?
 
-| Thành phần       | Vai trò trong dự án                                                                     |
-| ---------------- | --------------------------------------------------------------------------------------- |
-| HTTP API Express | Xác thực người gửi, nhận giá, kiểm tra dữ liệu và trả thành công/lỗi của từng thao tác. |
-| PostgreSQL       | Lưu phiên, lượt trả giá và tiền; khóa và transaction bảo vệ các thay đổi liên quan.     |
-| Socket.IO        | Duy trì kết nối với FE và gửi tín hiệu khi phiên/thông báo có thay đổi.                 |
-| React            | Nhận tín hiệu, đọc snapshot mới từ API và hiển thị giá/lịch sử/countdown.               |
-| Worker           | Chốt các phiên đến hạn, xử lý đơn quá hạn và nhắc lịch khi tiến trình BE đang chạy.     |
+| Thành phần       | Vai trò trong dự án                                                                          |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| HTTP API Express | Xác thực người gửi, nhận giá, kiểm tra dữ liệu và trả thành công/lỗi của từng thao tác.      |
+| PostgreSQL       | Lưu phiên, lượt trả giá và tiền; khóa và transaction bảo vệ các thay đổi liên quan.          |
+| Socket.IO        | Duy trì kết nối với FE và gửi tín hiệu khi phiên/thông báo có thay đổi.                      |
+| React            | Nhận dữ liệu bid qua socket để cập nhật giá/lịch sử; dùng API khi mở trang hoặc cần đồng bộ. |
+| Worker           | Chốt các phiên đến hạn, xử lý đơn quá hạn và nhắc lịch khi tiến trình BE đang chạy.          |
 
 Socket.IO dùng được WebSocket và có cơ chế HTTP long-polling khi cần. Source không ép chỉ dùng WebSocket. Vì vậy, khi viết báo cáo có thể ghi “Socket.IO phục vụ cập nhật thời gian thực, hỗ trợ WebSocket”, tránh mô tả thành một WebSocket thuần tự viết.
 
@@ -40,13 +40,16 @@ sequenceDiagram
         API->>DB: Ghi bid, cập nhật giá/người dẫn đầu
         API->>DB: Commit transaction
         DB-->>API: Đã commit, giải phóng khóa
-        API->>IO: auction:updated
-        IO-->>A: Tín hiệu phiên thay đổi
-        IO-->>B: Tín hiệu phiên thay đổi
+        API->>IO: auction:updated với giá, bid và phiên bản
+        IO-->>A: Dữ liệu bid đã commit
+        IO-->>B: Dữ liệu bid đã commit
         API-->>A: HTTP 201 với bid được chấp nhận
-        B->>API: GET chi tiết phiên
-        API->>DB: Đọc snapshot nhất quán
-        API-->>B: Giá, số lượt và dữ liệu mới
+        B->>B: Kiểm tra phiên bản, cập nhật giá và lịch sử
+        opt Thiếu sự kiện hoặc chưa có snapshot
+            B->>API: GET chi tiết phiên để đồng bộ
+            API->>DB: Đọc snapshot nhất quán
+            API-->>B: Dữ liệu đầy đủ
+        end
     else Không còn hợp lệ
         API->>DB: Rollback transaction
         API-->>A: HTTP 403, 409 hoặc lỗi phù hợp
@@ -156,25 +159,53 @@ BE tìm bid cũ trước khi kiểm tra lại giờ mở. Vì vậy một lượ
 
 Room gom các socket cần nhận cùng loại cập nhật. Dự án có hai nhóm: phòng phiên `auction:<auctionId>` và phòng tài khoản `user:<userId>`. [Khái niệm room trong Socket.IO](https://socket.io/docs/v4/rooms/).
 
-| Chiều   | Sự kiện/phòng             | Nội dung và cách dùng                                                                         |
-| ------- | ------------------------- | --------------------------------------------------------------------------------------------- |
-| FE → BE | auction:join, UUID phiên  | BE cho socket theo dõi phòng phiên. Tối đa 20 phiên/socket; UUID phải hợp lệ.                 |
-| FE → BE | auction:leave, UUID phiên | Ngừng theo dõi phòng đó.                                                                      |
-| BE → FE | auction:updated           | Payload có auctionId và serverTime; FE đọc lại API, không nhận toàn bộ lịch sử qua event này. |
-| BE → FE | notifications:changed     | Gửi vào phòng tài khoản đã xác thực, yêu cầu đọc lại thông báo.                               |
+| Chiều   | Sự kiện/phòng             | Nội dung và cách dùng                                                         |
+| ------- | ------------------------- | ----------------------------------------------------------------------------- |
+| FE → BE | auction:join, UUID phiên  | BE cho socket theo dõi phòng phiên. Tối đa 20 phiên/socket; UUID phải hợp lệ. |
+| FE → BE | auction:leave, UUID phiên | Ngừng theo dõi phòng đó.                                                      |
+| BE → FE | auction:updated           | Bid mang giá, một lượt mới và phiên bản; thay đổi khác chỉ báo đọc lại API.   |
+| BE → FE | notifications:changed     | Gửi vào phòng tài khoản đã xác thực, yêu cầu đọc lại thông báo.               |
 
 Socket có token được kiểm tra ở handshake; BE tự lấy userId để vào phòng riêng, không nhận userId tự khai từ client. Khách có thể theo dõi tín hiệu phòng phiên nhưng các API vẫn kiểm tra quyền đọc và quyền thao tác. Tham gia room không đồng nghĩa đã đặt cọc, đủ quyền trả giá hoặc được xem nội dung chờ duyệt.
 
 CORS/allowRequest dùng danh sách origin được cấu hình; mỗi message socket giới hạn 4.096 byte. Các kiểm tra này không thay thế xác thực/kiểm tra nghiệp vụ trên HTTP API.
 
-## 9. Vì sao phải phát sau commit và đọc lại snapshot?
+### 8.1. Hợp đồng cập nhật bid trực tiếp
+
+Sau khi một bid mới commit, auction:updated có các trường:
+
+| Trường                        | Ý nghĩa                                                                                                        |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| auctionId, serverTime         | Phiên được cập nhật và thời gian phát tại BE.                                                                  |
+| kind = bid, schemaVersion = 1 | Phân biệt bản cập nhật giá với tín hiệu thay đổi chung và phiên bản hợp đồng payload.                          |
+| bidVersion, bidCount          | Cùng bằng số lượt đã được chấp nhận của phiên tại transaction vừa commit.                                      |
+| currentPrice, nextMinimum     | Giá mới và mức tối thiểu tiếp theo, chuỗi số nguyên VND.                                                       |
+| leaderKey                     | Mã ẩn danh đầy đủ theo từng phiên để FE xác định người đang dẫn đầu. Không phải userId hoặc quyền truy cập.    |
+| bid                           | Chỉ gồm id, amount, sequence, created_at, bidder_label; không gồm bidder_id, request_key, email, thông tin ví. |
+
+Dữ liệu event được tạo khi còn giữ khóa phiên rồi mới phát sau commit. Gửi lại cùng requestKey chỉ trả bid cũ, không phát lại như một bid mới. Snapshot API có viewerBidderKey của người đang xem để so với leaderKey và cập nhật nhãn “Bạn đang dẫn đầu”; đây chỉ là trạng thái hiển thị, mọi quyền vẫn do BE kiểm tra.
+
+### 8.2. Cách FE nhận ra trùng, thiếu hoặc sai thứ tự
+
+Giả sử snapshot đang có 5 lượt:
+
+- Nhận bidVersion = 6: áp dụng trực tiếp giá, mức tiếp theo, số lượt, nhãn dẫn đầu và thêm bid vào đầu lịch sử. Giữ tối đa 20 bid mới nhất trong snapshot; trang đầu hiển thị 10 dòng.
+- Nhận lại 6 hoặc nhận 4 sau đó: bỏ qua, không nhân đôi lịch sử và không hạ giá.
+- Đang ở 5 nhưng nhận 7: biết chưa có đủ dữ liệu, gọi API để lấy snapshot thay vì giả định lịch sử đầy đủ.
+- Chưa có snapshot, payload chưa hỗ trợ hoặc phiên đã kết thúc nhưng nhận bid mới: đồng bộ API.
+
+bidVersion dùng số lượt của riêng phiên, khác với bids.sequence tăng trên toàn bảng và được phép nhảy số. Nó chỉ đánh số **luồng bid**, không phải phiên bản chung cho duyệt sản phẩm, tiền cọc, đơn hàng hoặc chốt phiên. Các thay đổi đó tiếp tục dùng tín hiệu đọc lại API.
+
+Trang catalog vẫn đọc lại danh sách khi có sự kiện vì giá mới có thể làm thay đổi bộ lọc, thứ tự và phân trang. Không tự sửa một thẻ rồi bỏ qua việc món hàng có còn thuộc kết quả tìm kiếm hay không.
+
+## 9. Vì sao phải phát sau commit và vẫn giữ snapshot?
 
 Nếu phát trước khi DB lưu xong, người xem có thể thấy một mức giá mà sau đó transaction rollback. Source tránh việc đó bằng hai cách:
 
 - `bid()` chờ hàm transaction hoàn tất rồi mới gọi publishAuction.
 - Các thông báo tài khoản được ghi trong transaction; helper transaction chỉ phát notifications:changed sau khi commit.
 
-Event chỉ là tín hiệu báo “dữ liệu có thể đã đổi”. Khi nhận, FE đọc lại dữ liệu có thẩm quyền từ BE. Chi tiết phiên được đọc trong transaction REPEATABLE READ READ ONLY để giá, số lượt, lịch sử và kết quả thuộc cùng snapshot, tránh ghép giá mới với lịch sử cũ do nhiều truy vấn rời nhau.
+Với bid liên tiếp, FE áp dụng dữ liệu công khai đã commit ngay từ event, không cần GET chi tiết hay trang lịch sử đầu tiên sau mỗi lượt của người khác. Khi mở trang, mất sự kiện, reconnect, hoặc nhận thay đổi không phải bid, FE vẫn đọc snapshot có thẩm quyền từ BE. Sau thao tác của chính người dùng, FE cũng đọc lại để đồng bộ dữ liệu riêng. Chi tiết phiên được đọc trong transaction REPEATABLE READ READ ONLY để giá, số lượt, lịch sử và kết quả thuộc cùng snapshot, tránh ghép giá mới với lịch sử cũ do nhiều truy vấn rời nhau.
 
 Ngay khi trả về FE, snapshot vẫn có thể đã có lượt mới hơn ở DB. Điều đó không làm bid cũ sai: màn hình tiếp tục đồng bộ, còn lượt tiếp theo luôn được BE kiểm trên trạng thái sau khóa.
 
@@ -185,12 +216,12 @@ Socket.IO mặc định không lưu bền và phát lại mọi event server đ�
 Phòng chi tiết trong `useAuction` có các đường phục hồi:
 
 1. Khi connect/reconnect: vào lại phòng và đọc snapshot mới.
-2. Khi nhận auction:updated: gom tín hiệu gần nhau bằng khoảng chờ 60 ms rồi đọc lại.
-3. Dù không nhận event: định kỳ đọc API mỗi 5 giây.
+2. Khi nhận bid hợp lệ và liên tiếp: cập nhật trực tiếp. Nếu cần đọc API để phục hồi, gom yêu cầu gần nhau bằng khoảng chờ 60 ms.
+3. Có kết nối socket: đối chiếu snapshot khoảng mỗi 30 giây. Mất kết nối: thử đọc API mỗi 5 giây nếu mạng còn dùng được. Timer nền của trình duyệt và request đang chạy có thể khiến nhịp thực tế chậm hơn.
 4. Khi trình duyệt online trở lại hoặc tab được mở lại: yêu cầu đồng bộ.
 5. Khi unmount/chuyển phiên: bỏ listener/timer và ngừng cập nhật state của màn hình cũ.
 
-Hook chỉ để một lượt đọc snapshot chạy tại một thời điểm. Nếu có tín hiệu trong lúc đang đọc, cờ queued yêu cầu đọc tiếp sau lượt đó; tránh phản hồi cũ ghi đè phản hồi mới do các GET song song về ngược thứ tự. Event dồn dập được gom để giảm đọc DB, không cần hiển thị từng event trung gian như một snapshot riêng.
+Hook chỉ để một lượt đọc snapshot chạy tại một thời điểm. Nếu có tín hiệu trong lúc đang đọc, cờ queued yêu cầu đọc tiếp sau lượt đó (tối đa hai lượt trong một đợt để tránh vòng đọc liên tục khi giá đổi dồn dập); tránh phản hồi cũ ghi đè phản hồi mới do các GET song song về ngược thứ tự. Nếu một GET bắt đầu trước bid nhưng trả về sau khi socket đã nâng số lượt, FE bỏ snapshot có số lượt thấp hơn và đọc lại; không để giá/lịch sử cũ ghi đè bản mới. Chỉ các yêu cầu cần phục hồi mới được gom; bid liên tiếp cập nhật trực tiếp.
 
 Trang catalog dùng nhịp riêng: gom event khoảng 80 ms, polling 10 giây. Mục thông báo polling 15 giây. Đây là giá trị hiện có trong source, không phải cam kết mọi mạng đều cập nhật trong từng ấy thời gian.
 
@@ -222,17 +253,20 @@ Các đường dẫn bắt đầu từ `server/` của nhánh Be hoặc `client/
 | Chốt phiên                                             | BE src/repositories/auction-settlement.repository.js; src/workers/auction.worker.js |
 | Reconnect, polling, gom tín hiệu, chống GET chồng      | FE src/pages/product-detail/hooks/useAuction.js                                     |
 | Xác nhận giá, khóa nút và giữ attempt khi mất phản hồi | FE src/pages/product-detail/hooks/useProductDetail.js                               |
+| Áp dụng/loại bỏ delta và phát hiện thiếu sự kiện       | FE src/pages/product-detail/realtime.js                                             |
 
 ## 13. Đã kiểm thử và giới hạn kết luận
 
-| Tình huống                       | Bằng chứng có trong source                                                                                                      |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Cạnh tranh cùng mức giá          | auction.test.mjs gửi 40 lời gọi nghiệp vụ đồng thời, kiểm chỉ một lượt được nhận. Không phải 40 người dùng/trình duyệt độc lập. |
-| Những giây cuối                  | Kiểm 40 lời gọi trong giây cuối và từ chối sau hạn trong auction.test.mjs.                                                      |
-| Gửi lại và đổi nội dung cùng mã  | Kiểm cùng bid id khi gửi lại và từ chối mã cũ với số tiền khác.                                                                 |
-| Chốt/hoàn cọc/thanh toán gọi lặp | Kiểm trạng thái và số dư không xử lý tiền thêm lần nữa.                                                                         |
-| Luồng HTTP và socket             | http.test.mjs kiểm API thật và kết nối Socket.IO.                                                                               |
-| Hai trình duyệt và reconnect     | auction.spec.js kiểm giá cập nhật qua lại, cạnh tranh bid và đồng bộ lại khi mất kết nối.                                       |
+| Tình huống                       | Bằng chứng có trong source                                                                                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Cạnh tranh cùng mức giá          | auction.test.mjs gửi 40 lời gọi nghiệp vụ đồng thời, kiểm chỉ một lượt được nhận. Không phải 40 người dùng/trình duyệt độc lập.                              |
+| Những giây cuối                  | Kiểm 40 lời gọi trong giây cuối và từ chối sau hạn trong auction.test.mjs.                                                                                   |
+| Gửi lại và đổi nội dung cùng mã  | Kiểm cùng bid id khi gửi lại và từ chối mã cũ với số tiền khác.                                                                                              |
+| Chốt/hoàn cọc/thanh toán gọi lặp | Kiểm trạng thái và số dư không xử lý tiền thêm lần nữa.                                                                                                      |
+| Luồng HTTP và socket             | http.test.mjs kiểm API thật và kết nối Socket.IO.                                                                                                            |
+| Hai trình duyệt và reconnect     | auction.spec.js chặn GET chi tiết/lịch sử ở người xem nhưng vẫn kiểm giá và lịch sử cập nhật qua socket; kiểm cạnh tranh bid và đồng bộ lại khi mất kết nối. |
+
+Unit test auction-realtime.test.mjs kiểm áp dụng bid liên tiếp, giữ dữ liệu riêng, đổi người dẫn đầu, bỏ event cũ/trùng và phát hiện thiếu phiên bản. Browser test cũng giữ lại một HTTP snapshot cũ, cho socket cập nhật trước rồi mới trả HTTP, xác minh giá/lịch sử không bị lùi. HTTP test kiểm payload không chứa dữ liệu riêng, một connection khác đọc được bid đã commit khi nhận event, và retry/bid bị từ chối không phát thêm.
 
 Những test trên chứng minh các tình huống được kiểm tra, chưa phải báo cáo hệ thống chịu được hàng nghìn kết nối. Kiểm thử tải tiếp theo nên đo số kết nối, độ trễ phản hồi p95, thời gian chờ khóa/pool, tỷ lệ bid bị từ chối và thời gian màn hình cập nhật, đặc biệt ở vài giây cuối.
 
@@ -242,6 +276,18 @@ Chưa có outbox lưu bền event để phát lại sau sự cố. Nếu BE dừ
 
 ## 14. Đoạn tóm tắt có thể dùng khi bảo vệ
 
-“Hệ thống nhận lượt trả giá qua HTTP API và cập nhật giao diện bằng Socket.IO. Để xử lý nhiều lượt cùng lúc, backend mở transaction và khóa dòng phiên đấu giá tại PostgreSQL. Sau khi có khóa, backend kiểm tra lại giá hiện tại, bước giá, tiền cọc và thời gian DB trước khi ghi. Các request còn lại chờ rồi kiểm tra trên giá mới, nên không ghi đè kết quả của nhau. Mỗi thao tác có mã yêu cầu để gửi lại không tạo bid trùng. Chỉ sau khi commit thành công, backend mới phát tín hiệu để các màn hình đọc snapshot mới. Khi mất kết nối, frontend vào lại room và đọc lại dữ liệu; kết quả cuối cùng dựa trên DB, không dựa vào đồng hồ hoặc giờ bấm trên thiết bị người dùng.”
+“Hệ thống nhận lượt trả giá qua HTTP API và cập nhật giao diện bằng Socket.IO. Để xử lý nhiều lượt cùng lúc, backend mở transaction và khóa dòng phiên đấu giá tại PostgreSQL. Sau khi có khóa, backend kiểm tra lại giá hiện tại, bước giá, tiền cọc và thời gian DB trước khi ghi. Các request còn lại chờ rồi kiểm tra trên giá mới, nên không ghi đè kết quả của nhau. Mỗi thao tác có mã yêu cầu để gửi lại không tạo bid trùng. Chỉ sau khi commit thành công, backend mới phát giá và lượt mới qua Socket.IO. Frontend cập nhật trực tiếp khi phiên bản liên tiếp, bỏ sự kiện cũ và đọc snapshot khi thiếu dữ liệu. Khi mất kết nối, frontend vào lại room và đọc lại dữ liệu; kết quả cuối cùng dựa trên DB, không dựa vào đồng hồ hoặc giờ bấm trên thiết bị người dùng.”
 
 **Đọc cùng:** [quy tắc nghiệp vụ](./01-TONG-QUAN.md), [hợp đồng API](./03-API.md), [ERD và bảng dữ liệu](./04-CO-SO-DU-LIEU.md), [cách chạy trên máy mới](./05-CAI-DAT-MAY-MOI.md).
+
+## 15. Cơ sở lựa chọn từ tài liệu chính thức
+
+- [Socket.IO — Delivery guarantees](https://socket.io/docs/v4/delivery-guarantees/): giữ thứ tự những event thực sự đến, nhưng mặc định có thể mất event khi đứt kết nối. Vì vậy dự án dùng phiên bản để phát hiện khoảng thiếu và API để đồng bộ, không giả định nhận đủ mọi event.
+- [Socket.IO — Connection state recovery](https://socket.io/docs/v4/connection-state-recovery/): có tính năng khôi phục tạm thời nhưng tài liệu vẫn yêu cầu xử lý trường hợp không phục hồi được. Bản này chưa bật bộ đệm recovery; luôn lấy snapshot khi reconnect, phù hợp một BE miễn phí và không phải giữ bộ đệm các room riêng.
+- [Socket.IO — Rooms](https://socket.io/docs/v4/rooms/): phát vào nhóm socket đang xem cùng phiên, thay vì gửi dữ liệu mọi phiên cho mọi kết nối.
+
+**Quyết định áp dụng:** giữ HTTP cho lệnh trả giá và transaction PostgreSQL cho tính đúng đắn; nâng Socket.IO từ báo thay đổi sang truyền delta đã commit cho phòng chi tiết. Không thêm Redis hoặc dịch vụ trả phí ở quy mô đồ án hiện tại. Đây là cải thiện đường truyền dữ liệu, không phải cam kết không còn độ trễ hay bảo đảm exactly once.
+
+### Cập nhật bản triển khai
+
+Deploy nhánh Be trước, sau đó nhánh FE. Không cần thêm biến môi trường, dịch vụ trả phí hoặc migration DB cho lần nâng cấp này. FE cũ vẫn nhận cùng tên event rồi đọc API; FE mới gặp payload cũ thì cũng đọc API dự phòng. Kiểm tra hai tab mở cùng phiên: sau khi một tab trả giá, tab còn lại phải cập nhật giá, số lượt và lịch sử.

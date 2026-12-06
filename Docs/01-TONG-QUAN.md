@@ -61,7 +61,7 @@ Hoàn cọc ở đây là hoàn về ví nội bộ. Hệ thống chưa có ch�
 
 ## Vì sao giá thay đổi ngay trên màn hình?
 
-Giao diện kết nối với máy chủ bằng Socket.IO. Sau khi một giá được chấp nhận và lưu thành công, máy chủ gửi tín hiệu cho những người đang xem phiên. Giao diện đọc lại giá và lịch sử mới nhất để hiển thị.
+Giao diện kết nối với máy chủ bằng Socket.IO. Sau khi một giá được chấp nhận và lưu thành công, máy chủ gửi giá và lượt mới cho những người đang xem phiên. Giao diện cập nhật trực tiếp khi phiên bản liên tiếp; nếu thiếu dữ liệu hoặc kết nối lại thì lấy snapshot từ API.
 
 Nếu mất kết nối, giao diện báo trạng thái và tự đồng bộ lại khi có mạng. Đồng hồ đếm ngược hỗ trợ người xem; nó không quyết định một giá có hợp lệ hay không. Nếu mất phản hồi lúc gửi, thử lại cùng yêu cầu sẽ không tạo thêm một lượt trả giá giống hệt.
 
@@ -101,7 +101,7 @@ Chưa có vận chuyển tự động, rút tiền, tranh chấp, đăng nhập 
 | Kiểm thử và định dạng | Node test runner, Playwright, Oxlint, Prettier                     | Kiểm tra nghiệp vụ/API, thao tác trình duyệt, lỗi code và cách trình bày source.                                                           |
 | Triển khai và báo cáo | Render, Graphviz/Viz, resvg, docx                                  | Chạy bản demo; tạo ảnh ERD và file Word từ cấu trúc DB.                                                                                    |
 
-Ví dụ một lượt trả giá: React gửi HTTP tới Express → BE khóa phiên và kiểm tra trong PostgreSQL → DB lưu thành công → Socket.IO báo các màn hình đọc lại dữ liệu. Không dùng thời điểm bấm ở FE để quyết định người thắng. Chi tiết file cần đọc và cấu hình từng dịch vụ nằm trong [hướng dẫn phát triển](./02-PHAT-TRIEN.md).
+Ví dụ một lượt trả giá: React gửi HTTP tới Express → BE khóa phiên và kiểm tra trong PostgreSQL → DB lưu thành công → Socket.IO gửi giá/lượt mới để các màn hình cập nhật trực tiếp; API phục hồi khi thiếu dữ liệu. Không dùng thời điểm bấm ở FE để quyết định người thắng. Chi tiết file cần đọc và cấu hình từng dịch vụ nằm trong [hướng dẫn phát triển](./02-PHAT-TRIEN.md).
 
 ## Cơ sở lựa chọn cách đấu giá
 

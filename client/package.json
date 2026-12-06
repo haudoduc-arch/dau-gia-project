@@ -9,8 +9,9 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test:e2e": "playwright test",
-    "format": "prettier --write src tests/e2e playwright.config.js vite.config.js package.json package-lock.json .oxlintrc.json \"../Docs/*.md\" README.md ../README.md",
-    "format:check": "prettier --check src tests/e2e playwright.config.js vite.config.js package.json package-lock.json .oxlintrc.json \"../Docs/*.md\" README.md ../README.md"
+    "format": "prettier --write src tests/e2e tests/unit playwright.config.js vite.config.js package.json package-lock.json .oxlintrc.json \"../Docs/*.md\" README.md ../README.md",
+    "format:check": "prettier --check src tests/e2e tests/unit playwright.config.js vite.config.js package.json package-lock.json .oxlintrc.json \"../Docs/*.md\" README.md ../README.md",
+    "test:unit": "node --test tests/unit/*.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans": "^5.3.0",

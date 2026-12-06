@@ -33,7 +33,7 @@ export function useProductDetail({ id, user }) {
     retryPending,
     inlineError,
     wallet,
-    history,
+    history: pagedHistory,
     historyPage,
   } = state;
   const setImage = useCallback((payload) => dispatch(actions.setField("image", payload)), []);
@@ -80,6 +80,7 @@ export function useProductDetail({ id, user }) {
     if (productName) document.title = `${productName} · Found`;
   }, [productName]);
   useEffect(() => {
+    if (historyPage === 1) return;
     const abort = new AbortController();
     productApi
       .history(id, historyPage, abort.signal)
@@ -90,6 +91,21 @@ export function useProductDetail({ id, user }) {
     return () => abort.abort();
   }, [id, historyPage, a?.bid_count, setHistory]);
 
+  // Trang đầu lấy từ snapshot/socket để không GET lịch sử thêm sau mỗi bid.
+  const history =
+    historyPage === 1 && snapshot
+      ? {
+          items: snapshot.bids.slice(0, 10),
+          pagination: {
+            page: 1,
+            limit: 10,
+            total: snapshot.bid_count,
+            totalPages: Math.ceil(snapshot.bid_count / 10),
+          },
+        }
+      : historyPage === 1
+        ? null
+        : pagedHistory;
   const phase = phaseOf(a, now),
     isOpen = phase === "ACTIVE",
     isSeller = user?.id === a.seller_id,

@@ -141,7 +141,7 @@ FE tổ chức theo trang trong pages: home, product-detail, create-auction, das
 | Phiên nhiều tab                | FE shared/auth/session.js, app/hooks/useApplication.js, shared/api/client.js                                                   |
 | Nhập/hiển thị VND              | FE components/ui/MoneyInput.jsx, shared/lib/format.js                                                                          |
 
-Khi trả giá đồng thời, DB khóa dòng phiên và kiểm tra lại giá/giờ trước khi ghi. Thứ tự được máy chủ ghi nhận quyết định, không phải giờ bấm ở điện thoại. Socket.IO chỉ báo cập nhật sau khi transaction thành công; FE đọc lại dữ liệu khi kết nối lại. Giữ kiểm tra phụ thuộc số dư/giá ở trong giao dịch DB khi thêm tính năng.
+Khi trả giá đồng thời, DB khóa dòng phiên và kiểm tra lại giá/giờ trước khi ghi. Thứ tự được máy chủ ghi nhận quyết định, không phải giờ bấm ở điện thoại. Socket.IO gửi giá/bid mới sau khi transaction thành công, FE áp dụng trực tiếp khi bidVersion liên tiếp; FE đọc lại dữ liệu khi kết nối lại. Giữ kiểm tra phụ thuộc số dư/giá ở trong giao dịch DB khi thêm tính năng.
 
 **Bắt buộc hiểu trước khi sửa luồng trả giá:** [06 — Đấu giá realtime và xử lý đồng thời](./06-DAU-GIA-REALTIME-VA-DONG-THOI.md). Tài liệu giải thích thứ tự khóa/kiểm tra/commit, requestKey, clock_timestamp, snapshot, reconnect, các bài test và giới hạn khi chạy nhiều instance.
 
