@@ -109,7 +109,9 @@ export default function AuthDialog({ mode, onClose, onModeChange, onSuccess }) {
             Nếu tải lại hoặc đóng trang, nhập email/mật khẩu tại Đăng nhập để tiếp tục. Chưa xác
             thực thì chưa được cấp phiên đăng nhập.
           </p>
-          <Link to="/forgot-password">Quên mật khẩu?</Link>
+          <Link to="/forgot-password" onClick={onClose}>
+            Quên mật khẩu / Khôi phục xác thực email
+          </Link>
           <button
             type="button"
             className="found-link"

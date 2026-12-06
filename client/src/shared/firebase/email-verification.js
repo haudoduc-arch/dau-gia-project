@@ -42,7 +42,20 @@ async function account(email, password, projectId, create = false) {
       if (e.code !== "auth/email-already-in-use") throw e;
     }
   }
-  return (await signInWithEmailAndPassword(auth, email, password)).user;
+  try {
+    return (await signInWithEmailAndPassword(auth, email, password)).user;
+  } catch (error) {
+    // Xóa user trong PostgreSQL không xóa Firebase; đăng ký lại có thể dùng mật khẩu khác.
+    // Chỉ link email khôi phục mới được đồng bộ hai mật khẩu, không bỏ qua xác thực email.
+    if (["auth/invalid-credential", "auth/wrong-password"].includes(error.code))
+      throw Object.assign(
+        new Error(
+          "Không đăng nhập được dịch vụ xác thực email. Nếu đã từng dùng email này trước đây, hãy chọn Quên mật khẩu, mở link trong thư và đặt mật khẩu mới để đồng bộ tài khoản, rồi đăng nhập lại.",
+        ),
+        { code: "EMAIL_IDENTITY_RECOVERY_REQUIRED" },
+      );
+    throw error;
+  }
 }
 
 export async function verificationToken({ email, password, projectId, create = false }) {
