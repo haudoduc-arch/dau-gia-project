@@ -4,6 +4,7 @@
 import { money } from "../../../shared/lib/format.js";
 import { Modal, MoneyInput } from "../../../components/ui/index.js";
 import ReviewModal from "./ReviewModal.jsx";
+import PaymentEmailDialog from "./PaymentEmailDialog.jsx";
 
 export default function DashboardDialogs({
   dialog,
@@ -58,54 +59,12 @@ export default function DashboardDialogs({
         </Modal>
       )}
       {dialog?.type === "pay" && (
-        <Modal title="Thanh toán đơn đấu giá" busy={busy} onClose={() => setDialog(null)}>
-          <h3>{dialog.item.name}</h3>
-          <dl className="found-specs">
-            <div>
-              <dt>Giá thắng</dt>
-              <dd>{money(dialog.item.total_amount)}</dd>
-            </div>
-            <div>
-              <dt>Cọc đã giữ</dt>
-              <dd>{money(dialog.item.deposit_amount)}</dd>
-            </div>
-            <div>
-              <dt>Còn thanh toán</dt>
-              <dd>
-                <strong>
-                  {money(
-                    Number(dialog.item.total_amount) - Number(dialog.item.deposit_amount || 0),
-                  )}
-                </strong>
-              </dd>
-            </div>
-            <div>
-              <dt>Số dư khả dụng</dt>
-              <dd>{money(data.wallet.balance)}</dd>
-            </div>
-          </dl>
-          <p>
-            Hệ thống khấu trừ tiền cọc và số tiền còn lại, sau đó chuyển giá bán vào ví người bán.
-          </p>
-          <div className="found-actions">
-            <button
-              className="found-button secondary"
-              disabled={busy}
-              onClick={() => setDialog(null)}
-            >
-              Để sau
-            </button>
-            <button
-              className="found-button"
-              disabled={busy}
-              onClick={() =>
-                act(`orders/${dialog.item.id}/pay`, {}, "Đơn hàng đã được thanh toán thành công.")
-              }
-            >
-              {busy ? "Đang thanh toán…" : "Xác nhận thanh toán"}
-            </button>
-          </div>
-        </Modal>
+        <PaymentEmailDialog
+          key={dialog.item.id}
+          order={dialog.item}
+          wallet={data.wallet}
+          onClose={() => setDialog(null)}
+        />
       )}
       {dialog?.type === "cancel" && (
         <Modal title="Hủy phiên đấu giá" busy={busy} onClose={() => setDialog(null)}>

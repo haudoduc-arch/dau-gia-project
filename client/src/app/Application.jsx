@@ -2,11 +2,13 @@
  * Ghép layout và chọn màn hình tương ứng với đường dẫn đang mở.
  */
 import { Link } from "react-router-dom";
+import { lazy, Suspense } from "react";
 import { AuthDialog } from "../pages/auth/index.js";
 import { Loading } from "../components/ui/index.js";
 import ProductDetail from "../pages/product-detail/index.jsx";
 import PasswordRecovery from "../pages/password-recovery/index.jsx";
 import Dashboard from "../pages/dashboard/index.jsx";
+const PaymentConfirmation = lazy(() => import("../pages/payment-confirmation/index.jsx"));
 import CreateAuction from "../pages/create-auction/index.jsx";
 import SiteHeader from "./components/SiteHeader.jsx";
 import SiteFooter from "./components/SiteFooter.jsx";
@@ -67,6 +69,17 @@ export default function Application() {
       <main className="w-full">
         {!ready && (isProfile || isCreate) ? (
           <Loading />
+        ) : path === "/payment-confirmation" ||
+          (path === "/reset-password" &&
+            new URLSearchParams(location.search).get("mode") === "signIn") ? (
+          <Suspense fallback={<Loading />}>
+            <PaymentConfirmation
+              key={location.key + (user?.id || "guest")}
+              user={user}
+              ready={ready}
+              raw={authMode ? location.state?.from : location.pathname + location.search}
+            />
+          </Suspense>
         ) : ["/forgot-password", "/reset-password"].includes(path) ? (
           <PasswordRecovery key={path} mode={path === "/forgot-password" ? "forgot" : "reset"} />
         ) : isProfile ? (

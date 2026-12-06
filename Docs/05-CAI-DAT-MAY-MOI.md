@@ -234,3 +234,7 @@ Có Web config public project do-an-dau-gia để xác thực email. Dùng proje
 ### Tài khoản đăng ký mới
 
 Đăng ký mới phải xác thực email trước khi nhận phiên đăng nhập, sau đó chờ admin duyệt giao dịch. Tài khoản mẫu cũ giữ đăng nhập theo chính sách trước. Vé gửi/kiểm email tách khỏi phiên đăng nhập và không được dùng để gọi API ví/tài khoản. Xem [hướng dẫn phát triển](./02-PHAT-TRIEN.md).
+
+### Thử thanh toán sau khi xác nhận email
+
+Bật thêm **Email link (passwordless sign-in)** trong Firebase Authentication → Sign-in method → Email/Password. Đảm bảo Authorized domains có host FE, FRONTEND_URL ở BE trỏ đúng FE và action handler email dùng /reset-password của FE như hướng dẫn 02. Nạp ví và đăng nhập chính vẫn giữ nguyên. Khi trả đơn, chọn gửi email → mở link → xác nhận email → xác nhận thanh toán. Email giả của tài khoản mẫu không nhận được thư nên không thể dùng để trả đơn; dùng tài khoản email thật đã được admin duyệt. Firebase Spark có hạn mức 5 email sign-in link/ngày; các test local mô phỏng Google để không gửi thư thật. Chạy migrate/generate trước BE; Render tự migrate khi khởi động.

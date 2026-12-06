@@ -5,7 +5,7 @@ import { test, expect } from "@playwright/test";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { randomUUID } from "node:crypto";
+import { randomUUID, randomBytes, createHash } from "node:crypto";
 
 const clientRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const backendRoot =
@@ -1245,7 +1245,17 @@ test("Paid order moves through address, shipping and receipt with a visible deli
   }
   await api("auctions/" + lot.id + "/result", undefined, buyerA.token);
   const order = (await api("orders", undefined, buyerA.token)).find((o) => o.auction_id === lot.id);
-  await api("orders/" + order.id + "/pay", {}, buyerA.token);
+  const paymentToken = randomBytes(32).toString("hex");
+  const paymentDb = new Pool({ connectionString: process.env.DATABASE_URL });
+  try {
+    await paymentDb.query(
+      "INSERT INTO order_payment_confirmations(order_id,user_id,token_hash,email,amount,expires_at,sent_at,verified_at) SELECT id,buyer_id,$2,$3,total_amount,now()+interval '10 minutes',now(),now() FROM orders WHERE id=$1",
+      [order.id, createHash("sha256").update(paymentToken).digest("hex"), buyerA.user.email],
+    );
+  } finally {
+    await paymentDb.end();
+  }
+  await api("orders/" + order.id + "/pay", { token: paymentToken }, buyerA.token);
   const buying = await contextFor(browser, buyerA),
     selling = await contextFor(browser, seller);
   try {
@@ -1735,5 +1745,119 @@ test("Signup waits for email before login, then waits for administrator approval
     );
   } finally {
     await context.close();
+  }
+});
+
+/** Mô phỏng thư Google, dùng DB/pay thật để chứng minh mở email chưa trừ tiền và API thiếu vé bị chặn. */
+test("Payment requires a new email link, explicit verification and explicit confirmation", async ({
+  browser,
+}) => {
+  const lot = await createAuction("Payment email UI");
+  const rules = await api("auctions/rules");
+  await api(
+    "auctions/" + lot.id + "/join",
+    { acceptRules: true, rulesVersion: rules.version },
+    buyerA.token,
+  );
+  await api(
+    "auctions/" + lot.id + "/bids",
+    { amount: "100000", requestKey: randomUUID() },
+    buyerA.token,
+  );
+  const db = new Pool({ connectionString: process.env.DATABASE_URL });
+  const secret = randomBytes(32).toString("hex");
+  let view;
+  try {
+    await db.query("UPDATE auctions SET end_time=now()-interval '1 second' WHERE id=$1", [lot.id]);
+    await api("auctions/" + lot.id + "/result", undefined, buyerA.token);
+    const order = (await api("orders", undefined, buyerA.token)).find(
+      (o) => o.auction_id === lot.id,
+    );
+    await expect(api("orders/" + order.id + "/pay", {}, buyerA.token)).rejects.toThrow();
+    view = await contextFor(browser, buyerA);
+    await view.page.setViewportSize({ width: 390, height: 844 });
+    await view.page.route("**/api/orders/" + order.id + "/payment-email", async (route) => {
+      await db.query(
+        "INSERT INTO order_payment_confirmations(order_id,user_id,token_hash,email,amount,expires_at,sent_at) SELECT id,buyer_id,$2,$3,total_amount,now()+interval '10 minutes',now() FROM orders WHERE id=$1",
+        [order.id, createHash("sha256").update(secret).digest("hex"), buyerA.user.email],
+      );
+      await route.fulfill({
+        json: {
+          success: true,
+          data: {
+            email: buyerA.user.email,
+            retryAfterSeconds: 60,
+            expiresAt: new Date(Date.now() + 600000).toISOString(),
+          },
+        },
+      });
+    });
+    await view.page.goto("/profile?tab=orders");
+    await view.page
+      .locator(".found-order-card")
+      .filter({ hasText: "E2E Payment email UI " + tag })
+      .getByRole("button", { name: /Thanh toán phần còn lại/ })
+      .click();
+    await view.page
+      .getByRole("button", { name: "Gửi email xác nhận thanh toán", exact: true })
+      .click();
+    await expect(
+      view.page.getByRole("status").filter({ hasText: "Hãy kiểm tra hộp thư" }),
+    ).toBeVisible();
+    const before = (
+      await db.query("SELECT balance,locked FROM wallets WHERE user_id=$1", [buyerA.user.id])
+    ).rows[0];
+    const callback =
+      "/payment-confirmation?orderId=" +
+      order.id +
+      "&token=" +
+      secret +
+      "&mode=signIn&oobCode=browser-email-code";
+    await view.page.goto(callback);
+    await expect(
+      view.page.getByRole("heading", { name: "Xác nhận thanh toán", exact: true }),
+    ).toBeVisible();
+    await expect(
+      view.page.getByRole("button", { name: "Xác nhận email của đơn này", exact: true }),
+    ).toBeVisible();
+    expect(
+      (await db.query("SELECT balance,locked FROM wallets WHERE user_id=$1", [buyerA.user.id]))
+        .rows[0],
+    ).toEqual(before);
+    await view.page.route("**/api/orders/" + order.id + "/payment-email/confirm", async (route) => {
+      expect(route.request().postDataJSON()).toEqual({
+        token: secret,
+        oobCode: "browser-email-code",
+      });
+      await db.query("UPDATE order_payment_confirmations SET verified_at=now() WHERE order_id=$1", [
+        order.id,
+      ]);
+      await route.fulfill({ json: { success: true, data: { emailVerified: true } } });
+    });
+    await view.page
+      .getByRole("button", { name: "Xác nhận email của đơn này", exact: true })
+      .click();
+    await expect(
+      view.page.getByRole("button", { name: "Xác nhận thanh toán", exact: true }),
+    ).toBeVisible();
+    expect(
+      (await db.query("SELECT balance,locked FROM wallets WHERE user_id=$1", [buyerA.user.id]))
+        .rows[0],
+    ).toEqual(before);
+    expect(
+      await view.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+    await view.page.getByRole("button", { name: "Xác nhận thanh toán", exact: true }).click();
+    await expect(
+      view.page.locator(".found-notice[role=status]").filter({ hasText: "Thanh toán thành công." }),
+    ).toBeVisible();
+    expect(view.page.url()).not.toContain("token=");
+    expect(
+      (await db.query("SELECT count(*)::int AS n FROM payments WHERE order_id=$1", [order.id]))
+        .rows[0].n,
+    ).toBe(1);
+  } finally {
+    await view?.context.close();
+    await db.end();
   }
 });

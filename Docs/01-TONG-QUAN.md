@@ -126,7 +126,7 @@ Nếu chuyển thành hệ thống đấu giá tài sản theo quy trình pháp 
 - Đăng nhập/đăng ký có nút hiện/ẩn mật khẩu. Chi tiết sản phẩm có ảnh lớn và chuyển ảnh trong hộp thoại.
 - Ô tiền ở form đăng bán và trả giá dùng định dạng VND như ví. Giá gửi lên API vẫn là chuỗi số nguyên; ô trả giá vẫn kiểm tra mức tối thiểu và bước giá, kể cả giá khởi điểm không phải số tròn.
 
-Bộ test hiện có 43 test BE, 3 unit test FE và 22 kịch bản trình duyệt. Các kịch bản bảo vệ bố cục, số tiền, sửa/gửi duyệt lại, giao nhận và đếm ngược khi bị giới hạn đăng nhập. Kiểm thử local không thay thế việc kiểm tra cấu hình, email, kho ảnh hoặc cổng thanh toán thật trên môi trường deploy.
+Bộ test hiện có 46 test BE, 6 unit test FE và 23 kịch bản trình duyệt. Các kịch bản bảo vệ bố cục, số tiền, sửa/gửi duyệt lại, giao nhận và đếm ngược khi bị giới hạn đăng nhập. Kiểm thử local không thay thế việc kiểm tra cấu hình, email, kho ảnh hoặc cổng thanh toán thật trên môi trường deploy.
 
 ### Đối chiếu với năm nhóm yêu cầu thực hành
 
@@ -224,6 +224,8 @@ Mailjet không dùng ở bản này vì tài khoản thực tế của chủ d�
 - Cần đổi Action URL của mẫu Password reset trong Firebase thành https://auctionweb-ui.onrender.com/reset-password. Handler cũng xử lý verifyEmail nếu Firebase dùng chung URL cho các mẫu.
 
 ## Đăng ký hai bước: email trước, admin sau
+
+Thanh toán đơn thắng đấu giá có thêm bước riêng: gửi link email của đúng đơn → mở thư → xác nhận email → xác nhận số tiền và thanh toán. Email tài khoản đã xác thực không bỏ qua bước này. Vé dùng một lần, tối đa 10 phút; mở link chưa trừ tiền. Firebase gửi link, BE kiểm mã và ghi DB trước khi cho trả ví. Gói Spark chỉ cho 5 email sign-in link/ngày nên phù hợp thử demo ít lượt; xem [cấu hình và sơ đồ luồng](./02-PHAT-TRIEN.md).
 
 Chính sách mới áp dụng cho tài khoản đăng ký mới sau khi triển khai. Tài khoản cũ giữ đăng nhập theo chính sách trước; không tự xác thực email giả hoặc đổi trạng thái admin của tài khoản cũ.
 
