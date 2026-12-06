@@ -2,6 +2,8 @@
 
 Tài liệu dành cho người mới nhận source. Đọc [tổng quan và bảng công nghệ](./01-TONG-QUAN.md) để hiểu các chức năng trước khi sửa code.
 
+Nếu máy chưa cài PostgreSQL hoặc chưa chạy dự án lần nào, bắt đầu từ [05 — Cài đặt máy mới](./05-CAI-DAT-MAY-MOI.md). Có lựa chọn chạy cả BE và DB bằng Docker; hướng dẫn dưới đây tập trung vào phát triển bằng Node.js.
+
 ## 1. Source và môi trường
 
 Cả hai bản source dùng repo `https://github.com/haudoduc-arch/dau-gia-project.git`, nhưng làm việc trên hai nhánh riêng:
@@ -108,6 +110,8 @@ MoneyInput hiển thị 1.000.000 nhưng trả chuỗi thô 1000000 cho state/AP
 
 Tài khoản cơ bản: admin@auction.local, seller@auction.local, buyer@auction.local và buyer2@auction.local. Mật khẩu lấy từ SEED_PASSWORD khi tạo mới. DB local và DB deploy độc lập nên có thể không cùng tài khoản/mật khẩu.
 
+Đổi riêng biến môi trường không đổi mật khẩu trong DB. Tuy nhiên, chạy lại **db:seed** sẽ đặt lại mật khẩu và xác minh của bốn email cơ bản; **db:seed:demo** không đổi mật khẩu tài khoản đã có. Bộ Docker local chỉ tự seed khi users còn trống, không seed lại khi restart DB có dữ liệu.
+
 Trong server có thể chạy:
 
 ```powershell
@@ -183,7 +187,7 @@ npm.cmd run build
 npm.cmd run test:e2e
 ```
 
-Bộ test hiện có 32 test BE và 16 kịch bản giao diện: cạnh tranh trả giá, thời gian kết thúc, hoàn cọc, thanh toán, quản trị, upload, vị trí, nhập số tiền và phiên nhiều tab. Có kiểm tra nút quản trị/khối giá trên mobile, tablet, desktop và payload/bước giá khi nhập VND đã định dạng. BE cần DB local; test trình duyệt cần BE/DB và Chrome, có thể đặt PLAYWRIGHT_CHROME. Không chạy test với DB thật; các kịch bản tạo và dọn dữ liệu kiểm thử.
+Bộ test hiện có 33 test BE và 16 kịch bản giao diện: cạnh tranh trả giá, thời gian kết thúc, hoàn cọc, thanh toán, quản trị, upload, vị trí, nhập số tiền và phiên nhiều tab. Có kiểm tra nút quản trị/khối giá trên mobile, tablet, desktop và payload/bước giá khi nhập VND đã định dạng. BE cần DB local; test trình duyệt cần BE/DB và Chrome, có thể đặt PLAYWRIGHT_CHROME. Không chạy test với DB thật; các kịch bản tạo và dọn dữ liệu kiểm thử.
 
 Docs gốc ở BE/auctionweb123/Docs. Khi thay API, cập nhật scripts/docs/api-descriptions.mjs và chạy docs:api. Khi đổi schema, bổ sung giải thích vào scripts/docs/table-descriptions.mjs, áp dụng migration rồi chạy db:report; lệnh đọc cấu trúc DB để tạo lại Markdown, Word và ảnh ERD. Sau đó đồng bộ sang FE:
 

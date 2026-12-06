@@ -19,6 +19,7 @@ for (const name of [
   "03-API.md",
   "04-CO-SO-DU-LIEU.md",
   "04-CO-SO-DU-LIEU.docx",
+  "05-CAI-DAT-MAY-MOI.md",
 ]) {
   await fs.copyFile(new URL(name, source), path.join(destination, name));
 }

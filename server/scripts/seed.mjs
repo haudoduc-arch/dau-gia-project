@@ -5,9 +5,9 @@ import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import { pool, one, transaction } from "../lib/db.js";
 import { hashPassword } from "../lib/auth.js";
+import { isLocalSeedTarget } from "./seed-target.mjs";
 
-if (!["localhost", "127.0.0.1", "::1"].includes(new URL(process.env.DATABASE_URL).hostname))
-  throw new Error("Seed chỉ chạy DB local.");
+if (!isLocalSeedTarget()) throw new Error("Seed chỉ chạy DB local.");
 const password = process.env.SEED_PASSWORD;
 if (!password || password.length < 12)
   throw new Error("Cấu hình SEED_PASSWORD tối thiểu 12 ký tự.");
