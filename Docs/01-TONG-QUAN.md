@@ -108,3 +108,42 @@ Các cách như đặt giá xuống, bỏ giá kín hoặc thanh toán theo giá
 Nếu chuyển thành hệ thống đấu giá tài sản theo quy trình pháp lý, cần đặc tả riêng tư cách tổ chức, loại tài sản, hồ sơ, định danh, tiền đặt trước và biên bản. Đây chưa phải phần đã hoàn thành của đồ án. Văn bản tham khảo: [Nghị định 172/2024/NĐ-CP trên Cổng Chính phủ](https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-172-2024-nd-cp-43688/53926.htm).
 
 **Đọc tiếp:** [Cách chạy và phát triển](./02-PHAT-TRIEN.md), [API](./03-API.md), [ERD và chi tiết bảng](./04-CO-SO-DU-LIEU.md).
+
+## Rà soát UI và phạm vi chức năng ngày 06/12/2026
+
+Đợt rà soát thực hiện trên môi trường local: trang khám phá, đăng nhập/đăng ký, chi tiết sản phẩm, đăng bán và 11 tab hồ sơ/quản trị; tổng cộng 64 lượt mở ở chiều rộng 360, 390, 768 và 1440 px. Không ghi nhận lỗi JavaScript ở các lượt này. Kiểm thử các thao tác và cạnh tranh trả giá được thực hiện riêng bằng bộ test, không chỉ xem ảnh màn hình.
+
+### Những điểm đã chỉnh trong đợt này
+
+- Giá hiện tại, lượt trả giá và bước giá xuống dòng riêng, tránh chồng nhau trên điện thoại.
+- Tiêu đề dài và nút Xuất CSV/Cập nhật ở trang quản trị nằm trong khung; hàng tab hồ sơ tự cuộn đến tab đang chọn.
+- Menu mobile dùng biểu tượng ba gạch; điều hướng đánh dấu đúng mục đang mở.
+- Có nút xóa tất cả bộ lọc; danh sách đã lưu phân biệt chưa lưu sản phẩm với không có kết quả theo bộ lọc.
+- Đăng nhập/đăng ký có nút hiện/ẩn mật khẩu. Chi tiết sản phẩm có ảnh lớn và chuyển ảnh trong hộp thoại.
+- Ô tiền ở form đăng bán và trả giá dùng định dạng VND như ví. Giá gửi lên API vẫn là chuỗi số nguyên; ô trả giá vẫn kiểm tra mức tối thiểu và bước giá, kể cả giá khởi điểm không phải số tròn.
+
+Bộ test hiện có 25 test BE và 13 kịch bản trình duyệt. Hai kịch bản bổ sung bảo vệ bố cục giá/nút quản trị trên nhiều kích thước và kiểm tra định dạng tiền không làm sai bước giá hoặc payload. Kiểm thử local không thay thế việc kiểm tra cấu hình, email, kho ảnh hoặc cổng thanh toán thật trên môi trường deploy.
+
+### Đối chiếu với năm nhóm yêu cầu thực hành
+
+| Nhóm yêu cầu           | Đã có trong source                                                                                                 | Phần cần tiếp tục                                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Phân tích và thiết kế  | Các vai trò mua/bán/quản trị, luồng nghiệp vụ, kiến trúc MVC/Duck, ERD và chi tiết 20 bảng.                        | Bổ sung đặc tả khi mở rộng email, giao nhận hoặc tranh chấp; không coi các phần này đã triển khai.              |
+| Sản phẩm và phiên      | Đăng sản phẩm, ảnh, địa điểm, giá/cọc, thời gian, duyệt và hủy theo điều kiện.                                     | UI sửa sản phẩm và gửi duyệt lại chưa hoàn chỉnh; API sửa phiên hiện chỉ xử lý một phần điều kiện phiên.        |
+| Đấu giá trực tiếp      | Countdown, Socket.IO, lịch sử, kiểm tra bước giá, khóa DB, chống yêu cầu trùng và phục hồi kết nối.                | Đánh giá tải HTTP/WebSocket có đo độ trễ ở quy mô lớn hơn.                                                      |
+| Thanh toán và quản trị | Ví demo, VNPAY Sandbox, giữ/trừ/hoàn cọc, trả đơn, xét duyệt, thống kê và CSV.                                     | Theo dõi giao nhận, khiếu nại; phân trang/tìm kiếm quản trị đầy đủ khi dữ liệu lớn.                             |
+| Kiểm thử và triển khai | Test BE/E2E, cạnh tranh 40 lượt trả giá ở giây cuối tại tầng nghiệp vụ, cấu hình Render và các nhánh deploy riêng. | Báo cáo tải ở môi trường tương đương demo, đo độ trễ và số kết nối; kiểm tra lại dịch vụ online sau mỗi deploy. |
+
+### Những chức năng nên bổ sung theo thứ tự
+
+| Ưu tiên | Phần còn thiếu                       | Phạm vi nên làm                                                                                                                                                                                                                            |
+| ------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1       | Xác thực email, quên/đổi mật khẩu    | Chọn dịch vụ gửi email trước; mã/token có hạn, dùng một lần, hạn chế gửi lại và thử sai. Tách xác thực email khỏi trạng thái admin xác minh người tham gia. Hiện chưa có luồng gửi email này.                                              |
+| 1       | Sửa sản phẩm và gửi duyệt lại        | Cho người bán sửa dữ liệu khi còn đủ điều kiện; chặn sửa sau khi có cọc/lượt trả giá và buộc xét duyệt lại. Chưa nên chỉ nối nút UI vào API sửa điều kiện phiên vì không cập nhật đầy đủ ảnh/mô tả/địa điểm.                               |
+| 1       | Quản trị với nhiều dữ liệu           | Danh sách người dùng và phiên quản trị hiện lấy tối đa 100 bản ghi gần nhất. Cần tìm kiếm/lọc/phân trang tại BE; lọc riêng 100 bản ghi trên FE không giải quyết được dữ liệu cũ bị thiếu. Phân biệt phiên chờ duyệt còn hạn và đã quá hạn. |
+| 1       | Chống thử đăng nhập/đăng ký liên tục | Bổ sung giới hạn theo tài khoản/IP và phản hồi rõ thời gian chờ, trước khi mở đăng ký rộng rãi. Giới hạn upload/geocoding hiện có không thay thế giới hạn đăng nhập.                                                                       |
+| 2       | Giao nhận sau thanh toán             | Thông tin liên hệ có kiểm soát quyền xem; trạng thái đang giao/đã nhận, xác nhận hoàn tất và lịch sử. Hiện đơn dừng ở thanh toán; giao nhận do hai bên thỏa thuận.                                                                         |
+| 2       | Thông báo trước giờ mở/kết thúc      | Gửi cho người đã lưu hoặc đăng ký phiên, có tùy chọn nhận và chống gửi trùng. Hiện đã có thông báo nghiệp vụ nhưng chưa có luồng nhắc lịch đầy đủ.                                                                                         |
+| 2       | Ngôn ngữ đồng bộ                     | Bộ chọn ngôn ngữ đã có cho phần giao diện gốc; nhiều form nghiệp vụ và thông báo mới còn tiếng Việt. Cần đưa các chuỗi này vào từ điển trước khi coi là website đa ngôn ngữ hoàn chỉnh.                                                    |
+
+Rút tiền, hoàn về ngân hàng, xử lý tranh chấp và thanh toán tiền thật là các phần mở rộng riêng. Chúng không phải điều kiện để demo vòng đời đấu giá bằng ví/Sandbox theo phạm vi hiện tại.
