@@ -245,6 +245,8 @@ Giới hạn page size ở các API phân trang chính là 100. Một số API d
 
 Socket.IO kết nối cùng địa chỉ/cổng của BE. Kết nối socket không thay cho API trả giá.
 
+**Giải thích kỹ thuật cốt lõi:** [06 — Đấu giá realtime và xử lý yêu cầu đồng thời](./06-DAU-GIA-REALTIME-VA-DONG-THOI.md). Đọc để hiểu vì sao khóa DB quyết định lượt hợp lệ, vì sao phát sau commit và cách khôi phục khi bỏ lỡ event.
+
 | Chiều   | Tên sự kiện           | Nội dung / cách dùng                                            |
 | ------- | --------------------- | --------------------------------------------------------------- |
 | FE → BE | auction:join          | Gửi UUID phiên để theo dõi.                                     |
