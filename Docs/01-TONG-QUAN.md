@@ -126,7 +126,7 @@ Nếu chuyển thành hệ thống đấu giá tài sản theo quy trình pháp 
 - Đăng nhập/đăng ký có nút hiện/ẩn mật khẩu. Chi tiết sản phẩm có ảnh lớn và chuyển ảnh trong hộp thoại.
 - Ô tiền ở form đăng bán và trả giá dùng định dạng VND như ví. Giá gửi lên API vẫn là chuỗi số nguyên; ô trả giá vẫn kiểm tra mức tối thiểu và bước giá, kể cả giá khởi điểm không phải số tròn.
 
-Bộ test hiện có 33 test BE và 16 kịch bản trình duyệt. Các kịch bản bảo vệ bố cục, số tiền, sửa/gửi duyệt lại, giao nhận và đếm ngược khi bị giới hạn đăng nhập. Kiểm thử local không thay thế việc kiểm tra cấu hình, email, kho ảnh hoặc cổng thanh toán thật trên môi trường deploy.
+Bộ test hiện có 33 test BE, 3 unit test FE và 17 kịch bản trình duyệt. Các kịch bản bảo vệ bố cục, số tiền, sửa/gửi duyệt lại, giao nhận và đếm ngược khi bị giới hạn đăng nhập. Kiểm thử local không thay thế việc kiểm tra cấu hình, email, kho ảnh hoặc cổng thanh toán thật trên môi trường deploy.
 
 ### Đối chiếu với năm nhóm yêu cầu thực hành
 
@@ -157,3 +157,52 @@ Bộ test hiện có 33 test BE và 16 kịch bản trình duyệt. Các kịch 
 | 2       | Đánh giá tải và nhiều instance    | Có cạnh tranh 40 lượt ở tầng nghiệp vụ; cần đo HTTP/WebSocket ở tải lớn hơn. Bộ đếm đăng nhập/upload đang ở bộ nhớ từng instance, chưa dùng kho chung. |
 
 Rút tiền và thanh toán tiền thật là phần mở rộng riêng. Vòng đời hiện tại dùng ví demo/VNPAY Sandbox; giao nhận không đổi thời điểm người bán được cộng ví sau thanh toán.
+
+## Rà soát chức năng đấu giá sau nâng cấp realtime — 06/12/2026
+
+Đây là rà soát source đang dùng trên hai nhánh Be/FE và bộ test local, không phải xác nhận mọi dịch vụ bên ngoài đã cấu hình hoặc hoạt động trên Render. Các API công khai được đối chiếu từ bảng routes/index.js; một số hàm MVC cũ còn trong source nhưng không phải luồng trả giá đang được mở.
+
+### Chức năng đã có
+
+| Nhóm                    | Tình trạng và giới hạn                                                                                                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tài khoản               | Đăng ký/đăng nhập/đăng xuất, phiên dùng chung giữa tab, băm mật khẩu và token, phân quyền, giới hạn thử đăng nhập. Phiên hết hạn sau 7 ngày; chưa có cấp lại token riêng.                         |
+| Xác minh người tham gia | Admin cấp/thu hồi verified; BE kiểm lại trước cọc/bid. Đây không phải xác thực quyền sở hữu email, số điện thoại hay tự động kiểm tra giấy tờ.                                                    |
+| Sản phẩm                | Đăng bán, upload Cloudinary khi có cấu hình, ảnh lớn, mô tả/thông số, vị trí, tick đã duyệt, tìm kiếm/danh mục/khoảng cách. Chưa có lưu nháp và dọn ảnh upload bị bỏ dở.                          |
+| Phiên                   | Giá khởi điểm, bước giá, cọc, lịch bắt đầu/kết thúc; duyệt/từ chối; sửa và gửi duyệt lại trước khi có cọc/bid và trước khi mở công khai. Hủy hợp lệ có hoàn cọc.                                  |
+| Đấu giá                 | Trả tăng thủ công, kết thúc giờ cố định, chống tự trả giá, kiểm cọc/giá/giờ DB, khóa phiên và mã yêu cầu chống trùng. Không cam kết FIFO theo giờ bấm hoặc giờ tới Express.                       |
+| Realtime                | Sau commit gửi trực tiếp giá và bid công khai; FE bỏ event cũ/trùng, phát hiện khoảng thiếu, không để HTTP cũ hạ giá; reconnect và API dự phòng. Chưa có adapter nhiều instance/outbox bền vững.  |
+| Kết quả/cọc             | Chốt người thắng, hoàn người thua, giữ cọc người thắng, phiên không có bid không sinh đơn mua. Gọi chốt lặp không hoàn tiền hoặc tạo đơn thêm.                                                    |
+| Thanh toán thử nghiệm   | Ví demo/VNPAY Sandbox, kiểm chữ ký và số tiền IPN, cộng ví một lần; return của trình duyệt không cộng tiền. Trả đơn dùng cọc cộng phần còn lại; quá hạn xử lý cọc theo quy chế.                   |
+| Sau mua                 | Người mua nhập địa chỉ, người bán xác nhận gửi/mã vận đơn, người mua xác nhận nhận; có lịch sử và phân quyền. Chưa tích hợp hãng vận chuyển hoặc tranh chấp.                                      |
+| Quản trị/thông báo      | Duyệt sản phẩm, xác minh, tìm/lọc/phân trang, thống kê kết quả/CSV, giao dịch nạp; thông báo trong web và nhắc lịch có chống trùng. Chưa có UI/API khóa tài khoản riêng hoặc hộp xử lý khiếu nại. |
+
+Không coi trả giá tự động, mua ngay hoặc tự gia hạn cuối phiên là tính năng bắt buộc bị thiếu: chúng thay đổi mô hình đấu giá đã công bố. Chỉ thêm khi sửa quy chế, đặc tả và test tương ứng.
+
+### Việc nên làm tiếp, theo thứ tự
+
+1. **Hoàn thiện tài khoản:** tách email_verified_at khỏi verified do admin cấp; xác thực email, gửi lại có thời gian chờ, đổi mật khẩu và quên mật khẩu. Token xác thực/khôi phục chỉ lưu băm, có hạn và dùng một lần; đổi/reset mật khẩu cần thu hồi phiên theo chính sách. Không tự nâng quyền tham gia chỉ vì email đã được xác thực.
+2. **Rà chặt các đường ghi đồng thời còn lại:** API sản phẩm MVC cũ kiểm điều kiện ở product.service.js/updateSellerProduct rồi gọi product.repository.js/updateProductRecord thành hai bước không chung khóa. Có nguy cơ sản phẩm vừa được kiểm tra xong lại có phiên mới trước lúc ghi; cần gom kiểm tra và ghi dưới cùng khóa sản phẩm, thống nhất với luồng tạo phiên. Đây là phát hiện từ đọc code, chưa có test tái hiện tình huống cạnh tranh đó trong đợt này.
+3. **Chốt mốc hạn thanh toán:** order-payment.repository.js/payOrder kiểm clock_timestamp trước khi đợi khóa cọc/ví, chưa kiểm lại ngay lúc trừ ví. Cần thống nhất thời điểm chấp nhận thanh toán và thêm test giữ khóa ví qua hạn. Không nhầm với luồng bid: bid đã có kiểm giờ tại thao tác ghi.
+4. **Bảo vệ người mua/bán:** thêm báo cáo sản phẩm, khóa tài khoản có lý do/lịch sử và khiếu nại đơn. Hiện tiền được cộng ví người bán khi người mua trả đơn, chưa phải cơ chế giữ tiền đến lúc nhận hàng. Nếu thêm giữ tiền/tranh chấp phải thiết kế lại vòng đời tiền và lịch sử giao dịch; không chỉ đổi nhãn UI.
+5. **Hoàn thiện vận hành:** báo cáo tải HTTP/WebSocket có p95/thời gian chờ khóa, thử nhiều phiên đồng thời; sao lưu/khôi phục dữ liệu demo, dọn ảnh bỏ dở, kiểm tra worker khi hosting ngủ và cấu hình online. Bộ test hiện có không chứng minh chịu được hàng nghìn người dùng.
+
+Hai mục về cạnh tranh ở trên là việc cần harden/kiểm chứng thêm, chưa được sửa trong lần rà soát này. Không thay đổi chính sách tiền hoặc tích hợp nhà cung cấp xác thực khi chưa chốt cách dùng.
+
+### Thay Brevo bằng cách nào?
+
+| Cách                      | Phù hợp khi nào?                                                           | Điều kiện cần biết                                                                                                                                                                                                                            |
+| ------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mailjet qua HTTPS API     | Giữ form đăng ký hiện tại, gửi email xác thực và khôi phục mật khẩu từ BE. | Có gói Free; cần tạo tài khoản, API key/secret và xác nhận người gửi. Gói miễn phí hiện công bố 200 email/ngày, 6.000/tháng, không cần thẻ. Khả năng duyệt tài khoản/gửi thư thực tế vẫn phải thử với tài khoản của dự án.                    |
+| Đăng nhập/liên kết Google | Muốn giảm phụ thuộc dịch vụ gửi mail, nhất là người dùng Gmail.            | Cần cấu hình OAuth client và origin; BE kiểm token, chữ ký, audience/issuer/hạn, dùng sub làm định danh. Không tự nối vào tài khoản có sẵn chỉ dựa trên email trùng. Không thay thế cơ chế quên mật khẩu cho tài khoản đăng ký bằng mật khẩu. |
+| Resend                    | Có tên miền riêng quản lý được DNS.                                        | Địa chỉ onboarding@resend.dev chỉ gửi thử tới email tài khoản Resend; muốn xác thực email nhiều người cần xác minh tên miền.                                                                                                                  |
+| Gmail SMTP                | Chạy local hoặc hosting cho phép SMTP.                                     | Gmail cần cấu hình phù hợp, thường là xác minh hai bước và App Password. Render Free chặn cổng 25/465/587 nên không chọn làm đường gửi cho BE hiện tại.                                                                                       |
+
+Xác thực email chứng minh quyền dùng hộp thư, không chứng minh danh tính hoặc đủ điều kiện tham gia. Đăng nhập Google cũng không tự thay admin xác minh. Nếu Google không là bên quản lý hộp thư đó (email ngoài Gmail/Workspace), cần cân nhắc xác thực quyền sở hữu email riêng như tài liệu của Google nêu.
+
+Nguồn đối chiếu chính thức:
+
+- [Mailjet: gói Free và giới hạn](https://documentation.mailjet.com/hc/en-us/articles/8625025643803-Mailjet-Subscription-Management), [gửi bằng HTTPS API](https://dev.mailjet.com/docs/email-api/send-api-v31/send-basic-email), [xác nhận người gửi](https://dev.mailjet.com/docs/email-api/senders-domains/sender-validation). Người gửi Gmail/Yahoo có thể gặp lỗi chuyển phát vì không cấu hình SPF/DKIM cho tên miền của mình: [lưu ý Mailjet](https://documentation.mailjet.com/hc/en-us/articles/19308800104091-Why-you-should-avoid-free-webmail-as-a-sender-address).
+- [Google: kiểm ID token ở BE, email_verified và quyền quản lý email](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token).
+- [Render: chặn SMTP trên Free, dùng HTTP API](https://render.com/articles/can-i-send-email-over-smtp-from-render).
+- [Resend: giới hạn địa chỉ gửi thử](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain).
