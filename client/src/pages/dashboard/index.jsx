@@ -89,6 +89,7 @@ export default function Dashboard({ user, onProfileSaved, onSignOut, onSave }) {
               {tab === "account" && (
                 <AccountTab
                   user={user}
+                  onProfileSaved={onProfileSaved}
                   busy={busy}
                   fullName={fullName}
                   setFullName={setFullName}

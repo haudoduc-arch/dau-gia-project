@@ -2,7 +2,7 @@
 
 Tài liệu gồm sơ đồ quan hệ, mục đích từng bảng và chi tiết toàn bộ trường dữ liệu của hệ thống Found.
 
-**21 bảng · 175 trường · 30 quan hệ khóa ngoại.**
+**21 bảng · 177 trường · 30 quan hệ khóa ngoại.**
 
 [Tải bản Word đầy đủ](./04-CO-SO-DU-LIEU.docx) · [Mở ảnh PNG chất lượng cao](./assets/erd.png) · [Mở ảnh SVG để phóng to](./assets/erd.svg)
 
@@ -50,20 +50,22 @@ Lưu người sử dụng hệ thống. Một người dùng thông thường c�
 
 **Khóa chính:** `id`.
 
-| Trường                    | Kiểu dữ liệu             | Khóa / liên kết | Có thể trống? | Ý nghĩa                                                                                               |
-| ------------------------- | ------------------------ | --------------- | ------------- | ----------------------------------------------------------------------------------------------------- |
-| id                        | uuid                     | PK              | Không         | Mã riêng của bản ghi.                                                                                 |
-| email                     | character varying(320)   | —               | Không         | Địa chỉ email dùng để đăng nhập.                                                                      |
-| password_hash             | character varying(255)   | —               | Có            | Mật khẩu đã băm; không phải mật khẩu gốc.                                                             |
-| full_name                 | character varying(150)   | —               | Không         | Tên hiển thị của người dùng.                                                                          |
-| phone                     | character varying(32)    | —               | Có            | Số điện thoại, có thể chưa khai báo.                                                                  |
-| avatar_url                | text                     | —               | Có            | Đường dẫn ảnh đại diện.                                                                               |
-| role                      | user_role                | —               | Không         | Vai trò USER hoặc ADMIN.                                                                              |
-| status                    | user_status              | —               | Không         | Trạng thái của bản ghi; xem phần giải thích ngay dưới bảng.                                           |
-| created_at                | timestamp with time zone | —               | Không         | Thời điểm tạo bản ghi.                                                                                |
-| updated_at                | timestamp with time zone | —               | Không         | Thời điểm cập nhật gần nhất.                                                                          |
-| verified                  | boolean                  | —               | Không         | Đã được quản trị viên xác minh thủ công hay chưa.                                                     |
-| auction_reminders_enabled | boolean                  | —               | Không         | Bật/tắt nhắc trong web cho phiên đã lưu hoặc đã cọc; mặc định bật. Không phải đăng ký nhận SMS/email. |
+| Trường                          | Kiểu dữ liệu             | Khóa / liên kết | Có thể trống? | Ý nghĩa                                                                                                                                      |
+| ------------------------------- | ------------------------ | --------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| id                              | uuid                     | PK              | Không         | Mã riêng của bản ghi.                                                                                                                        |
+| email                           | character varying(320)   | —               | Không         | Địa chỉ email dùng để đăng nhập.                                                                                                             |
+| password_hash                   | character varying(255)   | —               | Có            | Mật khẩu đã băm; không phải mật khẩu gốc.                                                                                                    |
+| full_name                       | character varying(150)   | —               | Không         | Tên hiển thị của người dùng.                                                                                                                 |
+| phone                           | character varying(32)    | —               | Có            | Số điện thoại, có thể chưa khai báo.                                                                                                         |
+| avatar_url                      | text                     | —               | Có            | Đường dẫn ảnh đại diện.                                                                                                                      |
+| role                            | user_role                | —               | Không         | Vai trò USER hoặc ADMIN.                                                                                                                     |
+| status                          | user_status              | —               | Không         | Trạng thái của bản ghi; xem phần giải thích ngay dưới bảng.                                                                                  |
+| created_at                      | timestamp with time zone | —               | Không         | Thời điểm tạo bản ghi.                                                                                                                       |
+| updated_at                      | timestamp with time zone | —               | Không         | Thời điểm cập nhật gần nhất.                                                                                                                 |
+| verified                        | boolean                  | —               | Không         | Đã được quản trị viên xác minh thủ công hay chưa.                                                                                            |
+| auction_reminders_enabled       | boolean                  | —               | Không         | Bật/tắt nhắc trong web cho phiên đã lưu hoặc đã cọc; mặc định bật. Không phải đăng ký nhận SMS/email.                                        |
+| email_verified_at               | timestamp with time zone | —               | Có            | Thời điểm BE xác nhận quyền dùng email từ token Firebase đã kiểm chữ ký; để trống nếu chưa xác thực. Không thay thế verified do admin duyệt. |
+| email_verification_requested_at | timestamp with time zone | —               | Có            | Lần yêu cầu gửi xác thực gần nhất, dùng giới hạn gửi lại 60 giây. Không chứng minh thư đã gửi hoặc người dùng đã bấm link.                   |
 
 **Giải thích trạng thái và cách sử dụng:**
 
@@ -97,7 +99,7 @@ Ghi nhận mỗi lần đăng nhập để máy chủ biết yêu cầu đang th
 
 ## 3. Liên kết tài khoản bên ngoài — `auth_identities`
 
-Chuẩn bị cho việc đăng nhập bằng nhà cung cấp khác như Google. Bảng được giữ từ thiết kế gốc; bản đang chạy chưa có luồng đăng nhập này.
+Liên kết Firebase UID và project với tài khoản nội bộ để xác thực quyền dùng email. Đăng nhập website vẫn dùng phiên BE hiện tại.
 
 **Khóa chính:** `id`.
 
@@ -111,7 +113,7 @@ Chuẩn bị cho việc đăng nhập bằng nhà cung cấp khác như Google. 
 
 **Giải thích trạng thái và cách sử dụng:**
 
-- Đây là phần dự phòng, không phải tính năng đăng nhập đã hoàn thành.
+- Provider có dạng firebase:<projectId>; lần liên kết đầu yêu cầu mật khẩu tài khoản BE, không tự ghép theo email trùng.
 
 <a id="table-categories"></a>
 

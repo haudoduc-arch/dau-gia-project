@@ -189,7 +189,7 @@ npm.cmd run build
 npm.cmd run test:e2e
 ```
 
-Bộ test hiện có 33 test BE và 16 kịch bản giao diện: cạnh tranh trả giá, thời gian kết thúc, hoàn cọc, thanh toán, quản trị, upload, vị trí, nhập số tiền và phiên nhiều tab. Có kiểm tra nút quản trị/khối giá trên mobile, tablet, desktop và payload/bước giá khi nhập VND đã định dạng. BE cần DB local; test trình duyệt cần BE/DB và Chrome, có thể đặt PLAYWRIGHT_CHROME. Không chạy test với DB thật; các kịch bản tạo và dọn dữ liệu kiểm thử.
+Bộ test hiện có 36 test BE, 3 unit test FE và 18 kịch bản giao diện: cạnh tranh trả giá, thời gian kết thúc, hoàn cọc, thanh toán, quản trị, upload, vị trí, nhập số tiền và phiên nhiều tab. Có kiểm tra nút quản trị/khối giá trên mobile, tablet, desktop và payload/bước giá khi nhập VND đã định dạng. BE cần DB local; test trình duyệt cần BE/DB và Chrome, có thể đặt PLAYWRIGHT_CHROME. Không chạy test với DB thật; các kịch bản tạo và dọn dữ liệu kiểm thử.
 
 Docs gốc ở BE/auctionweb123/Docs. Khi thay API, cập nhật scripts/docs/api-descriptions.mjs và chạy docs:api. Khi đổi schema, bổ sung giải thích vào scripts/docs/table-descriptions.mjs, áp dụng migration rồi chạy db:report; lệnh đọc cấu trúc DB để tạo lại Markdown, Word và ảnh ERD. Sau đó đồng bộ sang FE:
 
@@ -217,3 +217,59 @@ Worker nhắc trong web cho người đã lưu/giữ cọc trước mở 10 phú
 Giới hạn trong auth-attempt-limits.js, cửa sổ 15 phút: 5 lượt sai/IP + email, 30 lượt sai/email qua nhiều IP, 100 lượt đăng nhập/IP; đăng ký tối đa 10 lượt/IP và 3 lượt/email. Đặt trước lượt đang xử lý để chặn gửi song song, chuẩn hóa chữ hoa/thường và dấu / cuối route. Email chuẩn hóa/băm cho khóa đếm, không log mật khẩu/email. Đăng nhập đúng không tăng bộ đếm sai. Giới hạn chung cũ 30 thao tác auth/phút và 300 thao tác ghi/phút vẫn áp dụng, có thể chặn sớm hơn.
 
 BE trả 429 và Retry-After; FE khóa nút và đếm ngược. Bộ đếm ở bộ nhớ từng instance, hết khi restart; nhiều instance cần kho chung. Khi RENDER=true, Express tin một hop reverse proxy để đọc IP khách; local không tin X-Forwarded-For. Đổi hosting cần kiểm tra proxy theo [tài liệu Express](https://expressjs.com/en/guide/behind-proxies/), không bật trust proxy=true cho mọi nguồn.
+
+## Xác thực email bằng Firebase Authentication
+
+Chức năng xác nhận quyền dùng email, độc lập với admin duyệt tham gia. Bản này **không chặn tài khoản mẫu hoặc người chưa xác thực email khi cọc/bid**. Không tự xác thực email mẫu, không đổi mật khẩu đăng nhập BE và chưa thêm quên/đổi mật khẩu BE.
+
+### Cài Console và source
+
+1. Project do-an-dau-gia → Authentication → Sign-in method: bật Email/Password. Dùng link xác thực địa chỉ, không bật Email link passwordless (hạn mức khác).
+2. Authentication → Settings → Authorized domains: thêm auctionweb-ui.onrender.com và host local cần thử: localhost, 127.0.0.1. Nhập host, không có https://, cổng hay path.
+3. Authentication → Templates: mẫu Email address verification dùng trang xử lý sẵn của Firebase rồi quay lại /profile?tab=account. Không cần Firebase Hosting hoặc SMTP trên Render.
+4. FE có Web config public trong shared/firebase/email-verification.js. Dùng project khác thì đặt VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID, VITE_FIREBASE_APP_ID tại client/.env hoặc Render FE, rồi build lại. Không có Service Account trong FE.
+5. BE mặc định FIREBASE_PROJECT_ID=do-an-dau-gia, FIREBASE_EMAIL_ENABLED=true. Có thể đặt tại server/.env/Render API, hoặc .env cạnh Compose. FE/BE phải cùng project. Đặt FIREBASE_EMAIL_ENABLED=false và restart BE để tạm tắt chức năng.
+6. Local chạy npm.cmd run db:migrate:deploy rồi npm.cmd run db:generate trước khi mở BE. Start script Render/Docker tự migrate. Migration thêm hai cột nullable, không tự xác thực email cũ.
+
+Cách này không cần Service Account/private key: jose kiểm token theo [hướng dẫn Firebase](https://firebase.google.com/docs/auth/admin/verify-id-tokens) bằng khóa công khai Google có cache, RS256, issuer/audience đúng project, hạn, iat/auth_time và UID/email. Mạng tới Google lỗi trả 503, không mặc định tin token; token Firebase sai trả 422, không làm FE xóa phiên BE còn hợp lệ.
+
+### API, mật khẩu và dữ liệu
+
+- POST auth/email/prepare: bearer token + currentPassword. Kiểm mật khẩu BE trước khi tạo/liên kết Firebase; update có điều kiện giữ một lượt yêu cầu/60 giây/tài khoản. Đây là thời điểm yêu cầu, không chứng minh thư đã gửi. Firebase có hạn mức riêng.
+- FE chỉ tải SDK khi thao tác. Firebase Auth dùng inMemoryPersistence. Nếu chưa có email, tạo tài khoản Firebase bằng email/mật khẩu hiện tại đã được BE kiểm; nếu đã có thì đăng nhập. Nếu tài khoản Firebase cùng email có mật khẩu khác, không tự ghi đè/ghép; quản trị viên cần hỗ trợ đồng bộ cách đăng nhập. Bản này chưa đồng bộ thay đổi mật khẩu giữa hai hệ thống.
+- POST auth/email/sync: idToken và currentPassword khi liên kết đầu. BE khóa tài khoản, kiểm email/token và lưu auth_identities với provider firebase:<projectId>, provider_user_id là UID. Không đổi UID đã liên kết chỉ vì email giống nhau.
+- Token chưa xác thực có thể lưu liên kết nhưng emailVerified vẫn false. Token đã xác thực ghi users.email_verified_at và thông báo một lần. Không đổi users.verified/role/ví/cọc/bid.
+- Firebase SDK gửi bằng sendEmailVerification. Bấm link rồi FE reload người dùng và lấy ID token mới để sync; không gửi emailVerified=true từ FE làm bằng chứng.
+- Phiên Firebase không lưu bền qua reload. Nếu mở tab mới/tải lại, nhập lại mật khẩu để nối phiên xác thực. Phiên BE dùng chung giữa tab vẫn như trước.
+
+```mermaid
+sequenceDiagram
+    participant U as Người dùng
+    participant FE as Giao diện
+    participant BE as Express
+    participant F as Firebase Auth
+    participant DB as PostgreSQL
+    U->>FE: Nhập mật khẩu, bấm gửi
+    FE->>BE: prepare với phiên BE và mật khẩu
+    BE->>DB: Kiểm mật khẩu, giữ lượt 60 giây
+    FE->>F: Tạo hoặc đăng nhập tài khoản xác thực
+    F-->>FE: ID token
+    FE->>BE: sync token và mật khẩu liên kết đầu
+    BE->>DB: Gắn UID, chưa đánh dấu email đã xác thực
+    FE->>F: Yêu cầu gửi link
+    F-->>U: Email xác thực
+    U->>F: Bấm link
+    U->>FE: Bấm kiểm tra lại
+    FE->>F: Reload và lấy ID token mới
+    FE->>BE: sync token mới
+    BE->>DB: Kiểm token rồi ghi email_verified_at
+    BE-->>FE: emailVerified=true, admin verified giữ nguyên
+```
+
+### Thử và xử lý lỗi
+
+Dùng tài khoản BE có hộp thư thật bạn nhận được. Mở /profile?tab=account, nhập mật khẩu, bấm gửi và kiểm tra cả Spam. Trước khi bấm link, kiểm tra lại phải báo chưa xác thực. Bấm link rồi kiểm tra: email đổi trạng thái, admin không tự đổi. Email giả buyer@auction.local/test.invalid không nhận được thư.
+
+BE test ký token bằng khóa local để kiểm claims/chữ ký, sai email/UID, liên kết cần mật khẩu, chống thông báo trùng và cooldown; không gọi Google/gửi thư. E2E mô phỏng Google transport và API sync để kiểm UI gửi/chờ/bấm link/kiểm tra lại và mobile. Chúng không chứng minh thư đã đến hộp thư thật hoặc project online đúng cấu hình; cần kiểm tra thủ công bằng hộp thư chủ dự án sau deploy.
+
+operation-not-allowed: kiểm Email/Password. unauthorized-continue-uri: kiểm Authorized domains và host FE. Project chưa khớp: đối chiếu cấu hình FE với FIREBASE_PROJECT_ID BE. Lỗi mạng Google: thử lại sau. Không ghi mật khẩu/ID token vào log hoặc gửi trong chat. Web config public khác với Service Account/private key.

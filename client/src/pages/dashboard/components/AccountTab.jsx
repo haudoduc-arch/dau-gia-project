@@ -1,10 +1,12 @@
 /**
  * Hiển thị phần tài khoản trong dashboard.
  */
+import EmailVerification from "./EmailVerification.jsx";
 import { Symbol } from "../../../components/ui/index.js";
 
 export default function AccountTab({
   user,
+  onProfileSaved,
   busy,
   fullName,
   setFullName,
@@ -51,7 +53,7 @@ export default function AccountTab({
             </strong>
             <p>
               {user.verified
-                ? "Bạn có thể nạp ví, giữ cọc và tham gia đấu giá."
+                ? "Quản trị viên đã duyệt quyền tham gia đấu giá của bạn."
                 : "Vui lòng liên hệ quản trị viên để được kiểm tra thông tin. Trạng thái sẽ tự cập nhật khi được duyệt."}
             </p>
           </div>
@@ -60,6 +62,7 @@ export default function AccountTab({
           {busy ? "Đang lưu…" : "Lưu thông tin"}
         </button>
       </form>
+      <EmailVerification user={user} onProfileSaved={onProfileSaved} />
     </div>
   );
 }

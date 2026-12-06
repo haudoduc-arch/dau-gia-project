@@ -58,7 +58,7 @@ export function useAuthDialog({ mode, onSuccess }) {
         type: "success",
         title: signup ? "Tạo tài khoản thành công" : "Chào mừng bạn trở lại",
         message: signup
-          ? "Bạn có thể khám phá và đăng sản phẩm. Tài khoản cần được admin xác minh trước khi tham gia đấu giá."
+          ? "Bạn có thể khám phá và đăng sản phẩm. Vào Tài khoản để xác thực email; admin duyệt quyền tham gia đấu giá riêng."
           : `Xin chào ${session.user.fullName}.`,
       });
     } catch (e) {

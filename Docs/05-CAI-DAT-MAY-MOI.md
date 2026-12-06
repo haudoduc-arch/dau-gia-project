@@ -222,3 +222,7 @@ Không bắt buộc cài thêm công cụ DB. Nếu đã dùng DBeaver/pgAdmin, 
 | API Docker unhealthy                           | Xem docker compose logs --tail 80 api; kiểm tra bước migration, mật khẩu seed đủ 12 ký tự và kết nối DB.                          |
 
 Nguồn tham khảo Docker: [thứ tự khởi động và healthcheck](https://docs.docker.com/compose/how-tos/startup-order/), [chọn service bằng profile](https://docs.docker.com/compose/how-tos/profiles/). Luồng source: [tổng quan](./01-TONG-QUAN.md), [API](./03-API.md), [DB và bản Word](./04-CO-SO-DU-LIEU.md).
+
+### Email Firebase (tùy chọn)
+
+Có Web config public project do-an-dau-gia để xác thực email. Dùng project riêng thì xem mục Firebase trong [hướng dẫn phát triển](./02-PHAT-TRIEN.md). Tính năng không chặn tài khoản mẫu; email giả không tự coi là đã xác thực. Migration thêm email_verified_at/email_verification_requested_at; migrate trước khi mở BE. Không cần SMTP, Analytics hoặc Firestore.

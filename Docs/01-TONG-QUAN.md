@@ -126,7 +126,7 @@ Nếu chuyển thành hệ thống đấu giá tài sản theo quy trình pháp 
 - Đăng nhập/đăng ký có nút hiện/ẩn mật khẩu. Chi tiết sản phẩm có ảnh lớn và chuyển ảnh trong hộp thoại.
 - Ô tiền ở form đăng bán và trả giá dùng định dạng VND như ví. Giá gửi lên API vẫn là chuỗi số nguyên; ô trả giá vẫn kiểm tra mức tối thiểu và bước giá, kể cả giá khởi điểm không phải số tròn.
 
-Bộ test hiện có 33 test BE, 3 unit test FE và 17 kịch bản trình duyệt. Các kịch bản bảo vệ bố cục, số tiền, sửa/gửi duyệt lại, giao nhận và đếm ngược khi bị giới hạn đăng nhập. Kiểm thử local không thay thế việc kiểm tra cấu hình, email, kho ảnh hoặc cổng thanh toán thật trên môi trường deploy.
+Bộ test hiện có 36 test BE, 3 unit test FE và 18 kịch bản trình duyệt. Các kịch bản bảo vệ bố cục, số tiền, sửa/gửi duyệt lại, giao nhận và đếm ngược khi bị giới hạn đăng nhập. Kiểm thử local không thay thế việc kiểm tra cấu hình, email, kho ảnh hoặc cổng thanh toán thật trên môi trường deploy.
 
 ### Đối chiếu với năm nhóm yêu cầu thực hành
 
@@ -151,7 +151,7 @@ Bộ test hiện có 33 test BE, 3 unit test FE và 17 kịch bản trình duy�
 
 | Ưu tiên | Phần còn thiếu                    | Phạm vi tiếp theo                                                                                                                                      |
 | ------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1       | Xác thực email, quên/đổi mật khẩu | Chờ cấu hình nhà cung cấp email. Admin xác minh người tham gia giữ riêng; không đánh dấu đã xác thực email khi chưa gửi được.                          |
+| 1       | Xác thực email, quên/đổi mật khẩu | Đã có xác thực email bằng Firebase, độc lập với admin xác minh. Quên/đổi mật khẩu vẫn là phần tiếp theo.                                               |
 | 2       | Vận chuyển tự động và khiếu nại   | Hiện người bán nhập cách giao/mã vận đơn; chưa gọi hãng vận chuyển, tính cước, xử lý tranh chấp hoặc hoàn tiền ngân hàng.                              |
 | 2       | Ngôn ngữ đồng bộ                  | Nhiều form nghiệp vụ còn tiếng Việt; cần đưa toàn bộ chuỗi vào từ điển trước khi coi website đa ngôn ngữ hoàn chỉnh.                                   |
 | 2       | Đánh giá tải và nhiều instance    | Có cạnh tranh 40 lượt ở tầng nghiệp vụ; cần đo HTTP/WebSocket ở tải lớn hơn. Bộ đếm đăng nhập/upload đang ở bộ nhớ từng instance, chưa dùng kho chung. |
@@ -167,7 +167,7 @@ Rút tiền và thanh toán tiền thật là phần mở rộng riêng. Vòng �
 | Nhóm                    | Tình trạng và giới hạn                                                                                                                                                                            |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Tài khoản               | Đăng ký/đăng nhập/đăng xuất, phiên dùng chung giữa tab, băm mật khẩu và token, phân quyền, giới hạn thử đăng nhập. Phiên hết hạn sau 7 ngày; chưa có cấp lại token riêng.                         |
-| Xác minh người tham gia | Admin cấp/thu hồi verified; BE kiểm lại trước cọc/bid. Đây không phải xác thực quyền sở hữu email, số điện thoại hay tự động kiểm tra giấy tờ.                                                    |
+| Xác minh người tham gia | Admin cấp/thu hồi verified; BE kiểm lại trước cọc/bid. verified không phải xác thực email/số điện thoại/giấy tờ. Email có trạng thái riêng do Firebase và BE kiểm.                                |
 | Sản phẩm                | Đăng bán, upload Cloudinary khi có cấu hình, ảnh lớn, mô tả/thông số, vị trí, tick đã duyệt, tìm kiếm/danh mục/khoảng cách. Chưa có lưu nháp và dọn ảnh upload bị bỏ dở.                          |
 | Phiên                   | Giá khởi điểm, bước giá, cọc, lịch bắt đầu/kết thúc; duyệt/từ chối; sửa và gửi duyệt lại trước khi có cọc/bid và trước khi mở công khai. Hủy hợp lệ có hoàn cọc.                                  |
 | Đấu giá                 | Trả tăng thủ công, kết thúc giờ cố định, chống tự trả giá, kiểm cọc/giá/giờ DB, khóa phiên và mã yêu cầu chống trùng. Không cam kết FIFO theo giờ bấm hoặc giờ tới Express.                       |
@@ -181,7 +181,7 @@ Không coi trả giá tự động, mua ngay hoặc tự gia hạn cuối phiên
 
 ### Việc nên làm tiếp, theo thứ tự
 
-1. **Hoàn thiện tài khoản:** tách email_verified_at khỏi verified do admin cấp; xác thực email, gửi lại có thời gian chờ, đổi mật khẩu và quên mật khẩu. Token xác thực/khôi phục chỉ lưu băm, có hạn và dùng một lần; đổi/reset mật khẩu cần thu hồi phiên theo chính sách. Không tự nâng quyền tham gia chỉ vì email đã được xác thực.
+1. **Hoàn thiện tài khoản:** email_verified_at đã tách khỏi verified do admin cấp; đã có gửi link, giới hạn gửi lại và kiểm token Firebase. Đổi mật khẩu và quên mật khẩu chưa triển khai. Token xác thực/khôi phục chỉ lưu băm, có hạn và dùng một lần; đổi/reset mật khẩu cần thu hồi phiên theo chính sách. Không tự nâng quyền tham gia chỉ vì email đã được xác thực.
 2. **Rà chặt các đường ghi đồng thời còn lại:** API sản phẩm MVC cũ kiểm điều kiện ở product.service.js/updateSellerProduct rồi gọi product.repository.js/updateProductRecord thành hai bước không chung khóa. Có nguy cơ sản phẩm vừa được kiểm tra xong lại có phiên mới trước lúc ghi; cần gom kiểm tra và ghi dưới cùng khóa sản phẩm, thống nhất với luồng tạo phiên. Đây là phát hiện từ đọc code, chưa có test tái hiện tình huống cạnh tranh đó trong đợt này.
 3. **Chốt mốc hạn thanh toán:** order-payment.repository.js/payOrder kiểm clock_timestamp trước khi đợi khóa cọc/ví, chưa kiểm lại ngay lúc trừ ví. Cần thống nhất thời điểm chấp nhận thanh toán và thêm test giữ khóa ví qua hạn. Không nhầm với luồng bid: bid đã có kiểm giờ tại thao tác ghi.
 4. **Bảo vệ người mua/bán:** thêm báo cáo sản phẩm, khóa tài khoản có lý do/lịch sử và khiếu nại đơn. Hiện tiền được cộng ví người bán khi người mua trả đơn, chưa phải cơ chế giữ tiền đến lúc nhận hàng. Nếu thêm giữ tiền/tranh chấp phải thiết kế lại vòng đời tiền và lịch sử giao dịch; không chỉ đổi nhãn UI.
@@ -206,3 +206,11 @@ Nguồn đối chiếu chính thức:
 - [Google: kiểm ID token ở BE, email_verified và quyền quản lý email](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token).
 - [Render: chặn SMTP trên Free, dùng HTTP API](https://render.com/articles/can-i-send-email-over-smtp-from-render).
 - [Resend: giới hạn địa chỉ gửi thử](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain).
+
+### Xác thực email đã triển khai bằng Firebase
+
+Người dùng mở Hồ sơ → Tài khoản → Xác thực email, nhập mật khẩu hiện tại rồi bấm gửi. Lần đầu BE kiểm mật khẩu, ứng dụng tạo/đăng nhập tài khoản Firebase email/password và gắn UID với tài khoản nội bộ. Firebase gửi link bằng dịch vụ của họ. Sau khi bấm link, quay lại bấm kiểm tra; BE chỉ ghi email_verified_at khi token được Google ký đúng project, còn hạn, trùng email và UID liên kết, có email_verified=true.
+
+Đăng nhập chính, ví và đấu giá vẫn ở Express/PostgreSQL. Email không tự cấp admin verified. Theo lựa chọn của chủ dự án, **chưa bắt buộc emailVerified khi cọc/bid**; email mẫu giả vẫn dùng được nhưng không được đánh dấu đã xác thực email. Không thêm Analytics/Firestore. Cấu hình Web public có mặc định project do-an-dau-gia; không cần Service Account/private key. Xem mục Firebase trong [hướng dẫn phát triển](./02-PHAT-TRIEN.md).
+
+Mailjet không dùng ở bản này vì tài khoản thực tế của chủ dự án đang yêu cầu thêm thẻ. Thông tin Free trên trang giá không bảo đảm kích hoạt và gửi được thư. Quên/đổi mật khẩu BE chưa nối Firebase, không được coi là đã có.

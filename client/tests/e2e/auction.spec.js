@@ -1299,3 +1299,135 @@ test("Login rate limit displays server retry time and enables retry after the co
     await context.close();
   }
 });
+
+/** Mock Google transport only: no real email is sent during automated browser checks. */
+test("Account sends an email link, waits for verification and preserves admin approval", async ({
+  browser,
+}) => {
+  const view = await contextFor(browser, buyerA);
+  const email = buyerA.user.email,
+    uid = "firebase-browser-test";
+  let verified = false,
+    sends = 0,
+    syncs = 0;
+  const original = await api("auth/me", undefined, buyerA.token);
+  const jwt = () => {
+    const now = Math.floor(Date.now() / 1000);
+    const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+    return (
+      encode({ alg: "RS256", kid: "browser-test" }) +
+      "." +
+      encode({
+        sub: uid,
+        user_id: uid,
+        email,
+        email_verified: verified,
+        auth_time: now,
+        iat: now,
+        exp: now + 3600,
+        aud: "do-an-dau-gia",
+        iss: "https://securetoken.google.com/do-an-dau-gia",
+        firebase: { sign_in_provider: "password", identities: { email: [email] } },
+      }) +
+      ".browser-test-signature"
+    );
+  };
+  try {
+    await view.page.route("https://identitytoolkit.googleapis.com/**", async (route) => {
+      if (route.request().method() === "OPTIONS")
+        return route.fulfill({
+          status: 204,
+          headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" },
+        });
+      const url = route.request().url();
+      const json = url.includes("accounts:lookup")
+        ? {
+            users: [
+              {
+                localId: uid,
+                email,
+                emailVerified: verified,
+                providerUserInfo: [{ providerId: "password", email }],
+              },
+            ],
+          }
+        : url.includes("accounts:sendOobCode")
+          ? (sends++, { email })
+          : {
+              localId: uid,
+              email,
+              idToken: jwt(),
+              refreshToken: "browser-refresh",
+              expiresIn: "3600",
+            };
+      await route.fulfill({ json, headers: { "Access-Control-Allow-Origin": "*" } });
+    });
+    await view.page.route("https://securetoken.googleapis.com/**", (route) =>
+      route.fulfill({
+        json: {
+          id_token: jwt(),
+          access_token: jwt(),
+          refresh_token: "browser-refresh",
+          expires_in: "3600",
+          user_id: uid,
+          project_id: "do-an-dau-gia",
+        },
+        headers: { "Access-Control-Allow-Origin": "*" },
+      }),
+    );
+    // Token signature/ownership are tested separately on BE with signed local keys.
+    await view.page.route("**/api/auth/email/sync", (route) => {
+      syncs++;
+      return route.fulfill({
+        json: {
+          success: true,
+          data: {
+            ...original,
+            emailVerified: verified,
+            emailVerifiedAt: verified ? new Date().toISOString() : null,
+          },
+        },
+      });
+    });
+    await view.page.goto("/profile?tab=account");
+    await expect(
+      view.page.getByRole("heading", { name: "Xác thực email", exact: true }),
+    ).toBeVisible();
+    const input = view.page.getByLabel("Mật khẩu hiện tại để xác thực email");
+    await input.fill("BrowserTest123!");
+    await view.page.getByRole("button", { name: "Gửi email xác thực", exact: true }).click();
+    await expect
+      .poll(async () => ({
+        sends,
+        error: await view.page
+          .locator(".found-email-verification [role=alert]")
+          .textContent({ timeout: 100 })
+          .catch(() => ""),
+      }))
+      .toEqual({ sends: 1, error: "" });
+    await expect(view.page.getByRole("button", { name: /Gửi lại sau/ })).toBeDisabled();
+    await view.page
+      .getByRole("button", { name: "Tôi đã bấm link, kiểm tra lại", exact: true })
+      .click();
+    await expect(view.page.getByRole("alert")).toContainText("Email chưa được xác thực");
+    verified = true;
+    await view.page
+      .getByRole("button", { name: "Tôi đã bấm link, kiểm tra lại", exact: true })
+      .click();
+    await expect(view.page.locator(".found-email-verification")).toContainText(
+      "Email đã được xác thực",
+    );
+    expect(syncs).toBeGreaterThanOrEqual(3);
+    const stored = await view.page.evaluate(
+      () => JSON.parse(localStorage.getItem("auction-session")).user,
+    );
+    expect(stored.emailVerified).toBe(true);
+    expect(stored.verified).toBe(original.verified);
+    await view.page.setViewportSize({ width: 390, height: 844 });
+    expect(await view.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  } finally {
+    await view.context.close();
+  }
+});
