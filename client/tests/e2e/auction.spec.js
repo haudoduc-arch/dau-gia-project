@@ -50,7 +50,21 @@ async function register(name) {
     password: "BrowserTest123!",
   });
   users.push(session.user.id);
-  return session;
+  expect(session.token).toBeUndefined();
+  const fixtureDb = new Pool({ connectionString: process.env.DATABASE_URL });
+  try {
+    if (name === "Verification")
+      await fixtureDb.query("UPDATE users SET email_verification_required=false WHERE id=$1", [
+        session.user.id,
+      ]);
+    else
+      await fixtureDb.query("UPDATE users SET email_verified_at=now() WHERE id=$1", [
+        session.user.id,
+      ]);
+  } finally {
+    await fixtureDb.end();
+  }
+  return api("auth/login", { email: session.user.email, password: "BrowserTest123!" });
 }
 async function createAuction(
   name,
@@ -135,6 +149,8 @@ test.beforeAll(async () => {
   seller = await register("Seller");
   buyerA = await register("BuyerA");
   buyerB = await register("BuyerB");
+  await api("admin/users/" + seller.user.id + "/verify", { verified: true }, admin.token);
+  seller.user.verified = true;
   // Chỉ xác thực fixture local để test các chức năng yêu cầu email; không sửa tài khoản mẫu.
   const fixtureDb = new Pool({ connectionString: process.env.DATABASE_URL });
   try {
@@ -614,6 +630,8 @@ test("Seller creates a detailed product, admin reviews it and verifies the selle
     await expect(selling.page.getByRole("heading", { name, exact: true })).toBeVisible();
     await expect(selling.page.locator(".product-main-image .approval-mark")).toHaveCount(0);
     await expect(selling.page.locator(".found-live-heading")).toContainText("Chờ duyệt");
+    // Seller đã được duyệt để đăng bán; thu hồi rồi duyệt lại để kiểm thao tác admin trong UI.
+    await api("admin/users/" + seller.user.id + "/verify", { verified: false }, admin.token);
     await moderating.page.goto("/profile?tab=admin");
     const row = moderating.page.locator(".found-moderation-row").filter({ hasText: name });
     await row.getByRole("button", { name: "Xét duyệt", exact: true }).click();
@@ -1583,4 +1601,139 @@ test("Firebase verifyEmail links stay supported by the shared action page", asyn
     "/profile?tab=account",
   );
   expect(page.url()).not.toContain("oobCode");
+});
+
+test("Signup waits for email before login, then waits for administrator approval", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } }),
+    page = await context.newPage();
+  const email = "signup-" + Date.now() + "@test.invalid",
+    uid = "signup-browser-uid";
+  let verified = false,
+    sent = 0,
+    created;
+  const token = () => {
+    const now = Math.floor(Date.now() / 1000),
+      encode = (x) => Buffer.from(JSON.stringify(x)).toString("base64url");
+    return (
+      encode({ alg: "RS256", kid: "browser" }) +
+      "." +
+      encode({
+        sub: uid,
+        user_id: uid,
+        email,
+        email_verified: verified,
+        iat: now,
+        exp: now + 3600,
+        auth_time: now,
+        aud: "do-an-dau-gia",
+        iss: "https://securetoken.google.com/do-an-dau-gia",
+        firebase: { sign_in_provider: "password" },
+      }) +
+      ".signature"
+    );
+  };
+  try {
+    await page.route("https://identitytoolkit.googleapis.com/**", (route) => {
+      const url = route.request().url();
+      const json = url.includes("accounts:lookup")
+        ? {
+            users: [
+              {
+                localId: uid,
+                email,
+                emailVerified: verified,
+                providerUserInfo: [{ providerId: "password", email }],
+              },
+            ],
+          }
+        : url.includes("accounts:sendOobCode")
+          ? (sent++, { email })
+          : {
+              localId: uid,
+              email,
+              idToken: token(),
+              refreshToken: "signup-refresh",
+              expiresIn: "3600",
+            };
+      return route.fulfill({
+        json,
+        headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" },
+      });
+    });
+    await page.route("https://securetoken.googleapis.com/**", (route) =>
+      route.fulfill({
+        json: {
+          id_token: token(),
+          access_token: token(),
+          refresh_token: "signup-refresh",
+          expires_in: "3600",
+          user_id: uid,
+          project_id: "do-an-dau-gia",
+        },
+        headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" },
+      }),
+    );
+    await page.route("**/api/auth/email/pending/sync", async (route) => {
+      // BE token signature/ticket consumption are verified in local-key integration tests.
+      const db = new Pool({ connectionString: process.env.DATABASE_URL });
+      try {
+        if (verified)
+          await db.query("UPDATE users SET email_verified_at=now() WHERE id=$1", [created.user.id]);
+      } finally {
+        await db.end();
+      }
+      await route.fulfill({
+        json: {
+          success: true,
+          data: {
+            ...created.user,
+            emailVerified: verified,
+            emailVerifiedAt: verified ? new Date().toISOString() : null,
+          },
+        },
+      });
+    });
+    await page.goto("/signup");
+    await page.getByLabel("Họ và tên", { exact: true }).fill("Signup browser");
+    await page.getByLabel("Email", { exact: true }).fill(email);
+    await page.getByLabel("Mật khẩu", { exact: true }).fill("SignupBrowser123!");
+    const registration = page.waitForResponse(
+      (r) => r.url().endsWith("/api/auth/register") && r.request().method() === "POST",
+    );
+    await page.getByRole("button", { name: "Tạo tài khoản", exact: true }).click();
+    created = (await (await registration).json()).data;
+    users.push(created.user.id);
+    expect(created.token).toBeUndefined();
+    expect(created.emailVerificationRequired).toBe(true);
+    await expect.poll(() => sent).toBe(1);
+    expect(await page.evaluate(() => localStorage.getItem("auction-session"))).toBeNull();
+    await page.getByRole("button", { name: "Tôi đã bấm link, kiểm tra lại", exact: true }).click();
+    await expect(page.getByRole("alert")).toContainText("Email chưa được xác thực");
+    verified = true;
+    await page.getByRole("button", { name: "Tôi đã bấm link, kiểm tra lại", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Tiếp tục đăng nhập", exact: true }),
+    ).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem("auction-session"))).toBeNull();
+    await page.getByRole("button", { name: "Tiếp tục đăng nhập", exact: true }).click();
+    await expect(page).toHaveURL(/profile[?]tab=account/);
+    await expect(
+      page.getByText("Bước 2: Chờ quản trị viên xác minh", { exact: true }),
+    ).toBeVisible();
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("auction-session")));
+    expect(stored.user.emailVerified).toBe(true);
+    expect(stored.user.verified).toBe(false);
+    await page.goto("/create-auction");
+    await expect(page.getByText("Đang chờ quản trị viên xác minh", { exact: true })).toBeVisible();
+    await api("admin/users/" + created.user.id + "/verify", { verified: true }, admin.token);
+    await page.evaluate(() => window.dispatchEvent(new Event("auction:notifications-changed")));
+    await expect(page.getByLabel("Tên sản phẩm", { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  } finally {
+    await context.close();
+  }
 });

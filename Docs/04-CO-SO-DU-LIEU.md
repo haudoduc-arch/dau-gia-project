@@ -2,7 +2,7 @@
 
 Tài liệu gồm sơ đồ quan hệ, mục đích từng bảng và chi tiết toàn bộ trường dữ liệu của hệ thống Found.
 
-**21 bảng · 178 trường · 30 quan hệ khóa ngoại.**
+**22 bảng · 185 trường · 31 quan hệ khóa ngoại.**
 
 [Tải bản Word đầy đủ](./04-CO-SO-DU-LIEU.docx) · [Mở ảnh PNG chất lượng cao](./assets/erd.png) · [Mở ảnh SVG để phóng to](./assets/erd.svg)
 
@@ -18,29 +18,30 @@ Sơ đồ hiển thị khóa và một số trường chính. Bố cục đượ
 
 ## Danh sách bảng
 
-| Bảng                                                            | Nội dung                        |
-| --------------------------------------------------------------- | ------------------------------- |
-| [users](#table-users)                                           | Tài khoản                       |
-| [refresh_tokens](#table-refresh_tokens)                         | Phiên đăng nhập                 |
-| [auth_identities](#table-auth_identities)                       | Liên kết tài khoản bên ngoài    |
-| [categories](#table-categories)                                 | Danh mục sản phẩm               |
-| [products](#table-products)                                     | Sản phẩm                        |
-| [product_images](#table-product_images)                         | Ảnh sản phẩm                    |
-| [auctions](#table-auctions)                                     | Phiên đấu giá                   |
-| [bids](#table-bids)                                             | Lượt trả giá                    |
-| [watchlists](#table-watchlists)                                 | Phiên đã lưu                    |
-| [auction_moderation_reviews](#table-auction_moderation_reviews) | Lịch sử duyệt phiên             |
-| [auction_status_histories](#table-auction_status_histories)     | Lịch sử trạng thái phiên        |
-| [wallets](#table-wallets)                                       | Ví nội bộ                       |
-| [deposits](#table-deposits)                                     | Khoản đặt cọc                   |
-| [orders](#table-orders)                                         | Đơn hàng sau đấu giá            |
-| [order_delivery_events](#table-order_delivery_events)           | Lịch sử giao nhận đơn           |
-| [payments](#table-payments)                                     | Chứng từ thanh toán đơn         |
-| [payment_events](#table-payment_events)                         | Sự kiện thanh toán đơn dự phòng |
-| [wallet_transactions](#table-wallet_transactions)               | Sổ giao dịch ví                 |
-| [wallet_topups](#table-wallet_topups)                           | Yêu cầu nạp ví online           |
-| [wallet_topup_events](#table-wallet_topup_events)               | Thông báo nạp ví đã xác minh    |
-| [notifications](#table-notifications)                           | Thông báo cho tài khoản         |
+| Bảng                                                            | Nội dung                          |
+| --------------------------------------------------------------- | --------------------------------- |
+| [users](#table-users)                                           | Tài khoản                         |
+| [email_verification_tickets](#table-email_verification_tickets) | Vé xác thực email trước đăng nhập |
+| [refresh_tokens](#table-refresh_tokens)                         | Phiên đăng nhập                   |
+| [auth_identities](#table-auth_identities)                       | Liên kết tài khoản bên ngoài      |
+| [categories](#table-categories)                                 | Danh mục sản phẩm                 |
+| [products](#table-products)                                     | Sản phẩm                          |
+| [product_images](#table-product_images)                         | Ảnh sản phẩm                      |
+| [auctions](#table-auctions)                                     | Phiên đấu giá                     |
+| [bids](#table-bids)                                             | Lượt trả giá                      |
+| [watchlists](#table-watchlists)                                 | Phiên đã lưu                      |
+| [auction_moderation_reviews](#table-auction_moderation_reviews) | Lịch sử duyệt phiên               |
+| [auction_status_histories](#table-auction_status_histories)     | Lịch sử trạng thái phiên          |
+| [wallets](#table-wallets)                                       | Ví nội bộ                         |
+| [deposits](#table-deposits)                                     | Khoản đặt cọc                     |
+| [orders](#table-orders)                                         | Đơn hàng sau đấu giá              |
+| [order_delivery_events](#table-order_delivery_events)           | Lịch sử giao nhận đơn             |
+| [payments](#table-payments)                                     | Chứng từ thanh toán đơn           |
+| [payment_events](#table-payment_events)                         | Sự kiện thanh toán đơn dự phòng   |
+| [wallet_transactions](#table-wallet_transactions)               | Sổ giao dịch ví                   |
+| [wallet_topups](#table-wallet_topups)                           | Yêu cầu nạp ví online             |
+| [wallet_topup_events](#table-wallet_topup_events)               | Thông báo nạp ví đã xác minh      |
+| [notifications](#table-notifications)                           | Thông báo cho tài khoản           |
 
 <a id="table-users"></a>
 
@@ -67,6 +68,7 @@ Lưu người sử dụng hệ thống. Một người dùng thông thường c�
 | email_verified_at               | timestamp with time zone | —               | Có            | Thời điểm BE xác nhận quyền dùng email từ token Firebase hợp lệ hoặc mã PASSWORD_RESET đã được Google chấp nhận; để trống nếu chưa xác thực. Không thay thế verified do admin duyệt. |
 | email_verification_requested_at | timestamp with time zone | —               | Có            | Lần yêu cầu gửi xác thực gần nhất, dùng giới hạn gửi lại 60 giây. Không chứng minh thư đã gửi hoặc người dùng đã bấm link.                                                           |
 | password_reset_requested_at     | timestamp with time zone | —               | Có            | Lần yêu cầu email đặt lại mật khẩu gần nhất; dùng khoảng chờ 60 giây. Mã dùng một lần do Firebase quản lý, không lưu mã nguyên bản tại DB.                                           |
+| email_verification_required     | boolean                  | —               | Không         | Tài khoản đăng ký mới phải xác thực email trước login. Tài khoản cũ được giữ false; không đồng nghĩa email đã xác thực.                                                              |
 
 **Giải thích trạng thái và cách sử dụng:**
 
@@ -74,22 +76,43 @@ Lưu người sử dụng hệ thống. Một người dùng thông thường c�
 - ACTIVE là đang hoạt động; BANNED là bị khóa.
 - verified chỉ thể hiện việc quản trị viên đã xác minh thủ công, chưa phải định danh điện tử.
 
+<a id="table-email_verification_tickets"></a>
+
+## 2. Vé xác thực email trước đăng nhập — `email_verification_tickets`
+
+Cho tài khoản mới gửi/kiểm email khi chưa có phiên đăng nhập. Chỉ lưu băm của vé, hết hạn sau 30 phút; không dùng vé làm bearer token.
+
+**Khóa chính:** `id`.
+
+| Trường      | Kiểu dữ liệu             | Khóa / liên kết | Có thể trống? | Ý nghĩa                                                                          |
+| ----------- | ------------------------ | --------------- | ------------- | -------------------------------------------------------------------------------- |
+| id          | uuid                     | PK              | Không         | Mã riêng của bản ghi.                                                            |
+| user_id     | uuid                     | FK → users.id   | Không         | Tài khoản sở hữu hoặc nhận bản ghi này.                                          |
+| token_hash  | character varying(64)    | UNIQUE          | Không         | Giá trị băm để kiểm tra token theo phạm vi của bảng; không lưu token nguyên bản. |
+| expires_at  | timestamp with time zone | —               | Không         | Thời điểm hết hạn.                                                               |
+| consumed_at | timestamp with time zone | —               | Có            | Thời điểm vé email được kết thúc; vé đã dùng không được gọi API email tiếp.      |
+| created_at  | timestamp with time zone | —               | Không         | Thời điểm tạo bản ghi.                                                           |
+
+**Giải thích trạng thái và cách sử dụng:**
+
+- Sau email hợp lệ, mọi vé của tài khoản được đánh dấu đã dùng. Đăng nhập lại trước xác thực cấp vé mới thay vé cũ.
+
 <a id="table-refresh_tokens"></a>
 
-## 2. Phiên đăng nhập — `refresh_tokens`
+## 3. Phiên đăng nhập — `refresh_tokens`
 
 Ghi nhận mỗi lần đăng nhập để máy chủ biết yêu cầu đang thuộc về tài khoản nào. Dù tên bảng là refresh_tokens, bản hiện tại dùng bảng này để lưu phiên bearer token; chưa có API cấp lại token riêng.
 
 **Khóa chính:** `id`.
 
-| Trường     | Kiểu dữ liệu             | Khóa / liên kết | Có thể trống? | Ý nghĩa                                  |
-| ---------- | ------------------------ | --------------- | ------------- | ---------------------------------------- |
-| id         | uuid                     | PK              | Không         | Mã riêng của bản ghi.                    |
-| user_id    | uuid                     | FK → users.id   | Không         | Tài khoản sở hữu hoặc nhận bản ghi này.  |
-| token_hash | character varying(255)   | —               | Không         | Giá trị băm để kiểm tra token đăng nhập. |
-| expires_at | timestamp with time zone | —               | Không         | Thời điểm hết hạn.                       |
-| revoked_at | timestamp with time zone | —               | Có            | Thời điểm thu hồi phiên khi đăng xuất.   |
-| created_at | timestamp with time zone | —               | Không         | Thời điểm tạo bản ghi.                   |
+| Trường     | Kiểu dữ liệu             | Khóa / liên kết | Có thể trống? | Ý nghĩa                                                                          |
+| ---------- | ------------------------ | --------------- | ------------- | -------------------------------------------------------------------------------- |
+| id         | uuid                     | PK              | Không         | Mã riêng của bản ghi.                                                            |
+| user_id    | uuid                     | FK → users.id   | Không         | Tài khoản sở hữu hoặc nhận bản ghi này.                                          |
+| token_hash | character varying(255)   | —               | Không         | Giá trị băm để kiểm tra token theo phạm vi của bảng; không lưu token nguyên bản. |
+| expires_at | timestamp with time zone | —               | Không         | Thời điểm hết hạn.                                                               |
+| revoked_at | timestamp with time zone | —               | Có            | Thời điểm thu hồi phiên khi đăng xuất.                                           |
+| created_at | timestamp with time zone | —               | Không         | Thời điểm tạo bản ghi.                                                           |
 
 **Giải thích trạng thái và cách sử dụng:**
 
@@ -98,7 +121,7 @@ Ghi nhận mỗi lần đăng nhập để máy chủ biết yêu cầu đang th
 
 <a id="table-auth_identities"></a>
 
-## 3. Liên kết tài khoản bên ngoài — `auth_identities`
+## 4. Liên kết tài khoản bên ngoài — `auth_identities`
 
 Liên kết Firebase UID và project với tài khoản nội bộ để xác thực quyền dùng email. Đăng nhập website vẫn dùng phiên BE hiện tại.
 
@@ -118,7 +141,7 @@ Liên kết Firebase UID và project với tài khoản nội bộ để xác th
 
 <a id="table-categories"></a>
 
-## 4. Danh mục sản phẩm — `categories`
+## 5. Danh mục sản phẩm — `categories`
 
 Phân nhóm sản phẩm, ví dụ đồng hồ, máy ảnh hoặc đồ sưu tầm. Người bán chọn danh mục khi tạo sản phẩm; người xem dùng danh mục để lọc danh sách.
 
@@ -136,7 +159,7 @@ Phân nhóm sản phẩm, ví dụ đồng hồ, máy ảnh hoặc đồ sưu t�
 
 <a id="table-products"></a>
 
-## 5. Sản phẩm — `products`
+## 6. Sản phẩm — `products`
 
 Mô tả món hàng được bán: tên, tình trạng, câu chuyện, thông số và cách giao nhận. Giá và lịch đấu giá nằm ở bảng auctions để tách thông tin món hàng khỏi điều kiện của phiên.
 
@@ -167,7 +190,7 @@ Mô tả món hàng được bán: tên, tình trạng, câu chuyện, thông s�
 
 <a id="table-product_images"></a>
 
-## 6. Ảnh sản phẩm — `product_images`
+## 7. Ảnh sản phẩm — `product_images`
 
 Mỗi dòng là một ảnh của sản phẩm. Một sản phẩm có thể có nhiều ảnh; số thứ tự giúp giao diện hiển thị ảnh đúng vị trí.
 
@@ -187,7 +210,7 @@ Mỗi dòng là một ảnh của sản phẩm. Một sản phẩm có thể có
 
 <a id="table-auctions"></a>
 
-## 7. Phiên đấu giá — `auctions`
+## 8. Phiên đấu giá — `auctions`
 
 Lưu điều kiện bán và diễn biến hiện tại của một phiên: sản phẩm nào, bắt đầu/kết thúc khi nào, giá khởi điểm, bước giá, tiền cọc và người đang dẫn đầu.
 
@@ -219,7 +242,7 @@ Lưu điều kiện bán và diễn biến hiện tại của một phiên: sả
 
 <a id="table-bids"></a>
 
-## 8. Lượt trả giá — `bids`
+## 9. Lượt trả giá — `bids`
 
 Ghi từng mức giá đã được máy chủ chấp nhận. Giá bị từ chối vì quá thấp, sai bước hoặc quá giờ không được ghi vào bảng này.
 
@@ -242,7 +265,7 @@ Ghi từng mức giá đã được máy chủ chấp nhận. Giá bị từ ch�
 
 <a id="table-watchlists"></a>
 
-## 9. Phiên đã lưu — `watchlists`
+## 10. Phiên đã lưu — `watchlists`
 
 Ghi phiên mà một tài khoản muốn theo dõi. Đây là dữ liệu lưu trên máy chủ nên còn tồn tại khi người dùng đăng nhập lại.
 
@@ -256,7 +279,7 @@ Ghi phiên mà một tài khoản muốn theo dõi. Đây là dữ liệu lưu t
 
 <a id="table-auction_moderation_reviews"></a>
 
-## 10. Lịch sử duyệt phiên — `auction_moderation_reviews`
+## 11. Lịch sử duyệt phiên — `auction_moderation_reviews`
 
 Lưu quyết định của quản trị viên đối với một phiên, người thực hiện và lý do. Người bán có thể xem ghi chú để biết vì sao sản phẩm được duyệt hoặc bị từ chối.
 
@@ -274,7 +297,7 @@ Lưu quyết định của quản trị viên đối với một phiên, ngườ
 
 <a id="table-auction_status_histories"></a>
 
-## 11. Lịch sử trạng thái phiên — `auction_status_histories`
+## 12. Lịch sử trạng thái phiên — `auction_status_histories`
 
 Lưu lần chuyển trạng thái do nghiệp vụ thực hiện, ví dụ phiên kết thúc hoặc bị hủy. Không phải mọi thay đổi giá đều tạo một dòng ở đây; giá được ghi trong bids.
 
@@ -291,7 +314,7 @@ Lưu lần chuyển trạng thái do nghiệp vụ thực hiện, ví dụ phiê
 
 <a id="table-wallets"></a>
 
-## 12. Ví nội bộ — `wallets`
+## 13. Ví nội bộ — `wallets`
 
 Một tài khoản có một ví. Số dư khả dụng là tiền còn có thể sử dụng; tiền đang giữ là phần đã dành làm cọc cho các phiên.
 
@@ -311,7 +334,7 @@ Một tài khoản có một ví. Số dư khả dụng là tiền còn có th�
 
 <a id="table-deposits"></a>
 
-## 13. Khoản đặt cọc — `deposits`
+## 14. Khoản đặt cọc — `deposits`
 
 Ghi số tiền một người đã giữ để tham gia một phiên. Một người chỉ có một khoản cọc cho mỗi phiên, kể cả khi bấm đăng ký nhiều lần.
 
@@ -337,7 +360,7 @@ Ghi số tiền một người đã giữ để tham gia một phiên. Một ng�
 
 <a id="table-orders"></a>
 
-## 14. Đơn hàng sau đấu giá — `orders`
+## 15. Đơn hàng sau đấu giá — `orders`
 
 Khi phiên kết thúc có người thắng, hệ thống tạo một đơn hàng gắn với đúng phiên đó. Đơn ghi người mua, người bán, giá thắng và hạn thanh toán.
 
@@ -371,7 +394,7 @@ Khi phiên kết thúc có người thắng, hệ thống tạo một đơn hàn
 
 <a id="table-order_delivery_events"></a>
 
-## 15. Lịch sử giao nhận đơn — `order_delivery_events`
+## 16. Lịch sử giao nhận đơn — `order_delivery_events`
 
 Ghi người thực hiện và thời điểm cung cấp địa chỉ, gửi hàng hoặc xác nhận đã nhận. Chỉ các bên của đơn và quản trị viên được phép đối chiếu xem lịch sử.
 
@@ -393,7 +416,7 @@ Ghi người thực hiện và thời điểm cung cấp địa chỉ, gửi hà
 
 <a id="table-payments"></a>
 
-## 16. Chứng từ thanh toán đơn — `payments`
+## 17. Chứng từ thanh toán đơn — `payments`
 
 Ghi lần thanh toán cho đơn đấu giá. Bản hiện tại trả đơn bằng ví nội bộ; chứng từ này khác với yêu cầu nạp tiền từ VNPAY.
 
@@ -419,7 +442,7 @@ Ghi lần thanh toán cho đơn đấu giá. Bản hiện tại trả đơn bằ
 
 <a id="table-payment_events"></a>
 
-## 17. Sự kiện thanh toán đơn dự phòng — `payment_events`
+## 18. Sự kiện thanh toán đơn dự phòng — `payment_events`
 
 Bảng mở rộng để ghi sự kiện của chứng từ thanh toán đơn từ nhà cung cấp. Luồng VNPAY nạp ví hiện tại không ghi bảng này mà dùng wallet_topup_events.
 
@@ -440,7 +463,7 @@ Bảng mở rộng để ghi sự kiện của chứng từ thanh toán đơn t�
 
 <a id="table-wallet_transactions"></a>
 
-## 18. Sổ giao dịch ví — `wallet_transactions`
+## 19. Sổ giao dịch ví — `wallet_transactions`
 
 Ghi lại vì sao tiền trong ví thay đổi. Nhờ bảng này có thể đối chiếu số dư với nạp tiền, giữ cọc, hoàn cọc, trả đơn và nhận tiền bán.
 
@@ -465,7 +488,7 @@ Ghi lại vì sao tiền trong ví thay đổi. Nhờ bảng này có thể đ�
 
 <a id="table-wallet_topups"></a>
 
-## 19. Yêu cầu nạp ví online — `wallet_topups`
+## 20. Yêu cầu nạp ví online — `wallet_topups`
 
 Ghi mỗi yêu cầu nạp qua VNPAY Sandbox: số tiền, đường dẫn thanh toán, mã giao dịch và kết quả xác minh từ cổng.
 
@@ -497,7 +520,7 @@ Ghi mỗi yêu cầu nạp qua VNPAY Sandbox: số tiền, đường dẫn thanh
 
 <a id="table-wallet_topup_events"></a>
 
-## 20. Thông báo nạp ví đã xác minh — `wallet_topup_events`
+## 21. Thông báo nạp ví đã xác minh — `wallet_topup_events`
 
 Lưu thông báo từ cổng đã kiểm tra chữ ký để đối chiếu yêu cầu nạp tiền. Cùng một thông báo gửi lại không tạo thêm bản ghi giống hệt.
 
@@ -518,7 +541,7 @@ Lưu thông báo từ cổng đã kiểm tra chữ ký để đối chiếu yêu
 
 <a id="table-notifications"></a>
 
-## 21. Thông báo cho tài khoản — `notifications`
+## 22. Thông báo cho tài khoản — `notifications`
 
 Lưu thông báo để người dùng xem lại, chẳng hạn bị vượt giá, thắng phiên, hoàn cọc, trả tiền hoặc nhận kết quả duyệt. Socket.IO báo cho giao diện biết khi có thông báo mới.
 

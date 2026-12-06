@@ -60,7 +60,8 @@ export function usePasswordRecovery(mode) {
         const sdk = await import("../../../shared/firebase/email-verification.js");
         await sdk.applyVerificationLink(oobCode);
         result = {
-          message: "Đã xác nhận link email. Vào Tài khoản và bấm kiểm tra lại để đồng bộ.",
+          message:
+            "Đã xác nhận link email. Quay lại màn hình xác thực và bấm kiểm tra lại; nếu đã đóng trang, nhập email/mật khẩu tại Đăng nhập để tiếp tục.",
         };
       } else {
         result = await api(

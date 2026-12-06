@@ -52,12 +52,17 @@ export async function verificationToken({ email, password, projectId, create = f
 }
 
 /** Thư dùng trang xử lý link có sẵn của Firebase; chỉ gọi khi người dùng bấm gửi. */
-export async function sendVerificationEmail({ email, password, projectId }) {
+export async function sendVerificationEmail({
+  email,
+  password,
+  projectId,
+  returnPath = "/profile?tab=account",
+}) {
   const user = await account(email, password, projectId);
   auth.languageCode = "vi";
   if (!user.emailVerified)
     await sendEmailVerification(user, {
-      url: window.location.origin + "/profile?tab=account",
+      url: window.location.origin + returnPath,
       handleCodeInApp: false,
     });
   return { alreadyVerified: user.emailVerified };

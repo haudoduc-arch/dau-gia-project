@@ -21,6 +21,7 @@ export default function AdminUserList({ user, open }) {
                   <tr>
                     <th>Tài khoản</th>
                     <th>Vai trò</th>
+                    <th>Email</th>
                     <th>Xác minh</th>
                     <th>Thao tác</th>
                   </tr>
@@ -34,13 +35,26 @@ export default function AdminUserList({ user, open }) {
                       </td>
                       <td>{u.role === "ADMIN" ? "Quản trị" : "Người dùng"}</td>
                       <td>
+                        {u.email_verified_at
+                          ? "Đã xác thực"
+                          : u.email_verification_required
+                            ? "Chờ xác thực email"
+                            : "Tài khoản cũ"}
+                      </td>
+                      <td>
                         <Badge status={u.verified ? "APPROVED" : "PENDING"}>
                           {u.verified ? "Đã xác minh" : "Chờ xác minh"}
                         </Badge>
                       </td>
                       <td>
                         {u.id !== user.id && (
-                          <button className="found-link" onClick={() => open("verify", u)}>
+                          <button
+                            className="found-link"
+                            disabled={
+                              !u.verified && u.email_verification_required && !u.email_verified_at
+                            }
+                            onClick={() => open("verify", u)}
+                          >
                             {u.verified ? "Thu hồi xác minh" : "Xác minh"}
                           </button>
                         )}

@@ -71,6 +71,18 @@ export default function Dashboard({ user, onProfileSaved, onSignOut, onSave }) {
           className="found-dashboard-content"
           aria-label={tabs.find(([id]) => id === tab)?.[1]}
         >
+          {user.role !== "ADMIN" && !user.verified && (
+            <div className="found-notice" role="status">
+              <div>
+                <strong>Bước 2: Chờ quản trị viên xác minh</strong>
+                <p>
+                  {user.emailVerified
+                    ? "Email đã xác thực. Quản trị viên cần duyệt tài khoản trước khi đăng bán, đặt cọc, trả giá hoặc thanh toán."
+                    : "Vui lòng hoàn tất email và chờ quản trị viên xác minh tài khoản."}
+                </p>
+              </div>
+            </div>
+          )}
           {error && <ErrorState message={error} onRetry={refresh} />}
           {!data ? (
             <Loading />

@@ -12,11 +12,11 @@ import ListingGuide from "./components/ListingGuide.jsx";
 import { useCreateAuction } from "./hooks/useCreateAuction.js";
 
 export default function CreateAuction({ user }) {
-  if (!user?.emailVerified)
+  if (!user?.emailVerified || (user.role !== "ADMIN" && !user.verified))
     return (
       <div className="found-page">
         <h1>Đăng sản phẩm</h1>
-        <EmailVerificationRequired action="đăng hoặc gửi duyệt sản phẩm" />
+        <EmailVerificationRequired user={user} action="đăng hoặc gửi duyệt sản phẩm" />
       </div>
     );
   return <VerifiedCreateAuction />;

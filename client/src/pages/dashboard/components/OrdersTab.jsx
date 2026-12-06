@@ -13,9 +13,9 @@ export default function OrdersTab({ user, data, open, refresh }) {
   return (
     <div className="found-panel">
       <h2>Đơn hàng đấu giá</h2>
-      {!user.emailVerified &&
+      {(!user.emailVerified || (user.role !== "ADMIN" && !user.verified)) &&
         data.orders.some((o) => o.buyer_id === user.id && o.status === "PENDING_PAYMENT") && (
-          <EmailVerificationRequired action="thanh toán đơn thắng đấu giá" />
+          <EmailVerificationRequired user={user} action="thanh toán đơn thắng đấu giá" />
         )}
       {delivery && (
         <OrderDeliveryDialog
@@ -78,7 +78,7 @@ export default function OrdersTab({ user, data, open, refresh }) {
               {o.buyer_id === user.id && o.status === "PENDING_PAYMENT" && (
                 <button
                   className="found-button"
-                  disabled={!user.emailVerified}
+                  disabled={!user.emailVerified || (user.role !== "ADMIN" && !user.verified)}
                   onClick={() => open("pay", o)}
                 >
                   Thanh toán phần còn lại{" "}

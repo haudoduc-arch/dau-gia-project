@@ -189,7 +189,7 @@ npm.cmd run build
 npm.cmd run test:e2e
 ```
 
-Bộ test hiện có 41 test BE, 3 unit test FE và 21 kịch bản giao diện: cạnh tranh trả giá, thời gian kết thúc, hoàn cọc, thanh toán, quản trị, upload, vị trí, nhập số tiền và phiên nhiều tab. Có kiểm tra nút quản trị/khối giá trên mobile, tablet, desktop và payload/bước giá khi nhập VND đã định dạng. BE cần DB local; test trình duyệt cần BE/DB và Chrome, có thể đặt PLAYWRIGHT_CHROME. Không chạy test với DB thật; các kịch bản tạo và dọn dữ liệu kiểm thử.
+Bộ test hiện có 43 test BE, 3 unit test FE và 22 kịch bản giao diện: cạnh tranh trả giá, thời gian kết thúc, hoàn cọc, thanh toán, quản trị, upload, vị trí, nhập số tiền và phiên nhiều tab. Có kiểm tra nút quản trị/khối giá trên mobile, tablet, desktop và payload/bước giá khi nhập VND đã định dạng. BE cần DB local; test trình duyệt cần BE/DB và Chrome, có thể đặt PLAYWRIGHT_CHROME. Không chạy test với DB thật; các kịch bản tạo và dọn dữ liệu kiểm thử.
 
 Docs gốc ở BE/auctionweb123/Docs. Khi thay API, cập nhật scripts/docs/api-descriptions.mjs và chạy docs:api. Khi đổi schema, bổ sung giải thích vào scripts/docs/table-descriptions.mjs, áp dụng migration rồi chạy db:report; lệnh đọc cấu trúc DB để tạo lại Markdown, Word và ảnh ERD. Sau đó đồng bộ sang FE:
 
@@ -220,16 +220,16 @@ BE trả 429 và Retry-After; FE khóa nút và đếm ngược. Bộ đếm ở
 
 ## Xác thực email bằng Firebase Authentication
 
-Chức năng xác nhận quyền dùng email, độc lập với admin duyệt tham gia. Đặt cọc/trả giá chưa bắt buộc email; đăng/sửa sản phẩm và thanh toán đơn thắng bắt buộc email đã xác thực. Nạp ví giữ nguyên. Không tự xác thực email mẫu. Luồng xác thực email không đổi mật khẩu BE; luồng quên mật khẩu riêng bên dưới cập nhật cả Firebase/BE.
+Chức năng xác nhận quyền dùng email, độc lập với admin duyệt tham gia. Tài khoản mới phải xác thực email trước đăng nhập. Đặt cọc/trả giá cần admin duyệt; tài khoản cũ không bị bổ sung điều kiện email riêng cho hai thao tác này. Đăng/sửa sản phẩm và thanh toán đơn thắng cần cả email đã xác thực và admin duyệt (admin không cần tự duyệt). Nạp ví giữ nguyên. Không tự xác thực email mẫu. Luồng xác thực email không đổi mật khẩu BE; luồng quên mật khẩu riêng bên dưới cập nhật cả Firebase/BE.
 
 ### Cài Console và source
 
 1. Project do-an-dau-gia → Authentication → Sign-in method: bật Email/Password. Dùng link xác thực địa chỉ, không bật Email link passwordless (hạn mức khác).
 2. Authentication → Settings → Authorized domains: thêm auctionweb-ui.onrender.com và host local cần thử: localhost, 127.0.0.1. Nhập host, không có https://, cổng hay path.
-3. Authentication → Templates: mẫu Email address verification dùng trang xử lý sẵn của Firebase rồi quay lại /profile?tab=account. Không cần Firebase Hosting hoặc SMTP trên Render.
+3. Authentication → Templates: mẫu Email address verification dùng trang xử lý sẵn của Firebase; đăng ký mới quay lại /login, xác thực trong hồ sơ quay lại /profile?tab=account. Không cần Firebase Hosting hoặc SMTP trên Render.
 4. FE có Web config public trong shared/firebase/email-verification.js. Dùng project khác thì đặt VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID, VITE_FIREBASE_APP_ID tại client/.env hoặc Render FE, rồi build lại. Không có Service Account trong FE.
 5. BE mặc định FIREBASE_PROJECT_ID=do-an-dau-gia, FIREBASE_EMAIL_ENABLED=true. Có thể đặt tại server/.env/Render API, hoặc .env cạnh Compose. FE/BE phải cùng project. Đặt FIREBASE_EMAIL_ENABLED=false và restart BE để tạm tắt chức năng.
-6. Local chạy npm.cmd run db:migrate:deploy rồi npm.cmd run db:generate trước khi mở BE. Start script Render/Docker tự migrate. Migration thêm hai cột nullable, không tự xác thực email cũ.
+6. Local chạy npm.cmd run db:migrate:deploy rồi npm.cmd run db:generate trước khi mở BE. Start script Render/Docker tự migrate. Các migration bổ sung thời điểm xác thực/gửi thư, chính sách email cho đăng ký mới và bảng vé xác thực; không tự xác thực email cũ.
 
 Cách này không cần Service Account/private key: jose kiểm token theo [hướng dẫn Firebase](https://firebase.google.com/docs/auth/admin/verify-id-tokens) bằng khóa công khai Google có cache, RS256, issuer/audience đúng project, hạn, iat/auth_time và UID/email. Mạng tới Google lỗi trả 503, không mặc định tin token; token Firebase sai trả 422, không làm FE xóa phiên BE còn hợp lệ.
 
@@ -303,3 +303,17 @@ Middleware email-action-policy.js kiểm dữ liệu email_verified_at do authen
 Nạp ví, đọc ví/đơn, cọc/bid, hủy/hoàn cọc và callback VNPAY giữ điều kiện cũ. Bản này không chặn callback của giao dịch đã khởi tạo trước thay đổi chính sách. Trước khi bid, UI nhắc người chưa xác thực rằng trả đơn thắng cần email đã xác thực.
 
 Test local dùng gateway Google giả để kiểm mã một lần/cạnh tranh, mật khẩu BE, UID, thu hồi phiên và số dư/role không đổi. E2E kiểm gửi form, mật khẩu xác nhận, xóa mã khỏi URL, session UI và các thông báo email gate. Fixture test được xác thực trực tiếp tại DB local để kiểm các tính năng khác; không áp dụng cho tài khoản mẫu/production. Chưa kiểm chứng thư thật tới hộp thư của chủ dự án.
+
+## Đăng ký hai bước: email trước, admin sau
+
+Chính sách mới áp dụng cho tài khoản đăng ký mới sau khi triển khai. Tài khoản cũ giữ đăng nhập theo chính sách trước; không tự xác thực email giả hoặc đổi trạng thái admin của tài khoản cũ.
+
+1. Đăng ký tạo tài khoản/ví với email_verification_required=true, verified=false; chỉ trả user/verificationToken/emailVerificationRequired. Không tạo refresh_tokens, không tự đăng nhập.
+2. FE gửi thư và hiển thị bước xác thực ngay trong hộp thoại. Người dùng chưa xác thực không có bearer token hoặc quyền API tài khoản. Vé email lưu trong bộ nhớ màn hình, chỉ được gửi/kiểm email, DB chỉ lưu băm và hết hạn sau 30 phút.
+3. Sau khi bấm link, chọn kiểm tra lại. BE kiểm token Firebase đúng project/email/UID, ghi email_verified_at, kết thúc các vé email. Không cấp admin verified hoặc tự tạo phiên ở API sync.
+4. Bấm Tiếp tục đăng nhập để gọi login. Lúc này BE mới cấp phiên. FE đưa tài khoản chưa được admin duyệt về Hồ sơ → Tài khoản, hiển thị Bước 2: Chờ quản trị viên xác minh.
+5. Admin chỉ duyệt tài khoản mới sau khi email đã xác thực. Chưa được duyệt thì không được đăng/sửa sản phẩm, đặt cọc, trả giá hoặc trả đơn. Nạp ví vẫn giữ điều kiện trước. Quản trị viên không có ngoại lệ bỏ qua yêu cầu email cho tài khoản mới.
+
+Đóng/tải lại màn hình thì nhập email/mật khẩu ở Login để cấp vé mới và tiếp tục; chưa có email hợp lệ vẫn không được cấp phiên. API pending/prepare nhận verificationToken/currentPassword; pending/sync thêm idToken. Vé không dùng được tại auth/me hoặc làm bearer token. Các API email cũ có bearer vẫn phục vụ tài khoản cũ đang đăng nhập. Quên mật khẩu bằng mã email hợp lệ cũng chứng minh quyền dùng hộp thư, nhưng vẫn không cấp quyền admin.
+
+Không lưu mật khẩu hoặc vé email trong localStorage. Test BE kiểm không tạo phiên trước email, vé không được dùng như session, vé hết hiệu lực khi xong, admin không duyệt sớm và tài khoản cũ vẫn login được. E2E mô phỏng thư Google, kiểm không có session trước email và sau sync cho tới khi người dùng bấm login, rồi kiểm gate admin và được duyệt.

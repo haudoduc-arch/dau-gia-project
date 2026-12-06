@@ -166,7 +166,12 @@ export function useApplication() {
     setSavedIds([]);
     setUser(account);
     setReady(true);
-    navigate(location.state?.from || "/", { replace: true });
+    navigate(
+      account.role !== "ADMIN" && !account.verified
+        ? "/profile?tab=account"
+        : location.state?.from || "/",
+      { replace: true },
+    );
   }
   async function logout() {
     const loggingOutToken = getSession()?.token;

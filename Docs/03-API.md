@@ -46,12 +46,16 @@ Tiền được gửi/nhận bằng chuỗi số nguyên VND như `"1000000"`; t
 
 ## 3. Luồng tích hợp thường dùng
 
-1. Gọi auth/login hoặc auth/register, lưu token.
+1. Gọi auth/register: tài khoản mới nhận verificationToken, chưa có phiên. Hoàn tất email qua auth/email/pending/prepare và pending/sync, sau đó gọi auth/login để nhận token. Tài khoản cũ giữ chính sách login trước.
 2. Đọc categories và auctions; mở chi tiết bằng **mã phiên**.
 3. Đọc wallet và detail.rules.version. Người dùng phải tự chọn đồng ý quy chế.
 4. Gọi join để giữ cọc. Đăng ký sớm được phép nếu phiên đã duyệt.
 5. Trong giờ mở, gửi bid với amount và một requestKey mới.
 6. Hết giờ, đọc result và orders. Người thắng gọi orders/:orderId/pay.
+
+### Đăng ký, email và admin
+
+Register trả user/emailVerificationRequired/verificationToken, không có token đăng nhập. Login của tài khoản mới chưa xác thực cũng trả vé email. POST auth/email/pending/prepare nhận verificationToken/currentPassword; pending/sync nhận thêm idToken Firebase. Vé chỉ có quyền email, không làm bearer token. Email hợp lệ kết thúc vé; người dùng gọi login lại để nhận phiên và chờ admin. Admin không được duyệt tài khoản mới khi email chưa xong. Đăng/sửa sản phẩm, cọc/bid và trả đơn cần admin verified; nạp ví giữ chính sách trước.
 
 ### Quên mật khẩu và yêu cầu email
 
@@ -139,18 +143,20 @@ Danh sách được tạo từ route đang đăng ký trong source. Quyền “c
 
 ### Tài khoản và đăng nhập
 
-| Method | Đường dẫn sau /api   | Quyền                                             | Tác dụng                                                                                                                                                              |
-| ------ | -------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| POST   | auth/password/forgot | Không cần đăng nhập                               | Yêu cầu Firebase gửi email đặt lại mật khẩu, trả cùng thông điệp cho email có/không tồn tại; giới hạn gửi lại và chống thử dồn.                                       |
-| POST   | auth/password/reset  | Không cần đăng nhập                               | Kiểm và tiêu thụ mã PASSWORD_RESET của Firebase, xác nhận UID/project, đổi mật khẩu băm BE và thu hồi mọi phiên cũ; không tự cấp admin verified.                      |
-| GET    | auth/email/config    | Không cần đăng nhập                               | Đọc trạng thái Firebase, project ID và thời gian chờ gửi lại; không trả khóa bí mật.                                                                                  |
-| POST   | auth/email/prepare   | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Kiểm mật khẩu hiện tại và giữ lượt yêu cầu gửi xác thực email, giới hạn 60 giây/tài khoản; thư được Firebase SDK gửi.                                                 |
-| POST   | auth/email/sync      | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | BE kiểm chữ ký/audience/issuer/hạn của Firebase ID token, email và UID liên kết; chỉ cập nhật emailVerified khi token đã xác thực email. Không tự đổi admin verified. |
-| POST   | auth/register        | Không cần đăng nhập                               | Tạo tài khoản người dùng và ví nội bộ.                                                                                                                                |
-| POST   | auth/login           | Không cần đăng nhập                               | Đăng nhập bằng email/mật khẩu, trả tài khoản và token phiên.                                                                                                          |
-| GET    | auth/me              | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Lấy thông tin tài khoản đang đăng nhập.                                                                                                                               |
-| POST   | auth/logout          | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Thu hồi phiên đăng nhập hiện tại.                                                                                                                                     |
-| POST   | auth/profile         | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Cập nhật fullName và tùy chọn remindersEnabled (boolean) của chính người đang đăng nhập.                                                                              |
+| Method | Đường dẫn sau /api         | Quyền                                             | Tác dụng                                                                                                                                                              |
+| ------ | -------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | auth/email/pending/prepare | Không cần đăng nhập                               | Vé email và mật khẩu cho tài khoản chưa đăng nhập; giữ lượt yêu cầu gửi email, không cấp bearer token.                                                                |
+| POST   | auth/email/pending/sync    | Không cần đăng nhập                               | Kiểm token Firebase bằng vé email, cập nhật email và kết thúc vé sau xác thực; không tự login hoặc cấp admin verified.                                                |
+| POST   | auth/password/forgot       | Không cần đăng nhập                               | Yêu cầu Firebase gửi email đặt lại mật khẩu, trả cùng thông điệp cho email có/không tồn tại; giới hạn gửi lại và chống thử dồn.                                       |
+| POST   | auth/password/reset        | Không cần đăng nhập                               | Kiểm và tiêu thụ mã PASSWORD_RESET của Firebase, xác nhận UID/project, đổi mật khẩu băm BE và thu hồi mọi phiên cũ; không tự cấp admin verified.                      |
+| GET    | auth/email/config          | Không cần đăng nhập                               | Đọc trạng thái Firebase, project ID và thời gian chờ gửi lại; không trả khóa bí mật.                                                                                  |
+| POST   | auth/email/prepare         | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Kiểm mật khẩu hiện tại và giữ lượt yêu cầu gửi xác thực email, giới hạn 60 giây/tài khoản; thư được Firebase SDK gửi.                                                 |
+| POST   | auth/email/sync            | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | BE kiểm chữ ký/audience/issuer/hạn của Firebase ID token, email và UID liên kết; chỉ cập nhật emailVerified khi token đã xác thực email. Không tự đổi admin verified. |
+| POST   | auth/register              | Không cần đăng nhập                               | Tạo tài khoản/ví và trả verificationToken giới hạn quyền; không trả token đăng nhập trước xác thực email.                                                             |
+| POST   | auth/login                 | Không cần đăng nhập                               | Kiểm email/mật khẩu; tài khoản mới chưa xác thực nhận vé email, chỉ người đã đủ điều kiện mới nhận token phiên.                                                       |
+| GET    | auth/me                    | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Lấy thông tin tài khoản đang đăng nhập.                                                                                                                               |
+| POST   | auth/logout                | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Thu hồi phiên đăng nhập hiện tại.                                                                                                                                     |
+| POST   | auth/profile               | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Cập nhật fullName và tùy chọn remindersEnabled (boolean) của chính người đang đăng nhập.                                                                              |
 
 ### Sản phẩm và đấu giá
 
