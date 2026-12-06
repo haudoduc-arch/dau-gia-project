@@ -2391,3 +2391,101 @@ select {
     align-items: flex-start;
   }
 }
+
+/* Các khối giá và tiêu đề tự xuống dòng, không đẩy nút thao tác ra ngoài khung mobile. */
+.found-section-heading {
+  flex-wrap: wrap;
+}
+.found-section-heading > div {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.found-section-heading h2,
+.found-section-heading p {
+  overflow-wrap: anywhere;
+}
+.found-product-page .product-bid-price {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.found-product-page .product-bid-price > small {
+  grid-column: 1;
+  grid-row: auto;
+}
+.found-product-page .product-bid-price > strong {
+  line-height: 1.2;
+  font-size: clamp(25px, 3vw, 38px);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.catalog-clear-filters {
+  margin: 0 0 16px;
+}
+.auth-password-control {
+  display: grid;
+  gap: 8px;
+}
+.auth-password-field {
+  position: relative;
+}
+.auth-password-field input {
+  width: 100%;
+  padding-right: 68px;
+}
+.auth-password-toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: 0;
+  padding: 8px 10px;
+  color: var(--found-green);
+  cursor: pointer;
+  font: inherit;
+}
+.auth-password-toggle:focus-visible,
+.product-image-expand:focus-visible {
+  outline: 2px solid #42604c;
+  outline-offset: 2px;
+}
+.product-image-expand {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  z-index: 2;
+  padding: 9px 12px;
+  border: 1px solid #d6dfd3;
+  background: #fffffff2;
+  color: #204c40;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.product-image-viewer {
+  display: grid;
+  place-items: center;
+  background: #f2f3ed;
+  min-height: 160px;
+}
+.product-image-viewer img {
+  display: block;
+  width: 100%;
+  height: min(60dvh, 650px);
+  object-fit: contain;
+}
+.image-viewer-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.image-viewer-controls span {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.found-section-heading p {
+  white-space: normal;
+}

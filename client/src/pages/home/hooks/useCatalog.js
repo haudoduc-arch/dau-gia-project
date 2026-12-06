@@ -18,6 +18,7 @@ export function useCatalog({
     categories: [],
     category: "",
     nearby: null,
+    filterRevision: 0,
     status: "ALL",
     sort: "ending",
     search: "",
@@ -197,6 +198,19 @@ export function useCatalog({
   return {
     nearby,
     setNearby,
+    hasFilters: Boolean(search || category || nearby || status !== "ALL" || sort !== "ending"),
+    // Xóa cả query đã gửi và ô đang nhập để lần debounce cũ không giữ kết quả rỗng.
+    filterRevision: state.filterRevision,
+    resetFilters: () => {
+      dispatch(actions.setField("filterRevision", (value) => value + 1));
+      setSearch("");
+      setQuery("");
+      setCategory("");
+      setStatus("ALL");
+      setSort("ending");
+      setNearby(null);
+      setPage(1);
+    },
     categories,
     category,
     setCategory,

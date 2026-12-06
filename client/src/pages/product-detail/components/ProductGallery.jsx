@@ -1,6 +1,8 @@
 /**
  * Hiển thị ảnh, mô tả, thông số và quy tắc sản phẩm; nhận dữ liệu và callback từ module sở hữu.
  */
+import { useState } from "react";
+import ProductImageDialog from "./ProductImageDialog.jsx";
 import AuctionRules from "./AuctionRules.jsx";
 import { ApprovalMark, Badge, ProductImage } from "../../../components/ui/index.js";
 
@@ -13,15 +15,32 @@ export default function ProductGallery({
   gallery,
   selectedImage,
 }) {
+  const [viewingImage, setViewingImage] = useState(false);
   return (
     <section className="product-gallery" aria-label="Ảnh sản phẩm">
       <div className="product-main-image">
         <ProductImage src={selectedImage} alt={a.name} />
+        <button
+          type="button"
+          className="product-image-expand"
+          onClick={() => setViewingImage(true)}
+        >
+          Phóng to ảnh sản phẩm
+        </button>
         <ApprovalMark status={a.approval_status} />
         <span className="product-image-badge">
           <Badge status={phase} />
         </span>
       </div>
+      {viewingImage && (
+        <ProductImageDialog
+          name={a.name}
+          gallery={gallery}
+          selectedImage={selectedImage}
+          onSelect={setImage}
+          onClose={() => setViewingImage(false)}
+        />
+      )}
       {gallery.length > 1 && (
         <div className="product-thumbnails">
           {gallery.map((src, index) => (

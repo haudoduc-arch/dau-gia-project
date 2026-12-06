@@ -26,14 +26,27 @@ export default function SiteHeader({
         found<span className="wordmark-period">.</span>
         <span className="wordmark-caption">{t.tagline}</span>
       </Link>
-      <nav className={`main-nav ${menu ? "nav-open" : ""}`} aria-label={t.mainNavigation}>
-        <Link className="nav-link nav-link-active" to="/#auctions">
+      <nav
+        id="main-navigation"
+        className={`main-nav ${menu ? "nav-open" : ""}`}
+        aria-label={t.mainNavigation}
+      >
+        <Link
+          className={`nav-link ${location.pathname === "/" && !["#how-it-works", "#community"].includes(location.hash) ? "nav-link-active" : ""}`}
+          to="/#auctions"
+        >
           {t.explore}
         </Link>
-        <Link className="nav-link" to="/#how-it-works">
+        <Link
+          className={`nav-link ${location.pathname === "/" && location.hash === "#how-it-works" ? "nav-link-active" : ""}`}
+          to="/#how-it-works"
+        >
           {t.howItWorks}
         </Link>
-        <Link className="nav-link" to="/#community">
+        <Link
+          className={`nav-link ${location.pathname === "/" && location.hash === "#community" ? "nav-link-active" : ""}`}
+          to="/#community"
+        >
           {t.community}
         </Link>
         <Link className="nav-link mobile-create-link" to="/create-auction">
@@ -80,11 +93,12 @@ export default function SiteHeader({
         </button>
         <button
           className="mobile-menu-button"
-          aria-label="Mở menu"
+          aria-label={menu ? "Đóng menu" : "Mở menu"}
+          aria-controls="main-navigation"
           aria-expanded={menu}
           onClick={() => setMenu(!menu)}
         >
-          <Symbol name={menu ? "close" : "info"} />
+          <Symbol name={menu ? "close" : "menu"} />
         </button>
       </div>
     </header>

@@ -1,6 +1,7 @@
 /**
  * Hiển thị hộp thoại đăng nhập/đăng ký; nhận dữ liệu và callback từ module sở hữu.
  */
+import PasswordField from "./PasswordField.jsx";
 import { Link } from "react-router-dom";
 import { Modal } from "../../../components/ui/index.js";
 import { useAuthDialog } from "../hooks/useAuthDialog.js";
@@ -75,18 +76,12 @@ export default function AuthDialog({ mode, onClose, onModeChange, onSuccess }) {
             onChange={(e) => setEmail(e.target.value)}
           />
         </label>
-        <label>
-          Mật khẩu
-          <input
-            type="password"
-            autoComplete={signup ? "new-password" : "current-password"}
-            required
-            minLength={8}
-            maxLength={128}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
+        <PasswordField
+          signup={signup}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          disabled={busy}
+        />
         {error && (
           <p className="found-field-error" role="alert">
             {error}

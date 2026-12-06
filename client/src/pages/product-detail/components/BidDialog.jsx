@@ -2,7 +2,7 @@
  * Hiển thị xác nhận số tiền trước khi gửi bid; nhận dữ liệu và callback từ module sở hữu.
  */
 import { money } from "../../../shared/lib/format.js";
-import { Modal } from "../../../components/ui/index.js";
+import { Modal, MoneyInput } from "../../../components/ui/index.js";
 
 export default function BidDialog({
   changeBidAmount,
@@ -37,16 +37,15 @@ export default function BidDialog({
         </dl>
         <label>
           Giá bạn muốn trả (VND)
-          <input
+          <MoneyInput
+            aria-label="Giá bạn muốn trả (VND)"
             autoFocus
-            inputMode="numeric"
-            type="number"
             min={retryPending ? a.starting_price : minimum}
             step={step}
             max="999999999999999"
             required
             value={amount}
-            onChange={(e) => changeBidAmount(e.target.value)}
+            onValueChange={changeBidAmount}
           />
         </label>
         <button type="button" className="found-link" onClick={() => changeBidAmount(minimum)}>

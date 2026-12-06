@@ -7,6 +7,7 @@ export function MoneyInput({
   onValueChange,
   min = "1",
   max = "100000000",
+  step = "1",
   disabled = false,
   required = true,
   ...props
@@ -17,11 +18,21 @@ export function MoneyInput({
   useEffect(() => {
     const valid =
       !value ||
-      (/^\d+$/.test(value) && BigInt(value) >= BigInt(min) && BigInt(value) <= BigInt(max));
+      (/^\d+$/.test(value) &&
+        BigInt(value) >= BigInt(min) &&
+        BigInt(value) <= BigInt(max) &&
+        (BigInt(value) - BigInt(min)) % BigInt(step) === 0n);
     ref.current?.setCustomValidity(
-      valid ? "" : "Nhập số tiền từ " + money(min) + " đến " + money(max) + ".",
+      valid
+        ? ""
+        : "Nhập số tiền từ " +
+            money(min) +
+            " đến " +
+            money(max) +
+            (step !== "1" ? ", theo bước " + money(step) : "") +
+            ".",
     );
-  }, [value, min, max]);
+  }, [value, min, max, step]);
   /** Tách chuỗi số thô cho API và đặt lại con trỏ theo số chữ số đã nhập, tránh nhảy khi thêm dấu chấm. */
   function change(event) {
     const input = event.target;

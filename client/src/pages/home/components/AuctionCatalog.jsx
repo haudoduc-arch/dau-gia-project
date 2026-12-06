@@ -9,6 +9,9 @@ import { useCatalog } from "../hooks/useCatalog.js";
 
 export default function AuctionCatalog({ user, savedIds, onSave, savedOnly, setSavedOnly, t }) {
   const {
+    filterRevision,
+    hasFilters,
+    resetFilters,
     nearby,
     setNearby,
     categories,
@@ -113,7 +116,12 @@ export default function AuctionCatalog({ user, savedIds, onSave, savedOnly, setS
               </select>
             </label>
           </div>
-          <NearbyFilter value={nearby} onApply={setNearby} />
+          <NearbyFilter key={filterRevision} value={nearby} onApply={setNearby} />
+          {hasFilters && (
+            <button className="found-link catalog-clear-filters" onClick={resetFilters}>
+              Xóa tất cả bộ lọc
+            </button>
+          )}
           <div className="found-catalog-filters">
             <div className="found-status-tabs" aria-label="Trạng thái phiên">
               {[
@@ -171,9 +179,13 @@ export default function AuctionCatalog({ user, savedIds, onSave, savedOnly, setS
             !loading &&
             !error && (
               <Empty
-                title={savedOnly ? "Bạn chưa lưu món đồ nào" : "Chưa tìm thấy sản phẩm phù hợp"}
+                title={
+                  savedOnly && !hasFilters
+                    ? "Bạn chưa lưu món đồ nào"
+                    : "Chưa tìm thấy sản phẩm phù hợp"
+                }
               >
-                {savedOnly
+                {savedOnly && !hasFilters
                   ? "Nhấn trái tim trên một sản phẩm để lưu lại."
                   : "Thử danh mục khác hoặc xóa bộ lọc để khám phá thêm."}
               </Empty>

@@ -940,3 +940,84 @@ test("A delayed 401 for an old token does not clear a newer shared login", async
     await context.close();
   }
 });
+
+/** Bảo vệ các nút từng bị cắt khỏi khung và thông tin giá từng chồng lên nhau trên mobile. */
+test("Responsive detail and admin actions remain visible at mobile, tablet and desktop widths", async ({
+  browser,
+}) => {
+  const view = await contextFor(browser, admin);
+  try {
+    for (const width of [360, 390, 768, 1440]) {
+      await view.page.setViewportSize({ width, height: 1000 });
+      for (const [tab, label] of [
+        ["results", "Xuất CSV"],
+        ["topups", "Cập nhật"],
+      ]) {
+        await view.page.goto("/profile?tab=" + tab);
+        const panel = view.page.locator(".found-dashboard-content .found-panel").first();
+        const action = panel.getByRole("button", { name: label, exact: true });
+        await expect(action).toBeVisible();
+        const parent = await panel.boundingBox(),
+          button = await action.boundingBox();
+        expect(button.x).toBeGreaterThanOrEqual(parent.x);
+        expect(button.x + button.width).toBeLessThanOrEqual(parent.x + parent.width + 1);
+        const active = view.page.locator('.found-dashboard-nav [aria-current="page"]');
+        const nav = await view.page
+            .getByRole("navigation", { name: "Quản lý tài khoản" })
+            .boundingBox(),
+          item = await active.boundingBox();
+        expect(item.x).toBeGreaterThanOrEqual(nav.x - 1);
+        expect(item.x + item.width).toBeLessThanOrEqual(nav.x + nav.width + 1);
+      }
+      await view.page.goto("/product/" + realtimeAuction.id);
+      const price = view.page.locator(".product-bid-price > strong"),
+        hint = view.page.locator(".product-bid-price > small");
+      await expect(price).toBeVisible();
+      const p = await price.boundingBox(),
+        h = await hint.boundingBox();
+      expect(h.y).toBeGreaterThanOrEqual(p.y + p.height - 1);
+    }
+    await view.page.getByRole("button", { name: "Phóng to ảnh sản phẩm", exact: true }).click();
+    await expect(view.page.getByRole("dialog", { name: "Ảnh sản phẩm" })).toBeVisible();
+    await view.page.keyboard.press("Escape");
+    await expect(view.page.getByRole("dialog")).toHaveCount(0);
+  } finally {
+    await view.context.close();
+  }
+});
+
+/** Bước giá neo vào giá khởi điểm, không vào số tròn; định dạng VND không được đổi payload. */
+test("Formatted bid input rejects off-step amounts and submits the original integer VND", async ({
+  browser,
+}) => {
+  const lot = await createAuction("VND step", { price: "105000", step: "10000" });
+  const rules = await api("auctions/rules");
+  await api(
+    "auctions/" + lot.id + "/join",
+    { acceptRules: true, rulesVersion: rules.version },
+    buyerA.token,
+  );
+  const view = await contextFor(browser, buyerA);
+  try {
+    await view.page.goto("/product/" + lot.id);
+    await view.page.getByRole("button", { name: "Trả giá ngay", exact: true }).click();
+    const input = view.page.getByLabel("Giá bạn muốn trả (VND)", { exact: true });
+    await input.fill("110000");
+    await expect(input).toHaveValue("110.000");
+    expect(await input.evaluate((el) => el.checkValidity())).toBe(false);
+    await input.fill("115000");
+    await expect(input).toHaveValue("115.000");
+    expect(await input.evaluate((el) => el.checkValidity())).toBe(true);
+    const response = view.page.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/auctions/" + lot.id + "/bids") && r.request().method() === "POST",
+    );
+    await view.page.getByRole("button", { name: "Xác nhận trả giá", exact: true }).click();
+    const accepted = await response;
+    expect(accepted.request().postDataJSON().amount).toBe("115000");
+    expect(accepted.status()).toBe(201);
+    await expect(view.page.getByTestId("current-price")).toContainText("115.000");
+  } finally {
+    await view.context.close();
+  }
+});
