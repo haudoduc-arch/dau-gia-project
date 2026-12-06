@@ -1,13 +1,14 @@
 ﻿# Tài liệu hệ thống Found
 
-Bắt đầu từ tài liệu phù hợp với công việc của bạn. Bộ tài liệu hiện hành gồm bốn file; ERD và toàn bộ chi tiết bảng đã nằm cùng một file cơ sở dữ liệu. Phần công nghệ trong tài liệu tổng quan giải thích công cụ nào phục vụ chức năng nào; hướng dẫn phát triển chỉ rõ cấu hình và file cần đọc trong source.
+Bắt đầu từ tài liệu phù hợp với công việc của bạn. Bộ tài liệu hiện hành gồm năm file; nếu cài trên máy mới, đọc **05 — Cài đặt máy mới** trước. ERD và toàn bộ chi tiết bảng nằm cùng một file cơ sở dữ liệu. Phần công nghệ trong tổng quan giải thích công cụ nào phục vụ chức năng nào; hướng dẫn phát triển chỉ rõ cấu hình và file cần đọc trong source.
 
-| Tài liệu                                      | Dành cho ai?                              | Nội dung                                                                    |
-| --------------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------- |
-| [01 — Tổng quan](./01-TONG-QUAN.md)           | Người mới, giảng viên, người xem demo     | Website làm gì, ai dùng, luồng mua/bán và quy tắc tiền/cọc.                 |
-| [02 — Chạy và phát triển](./02-PHAT-TRIEN.md) | Người nhận source                         | Cách chạy, cấu hình, tài khoản mẫu, cấu trúc Duck/MVC, sandbox và kiểm tra. |
-| [03 — API](./03-API.md)                       | Người nối giao diện hoặc kiểm tra Postman | Hợp đồng dữ liệu, ví dụ, quyền truy cập, 70 API và các sự kiện realtime.    |
-| [04 — Cơ sở dữ liệu](./04-CO-SO-DU-LIEU.md)   | Người thiết kế, viết báo cáo, bảo trì DB  | Ảnh ERD, 21 bảng và toàn bộ trường, kiểu dữ liệu, ý nghĩa và liên kết.      |
+| Tài liệu                                        | Dành cho ai?                              | Nội dung                                                                           |
+| ----------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------- |
+| [01 — Tổng quan](./01-TONG-QUAN.md)             | Người mới, giảng viên, người xem demo     | Website làm gì, ai dùng, luồng mua/bán và quy tắc tiền/cọc.                        |
+| [02 — Chạy và phát triển](./02-PHAT-TRIEN.md)   | Người nhận source                         | Cách chạy, cấu hình, tài khoản mẫu, cấu trúc Duck/MVC, sandbox và kiểm tra.        |
+| [03 — API](./03-API.md)                         | Người nối giao diện hoặc kiểm tra Postman | Hợp đồng dữ liệu, ví dụ, quyền truy cập, 70 API và các sự kiện realtime.           |
+| [04 — Cơ sở dữ liệu](./04-CO-SO-DU-LIEU.md)     | Người thiết kế, viết báo cáo, bảo trì DB  | Ảnh ERD, 21 bảng và toàn bộ trường, kiểu dữ liệu, ý nghĩa và liên kết.             |
+| [05 — Cài đặt máy mới](./05-CAI-DAT-MAY-MOI.md) | Người mới nhận source, chưa có PostgreSQL | Cài công cụ, clone nhánh, chạy DB/BE bằng Docker, FE, tài khoản và lỗi thường gặp. |
 
 Bản Word đầy đủ: [04-CO-SO-DU-LIEU.docx](./04-CO-SO-DU-LIEU.docx).
 

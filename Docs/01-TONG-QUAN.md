@@ -124,7 +124,7 @@ Nếu chuyển thành hệ thống đấu giá tài sản theo quy trình pháp 
 - Đăng nhập/đăng ký có nút hiện/ẩn mật khẩu. Chi tiết sản phẩm có ảnh lớn và chuyển ảnh trong hộp thoại.
 - Ô tiền ở form đăng bán và trả giá dùng định dạng VND như ví. Giá gửi lên API vẫn là chuỗi số nguyên; ô trả giá vẫn kiểm tra mức tối thiểu và bước giá, kể cả giá khởi điểm không phải số tròn.
 
-Bộ test hiện có 32 test BE và 16 kịch bản trình duyệt. Các kịch bản bảo vệ bố cục, số tiền, sửa/gửi duyệt lại, giao nhận và đếm ngược khi bị giới hạn đăng nhập. Kiểm thử local không thay thế việc kiểm tra cấu hình, email, kho ảnh hoặc cổng thanh toán thật trên môi trường deploy.
+Bộ test hiện có 33 test BE và 16 kịch bản trình duyệt. Các kịch bản bảo vệ bố cục, số tiền, sửa/gửi duyệt lại, giao nhận và đếm ngược khi bị giới hạn đăng nhập. Kiểm thử local không thay thế việc kiểm tra cấu hình, email, kho ảnh hoặc cổng thanh toán thật trên môi trường deploy.
 
 ### Đối chiếu với năm nhóm yêu cầu thực hành
 
