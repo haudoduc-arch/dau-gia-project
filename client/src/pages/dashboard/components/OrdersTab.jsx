@@ -1,6 +1,7 @@
 /**
  * Hiển thị phần đơn mua/bán trong dashboard.
  */
+import EmailVerificationRequired from "../../../components/ui/EmailVerificationRequired.jsx";
 import { useState } from "react";
 import OrderDeliveryDialog from "./OrderDeliveryDialog.jsx";
 import { Link } from "react-router-dom";
@@ -12,6 +13,10 @@ export default function OrdersTab({ user, data, open, refresh }) {
   return (
     <div className="found-panel">
       <h2>Đơn hàng đấu giá</h2>
+      {!user.emailVerified &&
+        data.orders.some((o) => o.buyer_id === user.id && o.status === "PENDING_PAYMENT") && (
+          <EmailVerificationRequired action="thanh toán đơn thắng đấu giá" />
+        )}
       {delivery && (
         <OrderDeliveryDialog
           order={delivery}
@@ -71,7 +76,11 @@ export default function OrdersTab({ user, data, open, refresh }) {
                 </p>
               )}
               {o.buyer_id === user.id && o.status === "PENDING_PAYMENT" && (
-                <button className="found-button" onClick={() => open("pay", o)}>
+                <button
+                  className="found-button"
+                  disabled={!user.emailVerified}
+                  onClick={() => open("pay", o)}
+                >
                   Thanh toán phần còn lại{" "}
                   {money(Number(o.total_amount) - Number(o.deposit_amount || 0))}
                 </button>

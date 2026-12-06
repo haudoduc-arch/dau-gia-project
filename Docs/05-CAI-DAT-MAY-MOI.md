@@ -158,7 +158,7 @@ Source chỉ tạo **DB local độc lập**, không sao chép dữ liệu hoặ
 
 ## 6. Những gì chưa cần cấu hình
 
-Các luồng tài khoản, sản phẩm, đấu giá, ví demo, quản trị, giao nhận và nhắc lịch trong web chạy được mà không cần Cloudinary, Geoapify, VNPAY hoặc Brevo.
+Đăng nhập, xem dữ liệu, nạp ví demo, cọc/bid, quản trị và giao nhận không cần Brevo. Đăng/sửa sản phẩm và trả đơn cần email thật đã xác thực bằng Firebase. Cloudinary, Geoapify và VNPAY chỉ cần khi thử đúng dịch vụ tương ứng.
 
 - Upload ảnh cần ba biến Cloudinary; chưa điền thì upload chưa sẵn sàng, ảnh của bộ demo vẫn có thể hiển thị khi có mạng.
 - Tra tên địa điểm ưu tiên GEOAPIFY_API_KEY; chưa điền thì dùng Nominatim, có thể bị giới hạn. Không tra được tên vẫn có thể lọc bằng GPS đã lấy được.
@@ -226,3 +226,7 @@ Nguồn tham khảo Docker: [thứ tự khởi động và healthcheck](https://
 ### Email Firebase (tùy chọn)
 
 Có Web config public project do-an-dau-gia để xác thực email. Dùng project riêng thì xem mục Firebase trong [hướng dẫn phát triển](./02-PHAT-TRIEN.md). Tính năng không chặn tài khoản mẫu; email giả không tự coi là đã xác thực. Migration thêm email_verified_at/email_verification_requested_at; migrate trước khi mở BE. Không cần SMTP, Analytics hoặc Firestore.
+
+### Điều kiện mới khi thử chức năng
+
+Đăng/sửa sản phẩm và trả đơn thắng cần email thật đã xác thực. Email giả của tài khoản mẫu không được tự đánh dấu. Quên mật khẩu có link tại trang đăng nhập; cần cấu hình Password reset Action URL trong Firebase như [hướng dẫn phát triển](./02-PHAT-TRIEN.md). Nạp ví/cọc/bid giữ điều kiện cũ.

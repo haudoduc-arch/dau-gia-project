@@ -2547,3 +2547,16 @@ select {
     width: 100%;
   }
 }
+
+/* Trang nhận mã email luôn nằm gọn trên mobile và desktop. */
+.found-recovery-page {
+  max-width: 680px;
+  margin-inline: auto;
+}
+.found-recovery-page .found-actions {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.found-recovery-page h1 {
+  font-size: clamp(28px, 5vw, 42px);
+}

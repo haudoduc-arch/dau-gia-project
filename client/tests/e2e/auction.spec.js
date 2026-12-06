@@ -135,6 +135,16 @@ test.beforeAll(async () => {
   seller = await register("Seller");
   buyerA = await register("BuyerA");
   buyerB = await register("BuyerB");
+  // Chỉ xác thực fixture local để test các chức năng yêu cầu email; không sửa tài khoản mẫu.
+  const fixtureDb = new Pool({ connectionString: process.env.DATABASE_URL });
+  try {
+    await fixtureDb.query("UPDATE users SET email_verified_at=now() WHERE id=ANY($1::uuid[])", [
+      [seller.user.id, buyerA.user.id, buyerB.user.id],
+    ]);
+  } finally {
+    await fixtureDb.end();
+  }
+  for (const account of [seller, buyerA, buyerB]) account.user.emailVerified = true;
   for (const buyer of [buyerA, buyerB]) {
     await api(`admin/users/${buyer.user.id}/verify`, { verified: true }, admin.token);
     buyer.user.verified = true;
@@ -1304,13 +1314,14 @@ test("Login rate limit displays server retry time and enables retry after the co
 test("Account sends an email link, waits for verification and preserves admin approval", async ({
   browser,
 }) => {
-  const view = await contextFor(browser, buyerA);
-  const email = buyerA.user.email,
+  const verificationAccount = await register("Verification");
+  const view = await contextFor(browser, verificationAccount);
+  const email = verificationAccount.user.email,
     uid = "firebase-browser-test";
   let verified = false,
     sends = 0,
     syncs = 0;
-  const original = await api("auth/me", undefined, buyerA.token);
+  const original = await api("auth/me", undefined, verificationAccount.token);
   const jwt = () => {
     const now = Math.floor(Date.now() / 1000);
     const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -1430,4 +1441,146 @@ test("Account sends an email link, waits for verification and preserves admin ap
   } finally {
     await view.context.close();
   }
+});
+
+test("Forgot password and reset forms use email links, validate confirmation and clear the old local session", async ({
+  browser,
+}) => {
+  const view = await contextFor(browser, buyerA);
+  let requests = 0;
+  try {
+    await view.page.route("**/api/auth/password/forgot", (route) =>
+      route.fulfill({
+        json: {
+          success: true,
+          data: {
+            message:
+              "Nếu email thuộc tài khoản đang hoạt động, bạn sẽ nhận được liên kết đặt lại mật khẩu.",
+            retryAfterSeconds: 60,
+          },
+        },
+      }),
+    );
+    await view.page.goto("/login");
+    await view.page.getByRole("link", { name: "Quên mật khẩu?", exact: true }).click();
+    await expect(
+      view.page.getByRole("heading", { name: "Quên mật khẩu.", exact: true }),
+    ).toBeVisible();
+    await view.page.getByLabel("Email khôi phục").fill(buyerA.user.email);
+    await view.page
+      .getByRole("button", { name: "Gửi email đặt lại mật khẩu", exact: true })
+      .click();
+    await expect(view.page.locator(".found-recovery-page")).toContainText(
+      "Nếu email thuộc tài khoản",
+    );
+    await expect(view.page.getByRole("button", { name: /Gửi lại sau/ })).toBeDisabled();
+    await view.page.route("**/api/auth/password/reset", async (route) => {
+      requests++;
+      const input = route.request().postDataJSON();
+      expect(input.oobCode).toBe("browser-reset-code");
+      expect(input.newPassword).toBe("UpdatedBrowser123!");
+      await route.fulfill({
+        json: {
+          success: true,
+          data: {
+            ok: true,
+            userId: buyerA.user.id,
+            message: "Mật khẩu đã được đặt lại. Vui lòng đăng nhập bằng mật khẩu mới.",
+          },
+        },
+      });
+    });
+    await view.page.goto("/reset-password?mode=resetPassword&oobCode=browser-reset-code");
+    await view.page.getByLabel("Mật khẩu mới", { exact: true }).fill("UpdatedBrowser123!");
+    await view.page
+      .getByLabel("Nhập lại mật khẩu mới", { exact: true })
+      .fill("DifferentPassword123!");
+    await view.page.getByRole("button", { name: "Lưu mật khẩu mới", exact: true }).click();
+    await expect(view.page.getByRole("alert")).toContainText("Hai mật khẩu chưa khớp");
+    expect(requests).toBe(0);
+    await view.page.getByLabel("Nhập lại mật khẩu mới", { exact: true }).fill("UpdatedBrowser123!");
+    await view.page.getByRole("button", { name: "Lưu mật khẩu mới", exact: true }).click();
+    await expect(view.page.locator(".found-recovery-page")).toContainText(
+      "Mật khẩu đã được đặt lại",
+    );
+    expect(requests).toBe(1);
+    expect(await view.page.evaluate(() => localStorage.getItem("auction-session"))).toBeNull();
+    expect(view.page.url()).not.toContain("oobCode");
+    await view.page.setViewportSize({ width: 390, height: 844 });
+    expect(await view.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  } finally {
+    await view.context.close();
+  }
+});
+
+test("Unverified email shows a clear gate for listing and payment while account verification remains available", async ({
+  browser,
+}) => {
+  const view = await contextFor(browser, buyerA);
+  try {
+    const user = {
+      ...(await api("auth/me", undefined, buyerA.token)),
+      emailVerified: false,
+      emailVerifiedAt: null,
+    };
+    await view.page.route("**/api/auth/me", (route) =>
+      route.fulfill({ json: { success: true, data: user } }),
+    );
+    await view.page.goto("/create-auction");
+    await expect(view.page.getByText("Cần xác thực email", { exact: true })).toBeVisible();
+    await expect(
+      view.page.getByRole("link", { name: "Xác thực email ngay", exact: true }),
+    ).toHaveAttribute("href", "/profile?tab=account");
+    await expect(view.page.getByLabel("Tên sản phẩm", { exact: true })).toHaveCount(0);
+    await view.page.getByRole("link", { name: "Xác thực email ngay", exact: true }).click();
+    await expect(
+      view.page.getByRole("heading", { name: "Xác thực email", exact: true }),
+    ).toBeVisible();
+    await view.page.route("**/api/orders", (route) =>
+      route.fulfill({
+        json: {
+          success: true,
+          data: [
+            {
+              id: "gate-order",
+              auction_id: realtimeAuction.id,
+              name: "Gated payment",
+              buyer_id: buyerA.user.id,
+              seller_id: seller.user.id,
+              status: "PENDING_PAYMENT",
+              total_amount: "100000",
+              deposit_amount: "10000",
+              deposit_status: "HELD",
+              payment_deadline: new Date(Date.now() + 600000).toISOString(),
+            },
+          ],
+        },
+      }),
+    );
+    await view.page.goto("/profile?tab=orders");
+    await expect(view.page.getByText("Cần xác thực email", { exact: true })).toBeVisible();
+    await expect(view.page.getByRole("button", { name: /Thanh toán phần còn lại/ })).toBeDisabled();
+  } finally {
+    await view.context.close();
+  }
+});
+
+test("Firebase verifyEmail links stay supported by the shared action page", async ({ page }) => {
+  await page.route("https://identitytoolkit.googleapis.com/**", (route) =>
+    route.fulfill({
+      json: { email: "verification@test.invalid" },
+      headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" },
+    }),
+  );
+  await page.goto("/reset-password?mode=verifyEmail&oobCode=browser-email-code");
+  await page.getByRole("button", { name: "Xác nhận email", exact: true }).click();
+  await expect(page.locator(".found-recovery-page")).toContainText("Đã xác nhận link email");
+  await expect(page.getByRole("heading", { name: "Xác nhận email.", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Về tài khoản", exact: true })).toHaveAttribute(
+    "href",
+    "/profile?tab=account",
+  );
+  expect(page.url()).not.toContain("oobCode");
 });

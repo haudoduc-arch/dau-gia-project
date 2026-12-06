@@ -83,6 +83,7 @@ export default function AuthDialog({ mode, onClose, onModeChange, onSuccess }) {
           onChange={(e) => setPassword(e.target.value)}
           disabled={busy}
         />
+        {!signup && <Link to="/forgot-password">Quên mật khẩu?</Link>}
         {error && (
           <p className="found-field-error" role="alert">
             {error}

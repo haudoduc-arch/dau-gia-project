@@ -49,17 +49,20 @@ export function useApplication() {
     const timer = setInterval(() => syncUser().catch(() => {}), 15000);
     const expired = (event) => {
       const current = getSession();
+      if (event.type === "auction:password-reset" && current?.user?.id !== event.detail?.userId)
+        return;
       if (current && (!event.detail?.token || current.token === event.detail.token)) {
         tokenRef.current = null;
         saveSession(null);
         setUser(null);
         setSavedIds([]);
         setReady(true);
-        notify({
-          type: "info",
-          title: "Phiên đăng nhập đã hết hạn",
-          message: "Vui lòng đăng nhập lại để tiếp tục.",
-        });
+        if (event.type !== "auction:password-reset")
+          notify({
+            type: "info",
+            title: "Phiên đăng nhập đã hết hạn",
+            message: "Vui lòng đăng nhập lại để tiếp tục.",
+          });
       }
     };
     const changed = () => syncUser().catch(() => {});
@@ -84,12 +87,14 @@ export function useApplication() {
     };
     window.addEventListener("storage", storageChanged);
     window.addEventListener("auction:session-expired", expired);
+    window.addEventListener("auction:password-reset", expired);
     window.addEventListener("auction:notifications-changed", changed);
     return () => {
       lifetime.abort();
       clearInterval(timer);
       window.removeEventListener("storage", storageChanged);
       window.removeEventListener("auction:session-expired", expired);
+      window.removeEventListener("auction:password-reset", expired);
       window.removeEventListener("auction:notifications-changed", changed);
     };
   }, [syncUser, notify]);

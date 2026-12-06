@@ -12,6 +12,7 @@ import {
   sendEmailVerification,
   reload,
   signOut,
+  applyActionCode,
 } from "firebase/auth";
 
 const config = {
@@ -65,4 +66,10 @@ export async function sendVerificationEmail({ email, password, projectId }) {
 export async function clearVerificationSession() {
   await ready;
   await signOut(auth);
+}
+
+/** Hỗ trợ link verifyEmail khi Firebase dùng chung action URL với trang khôi phục. */
+export async function applyVerificationLink(oobCode) {
+  await ready;
+  await applyActionCode(auth, oobCode);
 }

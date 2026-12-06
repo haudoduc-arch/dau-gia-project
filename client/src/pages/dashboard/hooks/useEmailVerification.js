@@ -13,7 +13,7 @@ function readableError(error) {
     "auth/invalid-continue-uri": "Địa chỉ quay lại từ email chưa hợp lệ.",
     "auth/invalid-api-key": "Cấu hình xác thực email chưa hợp lệ.",
     "auth/invalid-credential":
-      "Chưa đăng nhập được dịch vụ email. Mật khẩu tài khoản xác thực có thể khác mật khẩu website; vui lòng liên hệ quản trị viên.",
+      "Chưa đăng nhập được dịch vụ xác thực. Kiểm tra mật khẩu hoặc dùng Quên mật khẩu để đồng bộ lại.",
     "auth/wrong-password": "Mật khẩu tài khoản xác thực chưa khớp. Vui lòng liên hệ quản trị viên.",
     "auth/user-not-found": "Chưa có liên kết email. Hãy bấm Gửi email xác thực trước.",
     "auth/too-many-requests": "Dịch vụ email đang giới hạn yêu cầu. Vui lòng thử lại sau.",

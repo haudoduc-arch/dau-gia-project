@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { AuthDialog } from "../pages/auth/index.js";
 import { Loading } from "../components/ui/index.js";
 import ProductDetail from "../pages/product-detail/index.jsx";
+import PasswordRecovery from "../pages/password-recovery/index.jsx";
 import Dashboard from "../pages/dashboard/index.jsx";
 import CreateAuction from "../pages/create-auction/index.jsx";
 import SiteHeader from "./components/SiteHeader.jsx";
@@ -66,6 +67,8 @@ export default function Application() {
       <main className="w-full">
         {!ready && (isProfile || isCreate) ? (
           <Loading />
+        ) : ["/forgot-password", "/reset-password"].includes(path) ? (
+          <PasswordRecovery key={path} mode={path === "/forgot-password" ? "forgot" : "reset"} />
         ) : isProfile ? (
           user && (
             <Dashboard
@@ -77,7 +80,7 @@ export default function Application() {
             />
           )
         ) : isCreate ? (
-          user && <CreateAuction key={location.search} />
+          user && <CreateAuction key={location.search} user={user} />
         ) : product ? (
           <ProductDetail
             key={product[1] + (userId || "guest")}

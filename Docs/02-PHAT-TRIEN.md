@@ -189,7 +189,7 @@ npm.cmd run build
 npm.cmd run test:e2e
 ```
 
-Bộ test hiện có 36 test BE, 3 unit test FE và 18 kịch bản giao diện: cạnh tranh trả giá, thời gian kết thúc, hoàn cọc, thanh toán, quản trị, upload, vị trí, nhập số tiền và phiên nhiều tab. Có kiểm tra nút quản trị/khối giá trên mobile, tablet, desktop và payload/bước giá khi nhập VND đã định dạng. BE cần DB local; test trình duyệt cần BE/DB và Chrome, có thể đặt PLAYWRIGHT_CHROME. Không chạy test với DB thật; các kịch bản tạo và dọn dữ liệu kiểm thử.
+Bộ test hiện có 41 test BE, 3 unit test FE và 21 kịch bản giao diện: cạnh tranh trả giá, thời gian kết thúc, hoàn cọc, thanh toán, quản trị, upload, vị trí, nhập số tiền và phiên nhiều tab. Có kiểm tra nút quản trị/khối giá trên mobile, tablet, desktop và payload/bước giá khi nhập VND đã định dạng. BE cần DB local; test trình duyệt cần BE/DB và Chrome, có thể đặt PLAYWRIGHT_CHROME. Không chạy test với DB thật; các kịch bản tạo và dọn dữ liệu kiểm thử.
 
 Docs gốc ở BE/auctionweb123/Docs. Khi thay API, cập nhật scripts/docs/api-descriptions.mjs và chạy docs:api. Khi đổi schema, bổ sung giải thích vào scripts/docs/table-descriptions.mjs, áp dụng migration rồi chạy db:report; lệnh đọc cấu trúc DB để tạo lại Markdown, Word và ảnh ERD. Sau đó đồng bộ sang FE:
 
@@ -220,7 +220,7 @@ BE trả 429 và Retry-After; FE khóa nút và đếm ngược. Bộ đếm ở
 
 ## Xác thực email bằng Firebase Authentication
 
-Chức năng xác nhận quyền dùng email, độc lập với admin duyệt tham gia. Bản này **không chặn tài khoản mẫu hoặc người chưa xác thực email khi cọc/bid**. Không tự xác thực email mẫu, không đổi mật khẩu đăng nhập BE và chưa thêm quên/đổi mật khẩu BE.
+Chức năng xác nhận quyền dùng email, độc lập với admin duyệt tham gia. Đặt cọc/trả giá chưa bắt buộc email; đăng/sửa sản phẩm và thanh toán đơn thắng bắt buộc email đã xác thực. Nạp ví giữ nguyên. Không tự xác thực email mẫu. Luồng xác thực email không đổi mật khẩu BE; luồng quên mật khẩu riêng bên dưới cập nhật cả Firebase/BE.
 
 ### Cài Console và source
 
@@ -236,7 +236,7 @@ Cách này không cần Service Account/private key: jose kiểm token theo [hư
 ### API, mật khẩu và dữ liệu
 
 - POST auth/email/prepare: bearer token + currentPassword. Kiểm mật khẩu BE trước khi tạo/liên kết Firebase; update có điều kiện giữ một lượt yêu cầu/60 giây/tài khoản. Đây là thời điểm yêu cầu, không chứng minh thư đã gửi. Firebase có hạn mức riêng.
-- FE chỉ tải SDK khi thao tác. Firebase Auth dùng inMemoryPersistence. Nếu chưa có email, tạo tài khoản Firebase bằng email/mật khẩu hiện tại đã được BE kiểm; nếu đã có thì đăng nhập. Nếu tài khoản Firebase cùng email có mật khẩu khác, không tự ghi đè/ghép; quản trị viên cần hỗ trợ đồng bộ cách đăng nhập. Bản này chưa đồng bộ thay đổi mật khẩu giữa hai hệ thống.
+- FE chỉ tải SDK khi thao tác. Firebase Auth dùng inMemoryPersistence. Nếu chưa có email, tạo tài khoản Firebase bằng email/mật khẩu hiện tại đã được BE kiểm; nếu đã có thì đăng nhập. Nếu tài khoản Firebase cùng email có mật khẩu khác, không tự ghi đè/ghép; có thể dùng Quên mật khẩu để đồng bộ lại hoặc liên hệ quản trị viên. Quên mật khẩu theo luồng bên dưới đồng bộ cả hai hệ thống; thay đổi trực tiếp bên ngoài luồng này không tự đồng bộ.
 - POST auth/email/sync: idToken và currentPassword khi liên kết đầu. BE khóa tài khoản, kiểm email/token và lưu auth_identities với provider firebase:<projectId>, provider_user_id là UID. Không đổi UID đã liên kết chỉ vì email giống nhau.
 - Token chưa xác thực có thể lưu liên kết nhưng emailVerified vẫn false. Token đã xác thực ghi users.email_verified_at và thông báo một lần. Không đổi users.verified/role/ví/cọc/bid.
 - Firebase SDK gửi bằng sendEmailVerification. Bấm link rồi FE reload người dùng và lấy ID token mới để sync; không gửi emailVerified=true từ FE làm bằng chứng.
@@ -273,3 +273,33 @@ Dùng tài khoản BE có hộp thư thật bạn nhận được. Mở /profile
 BE test ký token bằng khóa local để kiểm claims/chữ ký, sai email/UID, liên kết cần mật khẩu, chống thông báo trùng và cooldown; không gọi Google/gửi thư. E2E mô phỏng Google transport và API sync để kiểm UI gửi/chờ/bấm link/kiểm tra lại và mobile. Chúng không chứng minh thư đã đến hộp thư thật hoặc project online đúng cấu hình; cần kiểm tra thủ công bằng hộp thư chủ dự án sau deploy.
 
 operation-not-allowed: kiểm Email/Password. unauthorized-continue-uri: kiểm Authorized domains và host FE. Project chưa khớp: đối chiếu cấu hình FE với FIREBASE_PROJECT_ID BE. Lỗi mạng Google: thử lại sau. Không ghi mật khẩu/ID token vào log hoặc gửi trong chat. Web config public khác với Service Account/private key.
+
+## Quên mật khẩu qua email và các thao tác bắt buộc xác thực
+
+### Thiết lập bổ sung trên Firebase
+
+Authentication → Templates → Password reset → chỉnh mẫu → Customize action URL: đặt **https://auctionweb-ui.onrender.com/reset-password** và lưu. Mã trong thư phải mở trang của ứng dụng để BE đổi cả mật khẩu PostgreSQL; chỉ đổi ở trang mặc định Firebase thì chưa cập nhật mật khẩu BE. Theo [hướng dẫn custom email handler](https://firebase.google.com/docs/auth/custom-email-handler), Firebase đính kèm mode/oobCode vào URL.
+
+Trang /reset-password hỗ trợ mode=resetPassword và mode=verifyEmail, nên không làm hỏng xác thực email nếu action URL áp dụng chung. Sau reset, mã được xóa khỏi thanh địa chỉ. Có referrer policy no-referrer cho trang để không chuyển mã qua Referer. Không chấp nhận apiKey/continueUrl từ URL làm cấu hình BE hoặc địa chỉ chuyển hướng tùy ý.
+
+Project có sẵn public Web API key mặc định. Nếu đổi project, thêm FIREBASE_API_KEY ở BE (hoặc .env cạnh Compose), đồng thời cập nhật FIREBASE_PROJECT_ID và cấu hình FE. Không dùng private key/SMTP. Dùng project Firebase riêng cho thử thư thật ở local hoặc đặt action URL tương ứng; action URL cố định trên Console sẽ ảnh hưởng các email của project dùng chung.
+
+### API và vòng đời
+
+1. POST auth/password/forgot, body email. Email hợp lệ về định dạng luôn nhận cùng thông điệp; người không tồn tại/không hoạt động hoặc đang trong cooldown không được gửi thêm. Không trả lỗi tiết lộ email tồn tại. Giới hạn theo IP/email băm và khoảng chờ DB 60 giây.
+2. Với tài khoản BE đang hoạt động, gateway tạo tài khoản Firebase bằng mật khẩu ngẫu nhiên nếu chưa có (chưa liên kết UID), hoặc dùng tài khoản đã tồn tại; yêu cầu Google gửi PASSWORD_RESET. Không lưu mật khẩu ngẫu nhiên hoặc log email/token/mã. Lỗi nhà cung cấp được log mã an toàn dạng [PasswordReset] provider=..., phản hồi vẫn chung.
+3. Người dùng mở link, nhập mật khẩu 8–128 ký tự và xác nhận trùng. POST auth/password/reset chỉ gửi oobCode/newPassword, không nhận email hoặc userId tự chọn. BE dùng [Firebase REST API](https://firebase.google.com/docs/reference/rest/auth) đọc email/type của mã và khóa tài khoản hoạt động tương ứng.
+4. Google tiêu thụ mã, đổi mật khẩu Firebase; BE đăng nhập bằng mật khẩu mới để lấy ID token và kiểm chữ ký/project/UID/email. UID đã liên kết phải khớp; tài khoản chưa liên kết chỉ được gắn sau bằng chứng mã email hợp lệ.
+5. Cùng transaction DB, ghi password_hash mới, email_verified_at nếu còn trống, thu hồi tất cả refresh_tokens và ghi thông báo. Không đổi role/admin verified/ví. Ngắt socket tài khoản cũ sau commit. Không tự đăng nhập sau reset; FE xóa phiên cục bộ nếu thuộc đúng tài khoản vừa reset và yêu cầu đăng nhập lại.
+
+Google và PostgreSQL không có transaction chung. Nếu Google đã tiêu thụ mã nhưng DB/kiểm UID thất bại, mật khẩu BE không được ghi; cần yêu cầu thư reset mới hoặc quản trị viên hỗ trợ khi UID đã đổi. Không báo thành công nếu chỉ đổi Firebase. Mã hết hạn/dùng lại bị từ chối. Request reset FE chờ tối đa 45 giây; từng yêu cầu HTTPS Google có timeout 8 giây.
+
+Nội dung phản hồi forgot thống nhất không thay thế mọi biện pháp chống dò qua thời gian phản hồi. Hạn mức theo IP/email giúp hạn chế gửi dồn; không mô tả đây là bảo đảm tuyệt đối chống mọi cách dò tài khoản.
+
+### Điều kiện email trên API
+
+Middleware email-action-policy.js kiểm dữ liệu email_verified_at do authenticate đọc từ DB, áp dụng cả đường tạo sản phẩm và đường tương thích tạo/sửa phiên. Chặn POST products, PATCH products/:productId, POST auctions, PATCH auctions/:auctionId, PATCH auctions/:auctionId/listing và POST orders/:orderId/pay nếu chưa xác thực. Không có ngoại lệ admin hoặc tự đánh dấu email mẫu.
+
+Nạp ví, đọc ví/đơn, cọc/bid, hủy/hoàn cọc và callback VNPAY giữ điều kiện cũ. Bản này không chặn callback của giao dịch đã khởi tạo trước thay đổi chính sách. Trước khi bid, UI nhắc người chưa xác thực rằng trả đơn thắng cần email đã xác thực.
+
+Test local dùng gateway Google giả để kiểm mã một lần/cạnh tranh, mật khẩu BE, UID, thu hồi phiên và số dư/role không đổi. E2E kiểm gửi form, mật khẩu xác nhận, xóa mã khỏi URL, session UI và các thông báo email gate. Fixture test được xác thực trực tiếp tại DB local để kiểm các tính năng khác; không áp dụng cho tài khoản mẫu/production. Chưa kiểm chứng thư thật tới hộp thư của chủ dự án.

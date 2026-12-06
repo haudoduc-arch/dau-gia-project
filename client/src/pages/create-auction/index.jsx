@@ -1,6 +1,7 @@
 /**
  * Ghép hook và component riêng để dựng trang đăng bán.
  */
+import EmailVerificationRequired from "../../components/ui/EmailVerificationRequired.jsx";
 import ProductFields from "./components/ProductFields.jsx";
 import DeliveryFields from "./components/DeliveryFields.jsx";
 import AuctionSettings from "./components/AuctionSettings.jsx";
@@ -10,7 +11,18 @@ import ListingReview from "./components/ListingReview.jsx";
 import ListingGuide from "./components/ListingGuide.jsx";
 import { useCreateAuction } from "./hooks/useCreateAuction.js";
 
-export default function CreateAuction() {
+export default function CreateAuction({ user }) {
+  if (!user?.emailVerified)
+    return (
+      <div className="found-page">
+        <h1>Đăng sản phẩm</h1>
+        <EmailVerificationRequired action="đăng hoặc gửi duyệt sản phẩm" />
+      </div>
+    );
+  return <VerifiedCreateAuction />;
+}
+
+function VerifiedCreateAuction() {
   const {
     editing,
     categories,

@@ -109,6 +109,12 @@ export default function AuctionPanel({
             Giá hợp lệ tiếp theo: <strong>{money(minimum)}</strong>
           </p>
         )}
+        {user && !user.emailVerified && ["ACTIVE", "SCHEDULED"].includes(phase) && (
+          <p className="found-muted">
+            Bạn cần <Link to="/profile?tab=account">xác thực email</Link> trước khi thanh toán nếu
+            thắng phiên.
+          </p>
+        )}
         {user && !user.verified && (
           <Link className="found-link" to="/profile?tab=account">
             Xem trạng thái xác minh tài khoản
