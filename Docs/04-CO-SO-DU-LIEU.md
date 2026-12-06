@@ -2,7 +2,7 @@
 
 Tài liệu gồm sơ đồ quan hệ, mục đích từng bảng và chi tiết toàn bộ trường dữ liệu của hệ thống Found.
 
-**20 bảng · 160 trường · 28 quan hệ khóa ngoại.**
+**21 bảng · 175 trường · 30 quan hệ khóa ngoại.**
 
 [Tải bản Word đầy đủ](./04-CO-SO-DU-LIEU.docx) · [Mở ảnh PNG chất lượng cao](./assets/erd.png) · [Mở ảnh SVG để phóng to](./assets/erd.svg)
 
@@ -34,6 +34,7 @@ Sơ đồ hiển thị khóa và một số trường chính. Bố cục đượ
 | [wallets](#table-wallets)                                       | Ví nội bộ                       |
 | [deposits](#table-deposits)                                     | Khoản đặt cọc                   |
 | [orders](#table-orders)                                         | Đơn hàng sau đấu giá            |
+| [order_delivery_events](#table-order_delivery_events)           | Lịch sử giao nhận đơn           |
 | [payments](#table-payments)                                     | Chứng từ thanh toán đơn         |
 | [payment_events](#table-payment_events)                         | Sự kiện thanh toán đơn dự phòng |
 | [wallet_transactions](#table-wallet_transactions)               | Sổ giao dịch ví                 |
@@ -49,19 +50,20 @@ Lưu người sử dụng hệ thống. Một người dùng thông thường c�
 
 **Khóa chính:** `id`.
 
-| Trường        | Kiểu dữ liệu             | Khóa / liên kết | Có thể trống? | Ý nghĩa                                                     |
-| ------------- | ------------------------ | --------------- | ------------- | ----------------------------------------------------------- |
-| id            | uuid                     | PK              | Không         | Mã riêng của bản ghi.                                       |
-| email         | character varying(320)   | —               | Không         | Địa chỉ email dùng để đăng nhập.                            |
-| password_hash | character varying(255)   | —               | Có            | Mật khẩu đã băm; không phải mật khẩu gốc.                   |
-| full_name     | character varying(150)   | —               | Không         | Tên hiển thị của người dùng.                                |
-| phone         | character varying(32)    | —               | Có            | Số điện thoại, có thể chưa khai báo.                        |
-| avatar_url    | text                     | —               | Có            | Đường dẫn ảnh đại diện.                                     |
-| role          | user_role                | —               | Không         | Vai trò USER hoặc ADMIN.                                    |
-| status        | user_status              | —               | Không         | Trạng thái của bản ghi; xem phần giải thích ngay dưới bảng. |
-| created_at    | timestamp with time zone | —               | Không         | Thời điểm tạo bản ghi.                                      |
-| updated_at    | timestamp with time zone | —               | Không         | Thời điểm cập nhật gần nhất.                                |
-| verified      | boolean                  | —               | Không         | Đã được quản trị viên xác minh thủ công hay chưa.           |
+| Trường                    | Kiểu dữ liệu             | Khóa / liên kết | Có thể trống? | Ý nghĩa                                                                                               |
+| ------------------------- | ------------------------ | --------------- | ------------- | ----------------------------------------------------------------------------------------------------- |
+| id                        | uuid                     | PK              | Không         | Mã riêng của bản ghi.                                                                                 |
+| email                     | character varying(320)   | —               | Không         | Địa chỉ email dùng để đăng nhập.                                                                      |
+| password_hash             | character varying(255)   | —               | Có            | Mật khẩu đã băm; không phải mật khẩu gốc.                                                             |
+| full_name                 | character varying(150)   | —               | Không         | Tên hiển thị của người dùng.                                                                          |
+| phone                     | character varying(32)    | —               | Có            | Số điện thoại, có thể chưa khai báo.                                                                  |
+| avatar_url                | text                     | —               | Có            | Đường dẫn ảnh đại diện.                                                                               |
+| role                      | user_role                | —               | Không         | Vai trò USER hoặc ADMIN.                                                                              |
+| status                    | user_status              | —               | Không         | Trạng thái của bản ghi; xem phần giải thích ngay dưới bảng.                                           |
+| created_at                | timestamp with time zone | —               | Không         | Thời điểm tạo bản ghi.                                                                                |
+| updated_at                | timestamp with time zone | —               | Không         | Thời điểm cập nhật gần nhất.                                                                          |
+| verified                  | boolean                  | —               | Không         | Đã được quản trị viên xác minh thủ công hay chưa.                                                     |
+| auction_reminders_enabled | boolean                  | —               | Không         | Bật/tắt nhắc trong web cho phiên đã lưu hoặc đã cọc; mặc định bật. Không phải đăng ký nhận SMS/email. |
 
 **Giải thích trạng thái và cách sử dụng:**
 
@@ -338,26 +340,57 @@ Khi phiên kết thúc có người thắng, hệ thống tạo một đơn hàn
 
 **Khóa chính:** `id`.
 
-| Trường           | Kiểu dữ liệu             | Khóa / liên kết  | Có thể trống? | Ý nghĩa                                                       |
-| ---------------- | ------------------------ | ---------------- | ------------- | ------------------------------------------------------------- |
-| id               | uuid                     | PK               | Không         | Mã riêng của bản ghi.                                         |
-| auction_id       | uuid                     | FK → auctions.id | Không         | Phiên đấu giá liên quan.                                      |
-| buyer_id         | uuid                     | FK → users.id    | Không         | Tài khoản người mua thắng phiên.                              |
-| seller_id        | uuid                     | FK → users.id    | Không         | Tài khoản người bán.                                          |
-| total_amount     | numeric(18,0)            | —                | Không         | Giá thắng cần trả cho đơn, đã bao gồm phần cọc được khấu trừ. |
-| status           | order_status             | —                | Không         | Trạng thái của bản ghi; xem phần giải thích ngay dưới bảng.   |
-| payment_deadline | timestamp with time zone | —                | Có            | Hạn cuối để trả tiền đơn thắng.                               |
-| created_at       | timestamp with time zone | —                | Không         | Thời điểm tạo bản ghi.                                        |
-| updated_at       | timestamp with time zone | —                | Không         | Thời điểm cập nhật gần nhất.                                  |
+| Trường           | Kiểu dữ liệu             | Khóa / liên kết  | Có thể trống? | Ý nghĩa                                                                                                                             |
+| ---------------- | ------------------------ | ---------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| id               | uuid                     | PK               | Không         | Mã riêng của bản ghi.                                                                                                               |
+| auction_id       | uuid                     | FK → auctions.id | Không         | Phiên đấu giá liên quan.                                                                                                            |
+| buyer_id         | uuid                     | FK → users.id    | Không         | Tài khoản người mua thắng phiên.                                                                                                    |
+| seller_id        | uuid                     | FK → users.id    | Không         | Tài khoản người bán.                                                                                                                |
+| total_amount     | numeric(18,0)            | —                | Không         | Giá thắng cần trả cho đơn, đã bao gồm phần cọc được khấu trừ.                                                                       |
+| status           | order_status             | —                | Không         | Trạng thái của bản ghi; xem phần giải thích ngay dưới bảng.                                                                         |
+| payment_deadline | timestamp with time zone | —                | Có            | Hạn cuối để trả tiền đơn thắng.                                                                                                     |
+| created_at       | timestamp with time zone | —                | Không         | Thời điểm tạo bản ghi.                                                                                                              |
+| updated_at       | timestamp with time zone | —                | Không         | Thời điểm cập nhật gần nhất.                                                                                                        |
+| delivery_status  | character varying(24)    | —                | Không         | Tiến độ giao nhận: AWAITING_DETAILS chờ địa chỉ, READY sẵn sàng giao, SHIPPED đang giao, DELIVERED đã nhận; độc lập với thanh toán. |
+| recipient_name   | character varying(150)   | —                | Có            | Tên người nhận do người mua cung cấp sau thanh toán; chỉ các bên của đơn và admin được xem.                                         |
+| recipient_phone  | character varying(32)    | —                | Có            | Số điện thoại nhận hàng, không công khai trên sản phẩm và không có nghĩa đã xác thực SMS.                                           |
+| delivery_address | text                     | —                | Có            | Địa chỉ nhận hàng riêng của đơn, khác địa điểm giao nhận công khai dùng lọc bán kính.                                               |
+| carrier          | character varying(120)   | —                | Có            | Tên đơn vị hoặc cách giao hàng do người bán nhập, có thể là giao trực tiếp.                                                         |
+| tracking_code    | character varying(100)   | —                | Có            | Mã vận đơn do người bán cung cấp, có thể để trống nếu giao trực tiếp.                                                               |
+| shipped_at       | timestamp with time zone | —                | Có            | Thời điểm người bán xác nhận đã gửi hàng.                                                                                           |
+| delivered_at     | timestamp with time zone | —                | Có            | Thời điểm người mua xác nhận đã nhận hàng.                                                                                          |
 
 **Giải thích trạng thái và cách sử dụng:**
 
 - PENDING_PAYMENT = chờ trả tiền; PAID = đã trả; EXPIRED = quá hạn. CANCELLED có trong kiểu dữ liệu dự phòng, hiện chưa có luồng hủy đơn trong UI.
 - Đồ án cho người thắng 24 giờ để thanh toán. Một phiên có tối đa một đơn.
+- delivery_status độc lập với status thanh toán. Chỉ cập nhật giao nhận khi status=PAID; người mua cung cấp địa chỉ và nhận hàng, người bán gửi hàng. Không chuyển thêm tiền ở các bước giao nhận.
+
+<a id="table-order_delivery_events"></a>
+
+## 15. Lịch sử giao nhận đơn — `order_delivery_events`
+
+Ghi người thực hiện và thời điểm cung cấp địa chỉ, gửi hàng hoặc xác nhận đã nhận. Chỉ các bên của đơn và quản trị viên được phép đối chiếu xem lịch sử.
+
+**Khóa chính:** `id`.
+
+| Trường     | Kiểu dữ liệu             | Khóa / liên kết | Có thể trống? | Ý nghĩa                                                      |
+| ---------- | ------------------------ | --------------- | ------------- | ------------------------------------------------------------ |
+| id         | uuid                     | PK              | Không         | Mã riêng của bản ghi.                                        |
+| order_id   | uuid                     | FK → orders.id  | Không         | Đơn hàng có bước cập nhật giao nhận này.                     |
+| actor_id   | uuid                     | FK → users.id   | Không         | Tài khoản thực hiện bước cập nhật giao nhận.                 |
+| status     | character varying(24)    | —               | Không         | Trạng thái sau bước cập nhật: READY, SHIPPED hoặc DELIVERED. |
+| note       | character varying(1000)  | —               | Không         | Nội dung mô tả bước giao nhận đã ghi nhận.                   |
+| created_at | timestamp with time zone | —               | Không         | Thời điểm tạo bản ghi.                                       |
+
+**Giải thích trạng thái và cách sử dụng:**
+
+- READY: đã có thông tin nhận; SHIPPED: người bán đã gửi; DELIVERED: người mua đã nhận.
+- Lịch sử không thay thế chứng từ thanh toán và không làm phát sinh chuyển tiền. Gọi lại cùng bước không ghi trùng.
 
 <a id="table-payments"></a>
 
-## 15. Chứng từ thanh toán đơn — `payments`
+## 16. Chứng từ thanh toán đơn — `payments`
 
 Ghi lần thanh toán cho đơn đấu giá. Bản hiện tại trả đơn bằng ví nội bộ; chứng từ này khác với yêu cầu nạp tiền từ VNPAY.
 
@@ -383,7 +416,7 @@ Ghi lần thanh toán cho đơn đấu giá. Bản hiện tại trả đơn bằ
 
 <a id="table-payment_events"></a>
 
-## 16. Sự kiện thanh toán đơn dự phòng — `payment_events`
+## 17. Sự kiện thanh toán đơn dự phòng — `payment_events`
 
 Bảng mở rộng để ghi sự kiện của chứng từ thanh toán đơn từ nhà cung cấp. Luồng VNPAY nạp ví hiện tại không ghi bảng này mà dùng wallet_topup_events.
 
@@ -404,7 +437,7 @@ Bảng mở rộng để ghi sự kiện của chứng từ thanh toán đơn t�
 
 <a id="table-wallet_transactions"></a>
 
-## 17. Sổ giao dịch ví — `wallet_transactions`
+## 18. Sổ giao dịch ví — `wallet_transactions`
 
 Ghi lại vì sao tiền trong ví thay đổi. Nhờ bảng này có thể đối chiếu số dư với nạp tiền, giữ cọc, hoàn cọc, trả đơn và nhận tiền bán.
 
@@ -429,7 +462,7 @@ Ghi lại vì sao tiền trong ví thay đổi. Nhờ bảng này có thể đ�
 
 <a id="table-wallet_topups"></a>
 
-## 18. Yêu cầu nạp ví online — `wallet_topups`
+## 19. Yêu cầu nạp ví online — `wallet_topups`
 
 Ghi mỗi yêu cầu nạp qua VNPAY Sandbox: số tiền, đường dẫn thanh toán, mã giao dịch và kết quả xác minh từ cổng.
 
@@ -461,7 +494,7 @@ Ghi mỗi yêu cầu nạp qua VNPAY Sandbox: số tiền, đường dẫn thanh
 
 <a id="table-wallet_topup_events"></a>
 
-## 19. Thông báo nạp ví đã xác minh — `wallet_topup_events`
+## 20. Thông báo nạp ví đã xác minh — `wallet_topup_events`
 
 Lưu thông báo từ cổng đã kiểm tra chữ ký để đối chiếu yêu cầu nạp tiền. Cùng một thông báo gửi lại không tạo thêm bản ghi giống hệt.
 
@@ -482,7 +515,7 @@ Lưu thông báo từ cổng đã kiểm tra chữ ký để đối chiếu yêu
 
 <a id="table-notifications"></a>
 
-## 20. Thông báo cho tài khoản — `notifications`
+## 21. Thông báo cho tài khoản — `notifications`
 
 Lưu thông báo để người dùng xem lại, chẳng hạn bị vượt giá, thắng phiên, hoàn cọc, trả tiền hoặc nhận kết quả duyệt. Socket.IO báo cho giao diện biết khi có thông báo mới.
 

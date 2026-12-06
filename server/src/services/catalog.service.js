@@ -7,6 +7,15 @@ import * as catalog from "../repositories/catalog.repository.js";
 import { settle } from "../repositories/auction-settlement.repository.js";
 import { joinAuction, cancelWithRefund } from "../repositories/deposit.repository.js";
 import { fail } from "../utils/domain-error.js";
+import { updateListing } from "../repositories/listing-update.repository.js";
+import { publishAuction } from "../realtime/events.js";
+
+/** Sửa nội dung và buộc duyệt lại; chỉ phát sự kiện sau khi dữ liệu đã commit. */
+export async function updateCatalogListing(id, user, input) {
+  const result = await updateListing(id, user, input);
+  publishAuction(id);
+  return result;
+}
 
 export const listCatalogAuctions = (url) => catalog.listAuctions(url);
 /**

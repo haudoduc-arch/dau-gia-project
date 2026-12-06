@@ -13,6 +13,7 @@ export const publicUser = (u) => ({
   fullName: u.full_name,
   role: u.role,
   verified: u.verified,
+  remindersEnabled: u.auction_reminders_enabled ?? true,
 });
 /**
  * Tạo token ngẫu nhiên; chỉ lưu giá trị băm trong DB.
@@ -55,5 +56,5 @@ export async function loginAccount(input) {
   return { user: publicUser(user), token: await session(user.id) };
 }
 export const logoutAccount = (token) => repository.revokeSession(tokenHash(token));
-export const updateAccount = async (id, name) =>
-  publicUser(await repository.updateProfile(id, name));
+export const updateAccount = async (id, name, remindersEnabled) =>
+  publicUser(await repository.updateProfile(id, name, remindersEnabled));

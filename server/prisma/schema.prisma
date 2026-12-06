@@ -66,20 +66,22 @@ enum PaymentStatus {
 
 /// Tài khoản: Lưu người sử dụng hệ thống. Một người dùng thông thường có thể vừa mua vừa bán. Quản trị viên được duyệt phiên, xác minh tài khoản và xem báo cáo.
 model User {
-  walletTopups WalletTopup[]
-  verified     Boolean       @default(false)
-  wallet       Wallet?
-  deposits     Deposit[]
-  id           String        @id @default(uuid()) @db.Uuid
-  email        String        @unique @db.VarChar(320)
-  passwordHash String?       @map("password_hash") @db.VarChar(255)
-  fullName     String        @map("full_name") @db.VarChar(150)
-  phone        String?       @unique @db.VarChar(32)
-  avatarUrl    String?       @map("avatar_url") @db.Text
-  role         UserRole      @default(USER)
-  status       UserStatus    @default(ACTIVE)
-  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  walletTopups            WalletTopup[]
+  auctionRemindersEnabled Boolean              @default(true) @map("auction_reminders_enabled")
+  deliveryEvents          OrderDeliveryEvent[]
+  verified                Boolean              @default(false)
+  wallet                  Wallet?
+  deposits                Deposit[]
+  id                      String               @id @default(uuid()) @db.Uuid
+  email                   String               @unique @db.VarChar(320)
+  passwordHash            String?              @map("password_hash") @db.VarChar(255)
+  fullName                String               @map("full_name") @db.VarChar(150)
+  phone                   String?              @unique @db.VarChar(32)
+  avatarUrl               String?              @map("avatar_url") @db.Text
+  role                    UserRole             @default(USER)
+  status                  UserStatus           @default(ACTIVE)
+  createdAt               DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   refreshTokens     RefreshToken[]
   authIdentities    AuthIdentity[]
@@ -360,15 +362,24 @@ model AuctionModerationReview {
 
 /// Đơn hàng sau đấu giá: Khi phiên kết thúc có người thắng, hệ thống tạo một đơn hàng gắn với đúng phiên đó. Đơn ghi người mua, người bán, giá thắng và hạn thanh toán.
 model Order {
-  id              String      @id @default(uuid()) @db.Uuid
-  auctionId       String      @unique @map("auction_id") @db.Uuid
-  buyerId         String      @map("buyer_id") @db.Uuid
-  sellerId        String      @map("seller_id") @db.Uuid
-  totalAmount     Decimal     @map("total_amount") @db.Decimal(18, 0)
-  status          OrderStatus @default(PENDING_PAYMENT)
-  paymentDeadline DateTime?   @map("payment_deadline") @db.Timestamptz(6)
-  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deliveryStatus  String               @default("AWAITING_DETAILS") @map("delivery_status") @db.VarChar(24)
+  recipientName   String?              @map("recipient_name") @db.VarChar(150)
+  recipientPhone  String?              @map("recipient_phone") @db.VarChar(32)
+  deliveryAddress String?              @map("delivery_address") @db.Text
+  carrier         String?              @db.VarChar(120)
+  trackingCode    String?              @map("tracking_code") @db.VarChar(100)
+  shippedAt       DateTime?            @map("shipped_at") @db.Timestamptz(6)
+  deliveredAt     DateTime?            @map("delivered_at") @db.Timestamptz(6)
+  deliveryEvents  OrderDeliveryEvent[]
+  id              String               @id @default(uuid()) @db.Uuid
+  auctionId       String               @unique @map("auction_id") @db.Uuid
+  buyerId         String               @map("buyer_id") @db.Uuid
+  sellerId        String               @map("seller_id") @db.Uuid
+  totalAmount     Decimal              @map("total_amount") @db.Decimal(18, 0)
+  status          OrderStatus          @default(PENDING_PAYMENT)
+  paymentDeadline DateTime?            @map("payment_deadline") @db.Timestamptz(6)
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   auction  Auction   @relation(fields: [auctionId], references: [id], onDelete: Restrict)
   buyer    User      @relation("OrderBuyer", fields: [buyerId], references: [id], onDelete: Restrict)
@@ -447,4 +458,19 @@ model AuctionStatusHistory {
 
   @@index([auctionId, createdAt])
   @@map("auction_status_histories")
+}
+
+/// L?ch s? giao nh?n: ai c?p nh?t ??a ch?, g?i h?ng v? x?c nh?n ?? nh?n; kh?ng ghi thay ??i s? ti?n.
+model OrderDeliveryEvent {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId   String   @map("order_id") @db.Uuid
+  actorId   String   @map("actor_id") @db.Uuid
+  status    String   @db.VarChar(24)
+  note      String   @default("") @db.VarChar(1000)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  actor     User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, createdAt])
+  @@map("order_delivery_events")
 }

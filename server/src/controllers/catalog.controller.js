@@ -17,6 +17,12 @@ import { z } from "zod";
 import { cancelCatalogAuction } from "../services/catalog.service.js";
 import { AUCTION_RULES } from "../domain/auction-rules.js";
 import { getAuctionResult } from "../services/catalog.service.js";
+import { updateCatalogListing } from "../services/catalog.service.js";
+
+/** PATCH /api/auctions/:auctionId/listing: người bán sửa sản phẩm/ảnh/địa điểm và gửi duyệt lại. */
+export const updateListing = endpoint((req) =>
+  updateCatalogListing(uuid.parse(req.params.auctionId), req.user, auctionInput.parse(req.body)),
+);
 
 /**
  * POST /api/auctions/:auctionId/cancel: Hủy phiên đủ điều kiện và hoàn các khoản cọc đang giữ.

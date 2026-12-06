@@ -24,6 +24,7 @@ export const endpoints = [
   ["POST", "auctions/:auctionId/cancel", catalog.cancelCatalog, "user"],
   ["PATCH", "auctions/:auctionId/cancel", catalog.cancelCatalog, "user"],
   ["PATCH", "auctions/:auctionId", updateAuction, "user"],
+  ["PATCH", "auctions/:auctionId/listing", catalog.updateListing, "user"],
   ["GET", "me/auctions", catalog.myAuctions, "user"],
   ["GET", "me/bids", catalog.myBids, "user"],
 ];

@@ -5,9 +5,15 @@
 import prisma from "../config/prisma.js";
 import { findActiveCategoryById } from "./category.repository.js";
 
+// API sản phẩm cũ cũng ẩn nội dung đang chờ duyệt lại; không chỉ ẩn ở màn catalog mới.
+const publicListing = {
+  OR: [{ auctions: { none: {} } }, { auctions: { some: { approvalStatus: "APPROVED" } } }],
+};
+
 const buildWhere = ({ categoryId, search }) => ({
   status: "ACTIVE",
   category: { isActive: true },
+  AND: [publicListing],
   ...(categoryId ? { categoryId } : {}),
   ...(search
     ? {
@@ -50,6 +56,7 @@ export const findActiveProductById = (id) =>
       id,
       status: "ACTIVE",
       category: { isActive: true },
+      AND: [publicListing],
     },
     include: productSelection,
   });

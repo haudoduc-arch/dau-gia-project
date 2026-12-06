@@ -2,6 +2,12 @@
  * Mô tả địa chỉ API theo thao tác người dùng; dùng khi xuất danh sách API và chú thích controller.
  */
 export const apiDescriptions = {
+  "PATCH auctions/:auctionId/listing":
+    "Người bán sửa toàn bộ sản phẩm, ảnh, địa điểm và điều kiện phiên chưa mở/chưa có cọc hoặc bid; luôn đưa về chờ duyệt lại.",
+  "GET orders/:orderId/delivery":
+    "Các bên của đơn và admin đọc thông tin nhận/gửi hàng cùng lịch sử; không công khai địa chỉ.",
+  "POST orders/:orderId/delivery":
+    "Sau thanh toán: người mua ADDRESS/RECEIVE; người bán SHIP. Kiểm quyền và trạng thái, gọi lặp không ghi trùng hoặc chuyển thêm tiền.",
   "GET locations/reverse":
     "Tra tên khu vực gần vị trí GPS, giữ nguyên tọa độ gốc để lọc khoảng cách; không ghi DB.",
   "GET locations/search":
@@ -13,7 +19,8 @@ export const apiDescriptions = {
   "POST auth/login": "Đăng nhập bằng email/mật khẩu, trả tài khoản và token phiên.",
   "GET auth/me": "Lấy thông tin tài khoản đang đăng nhập.",
   "POST auth/logout": "Thu hồi phiên đăng nhập hiện tại.",
-  "POST auth/profile": "Cập nhật tên hiển thị của chính người đang đăng nhập.",
+  "POST auth/profile":
+    "Cập nhật fullName và tùy chọn remindersEnabled (boolean) của chính người đang đăng nhập.",
   "GET auctions/rules": "Công bố phương thức và phiên bản quy chế hiện hành.",
   "GET auctions/:auctionId/result":
     "Công bố kết quả sau khi phiên đã chốt; dùng mã người tham gia.",
@@ -34,14 +41,16 @@ export const apiDescriptions = {
   "GET admin/reports/auctions":
     "Lọc kết quả phiên và tổng hợp giá thắng, đơn trả tiền và tình hình cọc.",
   "GET admin/reports/auctions.csv": "Tải báo cáo theo bộ lọc thành CSV UTF-8, tối đa 5.000 phiên.",
-  "GET admin/auctions": "Xem các phiên gần nhất để quản trị và xét duyệt.",
+  "GET admin/auctions":
+    "Có query page/search/approval/time: tìm/lọc/phân trang toàn DB, trả items và pagination. Không query giữ mảng 100 phiên gần nhất cho client cũ.",
   "GET admin/auctions/pending": "Xem danh sách phiên chờ quản trị viên duyệt.",
   "GET admin/auctions/:auctionId": "Xem thông tin một phiên trong màn quản trị.",
   "POST admin/auctions/:auctionId/review":
     "Duyệt hoặc từ chối phiên kèm lý do, thông báo cho người bán.",
   "PATCH admin/auctions/:auctionId/moderation":
     "Đường dẫn tương thích của thao tác duyệt/từ chối phiên.",
-  "GET admin/users": "Xem các tài khoản gần nhất để xác minh.",
+  "GET admin/users":
+    "Có query page/search/verified: tìm tên/email và phân trang toàn DB. Không query giữ mảng 100 tài khoản gần nhất cho client cũ.",
   "POST admin/users/:userId/verify":
     "Xác nhận hoặc gỡ trạng thái đã xác minh thủ công của tài khoản.",
   "GET admin/stats": "Xem số tài khoản/phiên/bid và doanh số các đơn đã thanh toán.",

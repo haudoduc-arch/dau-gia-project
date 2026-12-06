@@ -129,63 +129,64 @@ Danh sách được tạo từ route đang đăng ký trong source. Quyền “c
 
 ### Tài khoản và đăng nhập
 
-| Method | Đường dẫn sau /api | Quyền                                             | Tác dụng                                                     |
-| ------ | ------------------ | ------------------------------------------------- | ------------------------------------------------------------ |
-| POST   | auth/register      | Không cần đăng nhập                               | Tạo tài khoản người dùng và ví nội bộ.                       |
-| POST   | auth/login         | Không cần đăng nhập                               | Đăng nhập bằng email/mật khẩu, trả tài khoản và token phiên. |
-| GET    | auth/me            | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Lấy thông tin tài khoản đang đăng nhập.                      |
-| POST   | auth/logout        | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Thu hồi phiên đăng nhập hiện tại.                            |
-| POST   | auth/profile       | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Cập nhật tên hiển thị của chính người đang đăng nhập.        |
+| Method | Đường dẫn sau /api | Quyền                                             | Tác dụng                                                                                 |
+| ------ | ------------------ | ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| POST   | auth/register      | Không cần đăng nhập                               | Tạo tài khoản người dùng và ví nội bộ.                                                   |
+| POST   | auth/login         | Không cần đăng nhập                               | Đăng nhập bằng email/mật khẩu, trả tài khoản và token phiên.                             |
+| GET    | auth/me            | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Lấy thông tin tài khoản đang đăng nhập.                                                  |
+| POST   | auth/logout        | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Thu hồi phiên đăng nhập hiện tại.                                                        |
+| POST   | auth/profile       | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Cập nhật fullName và tùy chọn remindersEnabled (boolean) của chính người đang đăng nhập. |
 
 ### Sản phẩm và đấu giá
 
-| Method | Đường dẫn sau /api         | Quyền                                             | Tác dụng                                                                                |
-| ------ | -------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| GET    | auctions/rules             | Không cần đăng nhập                               | Công bố phương thức và phiên bản quy chế hiện hành.                                     |
-| GET    | auctions/:auctionId/result | Khách được xem; đăng nhập để có thông tin riêng   | Công bố kết quả sau khi phiên đã chốt; dùng mã người tham gia.                          |
-| GET    | auctions                   | Không cần đăng nhập                               | Tìm, lọc và phân trang các phiên đã được duyệt.                                         |
-| POST   | auctions                   | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Đăng sản phẩm cùng phiên mới để chờ duyệt; hỗ trợ input productId của API gốc.          |
-| GET    | auctions/:auctionId        | Khách được xem; đăng nhập để có thông tin riêng   | Xem chi tiết sản phẩm, giá, lịch sử và thông tin tham gia của người xem.                |
-| GET    | auctions/:auctionId/bids   | Khách được xem; đăng nhập để có thông tin riêng   | Xem lịch sử những lượt trả giá đã được chấp nhận, có phân trang.                        |
-| POST   | auctions/:auctionId/join   | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Xác nhận quy chế và giữ cọc cho phiên đã duyệt, kể cả trước giờ mở.                     |
-| POST   | auctions/:auctionId/bids   | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Kiểm tra và ghi một lượt trả giá; chống ghi trùng khi gửi lại.                          |
-| POST   | auctions/:auctionId/cancel | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Hủy phiên đủ điều kiện và hoàn các khoản cọc đang giữ.                                  |
-| PATCH  | auctions/:auctionId/cancel | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Đường dẫn tương thích để hủy phiên, cùng quy tắc hoàn cọc.                              |
-| PATCH  | auctions/:auctionId        | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Sửa phiên chưa mở và chưa có cọc/bid; đưa về chờ duyệt lại.                             |
-| GET    | me/auctions                | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Xem những phiên do chính tài khoản đăng bán.                                            |
-| GET    | me/bids                    | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Xem các lượt trả giá gần nhất của chính tài khoản.                                      |
-| GET    | health                     | Không cần đăng nhập                               | Kiểm tra API và khả năng kết nối cơ sở dữ liệu.                                         |
-| GET    | locations/search           | Không cần đăng nhập                               | Tra địa điểm theo tên khi người dùng bấm tìm, trả nhãn và tọa độ từ OpenStreetMap.      |
-| GET    | locations/reverse          | Không cần đăng nhập                               | Tra tên khu vực gần vị trí GPS, giữ nguyên tọa độ gốc để lọc khoảng cách; không ghi DB. |
-| GET    | uploads/config             | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Kiểm tra upload đã cấu hình và giới hạn ảnh; không trả khóa Cloudinary.                 |
-| POST   | uploads/images             | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Upload một ảnh JPG/PNG/WebP tối đa 5 MB từ máy, cần đăng nhập; trả URL Cloudinary.      |
-| GET    | categories                 | Không cần đăng nhập                               | Lấy danh mục đang dùng cho form và bộ lọc.                                              |
-| GET    | categories/:categoryId     | Không cần đăng nhập                               | Xem chi tiết một danh mục.                                                              |
-| POST   | categories                 | Chỉ quản trị viên                                 | Quản trị viên tạo danh mục sản phẩm.                                                    |
-| PATCH  | categories/:categoryId     | Chỉ quản trị viên                                 | Quản trị viên cập nhật danh mục.                                                        |
-| GET    | products                   | Không cần đăng nhập                               | Tra cứu sản phẩm theo API quản lý sản phẩm gốc.                                         |
-| GET    | products/:productId        | Không cần đăng nhập                               | Xem sản phẩm theo mã sản phẩm, khác với mã phiên đấu giá.                               |
-| POST   | products                   | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Tạo riêng sản phẩm theo API gốc trước khi tạo phiên bằng productId.                     |
-| PATCH  | products/:productId        | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Sửa sản phẩm nếu có quyền và không bị khóa bởi phiên liên quan.                         |
-| GET    | users/:userId              | Không cần đăng nhập                               | Xem hồ sơ công khai được phép hiển thị của một người dùng.                              |
-| GET    | bids/auctions/:auctionId   | Khách được xem; đăng nhập để có thông tin riêng   | Đường dẫn tương thích của lịch sử trả giá công khai.                                    |
-| POST   | bids/auctions/:auctionId   | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Đường dẫn tương thích để trả giá; vẫn yêu cầu xác minh và cọc.                          |
+| Method | Đường dẫn sau /api          | Quyền                                             | Tác dụng                                                                                                                  |
+| ------ | --------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| GET    | auctions/rules              | Không cần đăng nhập                               | Công bố phương thức và phiên bản quy chế hiện hành.                                                                       |
+| GET    | auctions/:auctionId/result  | Khách được xem; đăng nhập để có thông tin riêng   | Công bố kết quả sau khi phiên đã chốt; dùng mã người tham gia.                                                            |
+| GET    | auctions                    | Không cần đăng nhập                               | Tìm, lọc và phân trang các phiên đã được duyệt.                                                                           |
+| POST   | auctions                    | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Đăng sản phẩm cùng phiên mới để chờ duyệt; hỗ trợ input productId của API gốc.                                            |
+| GET    | auctions/:auctionId         | Khách được xem; đăng nhập để có thông tin riêng   | Xem chi tiết sản phẩm, giá, lịch sử và thông tin tham gia của người xem.                                                  |
+| GET    | auctions/:auctionId/bids    | Khách được xem; đăng nhập để có thông tin riêng   | Xem lịch sử những lượt trả giá đã được chấp nhận, có phân trang.                                                          |
+| POST   | auctions/:auctionId/join    | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Xác nhận quy chế và giữ cọc cho phiên đã duyệt, kể cả trước giờ mở.                                                       |
+| POST   | auctions/:auctionId/bids    | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Kiểm tra và ghi một lượt trả giá; chống ghi trùng khi gửi lại.                                                            |
+| POST   | auctions/:auctionId/cancel  | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Hủy phiên đủ điều kiện và hoàn các khoản cọc đang giữ.                                                                    |
+| PATCH  | auctions/:auctionId/cancel  | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Đường dẫn tương thích để hủy phiên, cùng quy tắc hoàn cọc.                                                                |
+| PATCH  | auctions/:auctionId         | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Sửa phiên chưa mở và chưa có cọc/bid; đưa về chờ duyệt lại.                                                               |
+| PATCH  | auctions/:auctionId/listing | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Người bán sửa toàn bộ sản phẩm, ảnh, địa điểm và điều kiện phiên chưa mở/chưa có cọc hoặc bid; luôn đưa về chờ duyệt lại. |
+| GET    | me/auctions                 | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Xem những phiên do chính tài khoản đăng bán.                                                                              |
+| GET    | me/bids                     | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Xem các lượt trả giá gần nhất của chính tài khoản.                                                                        |
+| GET    | health                      | Không cần đăng nhập                               | Kiểm tra API và khả năng kết nối cơ sở dữ liệu.                                                                           |
+| GET    | locations/search            | Không cần đăng nhập                               | Tra địa điểm theo tên khi người dùng bấm tìm, trả nhãn và tọa độ từ OpenStreetMap.                                        |
+| GET    | locations/reverse           | Không cần đăng nhập                               | Tra tên khu vực gần vị trí GPS, giữ nguyên tọa độ gốc để lọc khoảng cách; không ghi DB.                                   |
+| GET    | uploads/config              | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Kiểm tra upload đã cấu hình và giới hạn ảnh; không trả khóa Cloudinary.                                                   |
+| POST   | uploads/images              | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Upload một ảnh JPG/PNG/WebP tối đa 5 MB từ máy, cần đăng nhập; trả URL Cloudinary.                                        |
+| GET    | categories                  | Không cần đăng nhập                               | Lấy danh mục đang dùng cho form và bộ lọc.                                                                                |
+| GET    | categories/:categoryId      | Không cần đăng nhập                               | Xem chi tiết một danh mục.                                                                                                |
+| POST   | categories                  | Chỉ quản trị viên                                 | Quản trị viên tạo danh mục sản phẩm.                                                                                      |
+| PATCH  | categories/:categoryId      | Chỉ quản trị viên                                 | Quản trị viên cập nhật danh mục.                                                                                          |
+| GET    | products                    | Không cần đăng nhập                               | Tra cứu sản phẩm theo API quản lý sản phẩm gốc.                                                                           |
+| GET    | products/:productId         | Không cần đăng nhập                               | Xem sản phẩm theo mã sản phẩm, khác với mã phiên đấu giá.                                                                 |
+| POST   | products                    | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Tạo riêng sản phẩm theo API gốc trước khi tạo phiên bằng productId.                                                       |
+| PATCH  | products/:productId         | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Sửa sản phẩm nếu có quyền và không bị khóa bởi phiên liên quan.                                                           |
+| GET    | users/:userId               | Không cần đăng nhập                               | Xem hồ sơ công khai được phép hiển thị của một người dùng.                                                                |
+| GET    | bids/auctions/:auctionId    | Khách được xem; đăng nhập để có thông tin riêng   | Đường dẫn tương thích của lịch sử trả giá công khai.                                                                      |
+| POST   | bids/auctions/:auctionId    | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Đường dẫn tương thích để trả giá; vẫn yêu cầu xác minh và cọc.                                                            |
 
 ### Quản trị và báo cáo
 
-| Method | Đường dẫn sau /api                   | Quyền             | Tác dụng                                                                |
-| ------ | ------------------------------------ | ----------------- | ----------------------------------------------------------------------- |
-| GET    | admin/reports/auctions               | Chỉ quản trị viên | Lọc kết quả phiên và tổng hợp giá thắng, đơn trả tiền và tình hình cọc. |
-| GET    | admin/reports/auctions.csv           | Chỉ quản trị viên | Tải báo cáo theo bộ lọc thành CSV UTF-8, tối đa 5.000 phiên.            |
-| GET    | admin/auctions                       | Chỉ quản trị viên | Xem các phiên gần nhất để quản trị và xét duyệt.                        |
-| GET    | admin/auctions/pending               | Chỉ quản trị viên | Xem danh sách phiên chờ quản trị viên duyệt.                            |
-| GET    | admin/auctions/:auctionId            | Chỉ quản trị viên | Xem thông tin một phiên trong màn quản trị.                             |
-| POST   | admin/auctions/:auctionId/review     | Chỉ quản trị viên | Duyệt hoặc từ chối phiên kèm lý do, thông báo cho người bán.            |
-| PATCH  | admin/auctions/:auctionId/moderation | Chỉ quản trị viên | Đường dẫn tương thích của thao tác duyệt/từ chối phiên.                 |
-| GET    | admin/users                          | Chỉ quản trị viên | Xem các tài khoản gần nhất để xác minh.                                 |
-| POST   | admin/users/:userId/verify           | Chỉ quản trị viên | Xác nhận hoặc gỡ trạng thái đã xác minh thủ công của tài khoản.         |
-| GET    | admin/stats                          | Chỉ quản trị viên | Xem số tài khoản/phiên/bid và doanh số các đơn đã thanh toán.           |
-| GET    | admin/topups                         | Chỉ quản trị viên | Xem 200 yêu cầu nạp online gần nhất để đối chiếu.                       |
+| Method | Đường dẫn sau /api                   | Quyền             | Tác dụng                                                                                                                                        |
+| ------ | ------------------------------------ | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | admin/reports/auctions               | Chỉ quản trị viên | Lọc kết quả phiên và tổng hợp giá thắng, đơn trả tiền và tình hình cọc.                                                                         |
+| GET    | admin/reports/auctions.csv           | Chỉ quản trị viên | Tải báo cáo theo bộ lọc thành CSV UTF-8, tối đa 5.000 phiên.                                                                                    |
+| GET    | admin/auctions                       | Chỉ quản trị viên | Có query page/search/approval/time: tìm/lọc/phân trang toàn DB, trả items và pagination. Không query giữ mảng 100 phiên gần nhất cho client cũ. |
+| GET    | admin/auctions/pending               | Chỉ quản trị viên | Xem danh sách phiên chờ quản trị viên duyệt.                                                                                                    |
+| GET    | admin/auctions/:auctionId            | Chỉ quản trị viên | Xem thông tin một phiên trong màn quản trị.                                                                                                     |
+| POST   | admin/auctions/:auctionId/review     | Chỉ quản trị viên | Duyệt hoặc từ chối phiên kèm lý do, thông báo cho người bán.                                                                                    |
+| PATCH  | admin/auctions/:auctionId/moderation | Chỉ quản trị viên | Đường dẫn tương thích của thao tác duyệt/từ chối phiên.                                                                                         |
+| GET    | admin/users                          | Chỉ quản trị viên | Có query page/search/verified: tìm tên/email và phân trang toàn DB. Không query giữ mảng 100 tài khoản gần nhất cho client cũ.                  |
+| POST   | admin/users/:userId/verify           | Chỉ quản trị viên | Xác nhận hoặc gỡ trạng thái đã xác minh thủ công của tài khoản.                                                                                 |
+| GET    | admin/stats                          | Chỉ quản trị viên | Xem số tài khoản/phiên/bid và doanh số các đơn đã thanh toán.                                                                                   |
+| GET    | admin/topups                         | Chỉ quản trị viên | Xem 200 yêu cầu nạp online gần nhất để đối chiếu.                                                                                               |
 
 ### Ví, cọc và nạp tiền
 
@@ -204,12 +205,14 @@ Danh sách được tạo từ route đang đăng ký trong source. Quyền “c
 
 ### Đơn và thanh toán
 
-| Method | Đường dẫn sau /api  | Quyền                                             | Tác dụng                                                           |
-| ------ | ------------------- | ------------------------------------------------- | ------------------------------------------------------------------ |
-| GET    | orders              | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Xem đơn mua và đơn bán của chính tài khoản.                        |
-| GET    | orders/:orderId     | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Xem một đơn hàng nếu có quyền truy cập.                            |
-| POST   | orders/:orderId/pay | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Người thắng trả đơn bằng ví; trừ cọc và phần còn lại đúng một lần. |
-| GET    | payments/:paymentId | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Xem chứng từ thanh toán nếu có quyền truy cập.                     |
+| Method | Đường dẫn sau /api       | Quyền                                             | Tác dụng                                                                                                                            |
+| ------ | ------------------------ | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | orders                   | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Xem đơn mua và đơn bán của chính tài khoản.                                                                                         |
+| GET    | orders/:orderId          | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Xem một đơn hàng nếu có quyền truy cập.                                                                                             |
+| POST   | orders/:orderId/pay      | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Người thắng trả đơn bằng ví; trừ cọc và phần còn lại đúng một lần.                                                                  |
+| GET    | orders/:orderId/delivery | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Các bên của đơn và admin đọc thông tin nhận/gửi hàng cùng lịch sử; không công khai địa chỉ.                                         |
+| POST   | orders/:orderId/delivery | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Sau thanh toán: người mua ADDRESS/RECEIVE; người bán SHIP. Kiểm quyền và trạng thái, gọi lặp không ghi trùng hoặc chuyển thêm tiền. |
+| GET    | payments/:paymentId      | Cần đăng nhập; có thể có thêm kiểm tra chủ sở hữu | Xem chứng từ thanh toán nếu có quyền truy cập.                                                                                      |
 
 ### Thông báo và danh sách đã lưu
 
@@ -261,5 +264,35 @@ Cùng một IPN thành công gửi lại chỉ được cộng một lần. RspC
 ## 8. Đường dẫn tương thích của source gốc
 
 Source giữ một số API quản lý products, categories và đường dẫn bids/auctions để tương thích MVC cũ. Với UI hiện tại, ưu tiên auctions cho danh sách/chi tiết và POST auctions để tạo cả món hàng lẫn phiên. Mã sản phẩm và mã phiên là hai ID khác nhau. Nếu tạo phiên theo productId của API gốc, input tiền có thể là số nguyên theo hợp đồng cũ; không trộn hợp đồng đó với body của form tạo mới.
+
+## 9. Sửa sản phẩm, quản trị, giao nhận và nhắc lịch
+
+### Sửa và gửi duyệt lại
+
+PATCH auctions/:auctionId/listing nhận cùng body đầy đủ như POST auctions, thay thế nội dung sản phẩm, ảnh, địa điểm và điều kiện phiên trong một transaction. Mã sản phẩm/phiên được giữ nguyên. Chỉ người bán được sửa; chặn nếu có bất kỳ cọc/bid, phiên đã mở công khai hoặc đã kết thúc/hủy. Sản phẩm dùng chung với phiên khác không được sửa metadata để giữ nguyên lịch sử; cần đăng sản phẩm mới. Phiên PENDING/REJECTED chưa công khai có thể sửa lại lịch quá hạn. Sau khi lưu luôn chuyển approval_status về PENDING và cần admin duyệt lại; tạm ẩn khỏi danh sách đã lưu và API sản phẩm công khai cho tới khi được duyệt. Cờ editable trong chi tiết và me/auctions hỗ trợ UI; BE vẫn kiểm lại sau khi khóa dòng phiên.
+
+### Quản trị có phân trang
+
+- GET admin/auctions?page=1&limit=20&search=...&approval=PENDING&time=ALL. approval: ALL/PENDING/APPROVED/REJECTED; time: ALL/ELIGIBLE/EXPIRED, dựa trên giờ kết thúc. ELIGIBLE loại phiên đã hủy.
+- GET admin/users?page=1&limit=20&search=...&verified=ALL. verified: ALL/VERIFIED/UNVERIFIED. Tìm tên/email trước khi phân trang.
+- Khi có query, data gồm items và pagination (page, limit, total, totalPages). Không query giữ mảng cũ giới hạn 100; FE mới luôn gửi page. Không trộn hai hợp đồng này.
+
+### Giao nhận sau khi đã trả đơn
+
+GET orders/:orderId/delivery trả thông tin riêng của đơn và events. Chỉ người mua, người bán và admin được đọc; người ngoài nhận 404. POST cùng đường dẫn kiểm quyền theo action:
+
+| Action  | Ai thực hiện? | Body bổ sung                           | Điều kiện                                                 |
+| ------- | ------------- | -------------------------------------- | --------------------------------------------------------- |
+| ADDRESS | Người mua     | recipientName, recipientPhone, address | Đơn PAID, chưa gửi hàng; chuyển READY.                    |
+| SHIP    | Người bán     | carrier, trackingCode (có thể trống)   | Đã có địa chỉ; chuyển SHIPPED. Có thể ghi Giao trực tiếp. |
+| RECEIVE | Người mua     | Không cần                              | Đã SHIPPED; chuyển DELIVERED.                             |
+
+Tiến độ giao nhận độc lập với orders.status=PAID. Gọi lại cùng bước không thêm lịch sử hoặc chuyển tiền. Địa chỉ đã gửi hàng không được đổi; trả 409 nếu thứ tự không đúng. Không phải API tự động của hãng vận chuyển.
+
+### Nhắc lịch và giới hạn đăng nhập
+
+POST auth/profile nhận fullName và remindersEnabled dạng boolean. Worker tạo thông báo trong web trước giờ mở 10 phút hoặc trước kết thúc 5 phút cho người đã lưu/giữ cọc, loại người bán và tài khoản tắt nhắc. notifications dùng khóa chống nhắc trùng theo user/loại/phiên/giờ dự kiến; không gửi SMS/email. API ngủ thì worker cũng dừng, khi thức dậy chỉ nhắc lịch còn ở trong cửa sổ hợp lệ.
+
+Đăng nhập sai được giới hạn theo IP và email chuẩn hóa; đăng ký có giới hạn riêng. Phản hồi 429 có header Retry-After và có thể có retryAfterSeconds trong JSON. FE khóa nút gửi lại và đếm ngược; không tự gọi lại đăng nhập. Xem hạn mức và giới hạn bộ nhớ theo instance trong hướng dẫn phát triển.
 
 **Đọc thêm:** [quy tắc sử dụng](./01-TONG-QUAN.md), [cách chạy source](./02-PHAT-TRIEN.md), [chi tiết dữ liệu](./04-CO-SO-DU-LIEU.md).

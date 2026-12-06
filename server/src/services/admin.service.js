@@ -4,6 +4,11 @@
  */
 import * as repository from "../repositories/admin.repository.js";
 import { publishAuction } from "../realtime/events.js";
+import { adminList } from "../repositories/admin-list.repository.js";
+import { adminListInput } from "../validators/admin-list.validator.js";
+
+/** Có query dùng hợp đồng phân trang mới; giữ mảng của API cũ khi không truyền query. */
+export const pagedAdminList = (kind, url) => adminList(kind, adminListInput(url, kind));
 
 export const listModerationAuctions = () => repository.findModerationAuctions();
 export const listAdminUsers = () => repository.findAdminUsers();

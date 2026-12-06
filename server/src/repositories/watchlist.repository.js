@@ -79,7 +79,7 @@ export const deleteUserWatchlistEntry = async ({ userId, auctionId }) => {
 export const findSavedCatalog = (userId) =>
   pool
     .query(
-      `${selectAuction} JOIN watchlists w ON w.auction_id=a.id WHERE w.user_id=$1 ORDER BY w.created_at DESC`,
+      `${selectAuction} JOIN watchlists w ON w.auction_id=a.id WHERE w.user_id=$1 AND a.approval_status='APPROVED' ORDER BY w.created_at DESC`,
       [userId],
     )
     .then((r) => r.rows);

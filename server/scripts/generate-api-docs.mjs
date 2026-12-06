@@ -190,6 +190,36 @@ Cùng một IPN thành công gửi lại chỉ được cộng một lần. RspC
 
 Source giữ một số API quản lý products, categories và đường dẫn bids/auctions để tương thích MVC cũ. Với UI hiện tại, ưu tiên auctions cho danh sách/chi tiết và POST auctions để tạo cả món hàng lẫn phiên. Mã sản phẩm và mã phiên là hai ID khác nhau. Nếu tạo phiên theo productId của API gốc, input tiền có thể là số nguyên theo hợp đồng cũ; không trộn hợp đồng đó với body của form tạo mới.
 
+## 9. Sửa sản phẩm, quản trị, giao nhận và nhắc lịch
+
+### Sửa và gửi duyệt lại
+
+PATCH auctions/:auctionId/listing nhận cùng body đầy đủ như POST auctions, thay thế nội dung sản phẩm, ảnh, địa điểm và điều kiện phiên trong một transaction. Mã sản phẩm/phiên được giữ nguyên. Chỉ người bán được sửa; chặn nếu có bất kỳ cọc/bid, phiên đã mở công khai hoặc đã kết thúc/hủy. Sản phẩm dùng chung với phiên khác không được sửa metadata để giữ nguyên lịch sử; cần đăng sản phẩm mới. Phiên PENDING/REJECTED chưa công khai có thể sửa lại lịch quá hạn. Sau khi lưu luôn chuyển approval_status về PENDING và cần admin duyệt lại; tạm ẩn khỏi danh sách đã lưu và API sản phẩm công khai cho tới khi được duyệt. Cờ editable trong chi tiết và me/auctions hỗ trợ UI; BE vẫn kiểm lại sau khi khóa dòng phiên.
+
+### Quản trị có phân trang
+
+- GET admin/auctions?page=1&limit=20&search=...&approval=PENDING&time=ALL. approval: ALL/PENDING/APPROVED/REJECTED; time: ALL/ELIGIBLE/EXPIRED, dựa trên giờ kết thúc. ELIGIBLE loại phiên đã hủy.
+- GET admin/users?page=1&limit=20&search=...&verified=ALL. verified: ALL/VERIFIED/UNVERIFIED. Tìm tên/email trước khi phân trang.
+- Khi có query, data gồm items và pagination (page, limit, total, totalPages). Không query giữ mảng cũ giới hạn 100; FE mới luôn gửi page. Không trộn hai hợp đồng này.
+
+### Giao nhận sau khi đã trả đơn
+
+GET orders/:orderId/delivery trả thông tin riêng của đơn và events. Chỉ người mua, người bán và admin được đọc; người ngoài nhận 404. POST cùng đường dẫn kiểm quyền theo action:
+
+| Action | Ai thực hiện? | Body bổ sung | Điều kiện |
+| --- | --- | --- | --- |
+| ADDRESS | Người mua | recipientName, recipientPhone, address | Đơn PAID, chưa gửi hàng; chuyển READY. |
+| SHIP | Người bán | carrier, trackingCode (có thể trống) | Đã có địa chỉ; chuyển SHIPPED. Có thể ghi Giao trực tiếp. |
+| RECEIVE | Người mua | Không cần | Đã SHIPPED; chuyển DELIVERED. |
+
+Tiến độ giao nhận độc lập với orders.status=PAID. Gọi lại cùng bước không thêm lịch sử hoặc chuyển tiền. Địa chỉ đã gửi hàng không được đổi; trả 409 nếu thứ tự không đúng. Không phải API tự động của hãng vận chuyển.
+
+### Nhắc lịch và giới hạn đăng nhập
+
+POST auth/profile nhận fullName và remindersEnabled dạng boolean. Worker tạo thông báo trong web trước giờ mở 10 phút hoặc trước kết thúc 5 phút cho người đã lưu/giữ cọc, loại người bán và tài khoản tắt nhắc. notifications dùng khóa chống nhắc trùng theo user/loại/phiên/giờ dự kiến; không gửi SMS/email. API ngủ thì worker cũng dừng, khi thức dậy chỉ nhắc lịch còn ở trong cửa sổ hợp lệ.
+
+Đăng nhập sai được giới hạn theo IP và email chuẩn hóa; đăng ký có giới hạn riêng. Phản hồi 429 có header Retry-After và có thể có retryAfterSeconds trong JSON. FE khóa nút gửi lại và đếm ngược; không tự gọi lại đăng nhập. Xem hạn mức và giới hạn bộ nhớ theo instance trong hướng dẫn phát triển.
+
 **Đọc thêm:** [quy tắc sử dụng](./01-TONG-QUAN.md), [cách chạy source](./02-PHAT-TRIEN.md), [chi tiết dữ liệu](./04-CO-SO-DU-LIEU.md).
 `;
   const destination = new URL("../../Docs/03-API.md", import.meta.url);

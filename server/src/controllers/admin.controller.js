@@ -18,7 +18,11 @@ import * as adminService from "../services/admin.service.js";
  * GET /api/admin/auctions: Xem các phiên gần nhất để quản trị và xét duyệt.
  * Quyền: Chỉ quản trị viên.
  */
-export const catalogModerationList = endpoint(() => adminService.listModerationAuctions());
+export const catalogModerationList = endpoint((req) =>
+  req.urlObject.search
+    ? adminService.pagedAdminList("auctions", req.urlObject)
+    : adminService.listModerationAuctions(),
+);
 /**
  * POST /api/admin/auctions/:auctionId/review: Duyệt hoặc từ chối phiên kèm lý do, thông báo cho
  * người bán.
@@ -43,7 +47,11 @@ export const catalogReview = endpoint((req) =>
  * GET /api/admin/users: Xem các tài khoản gần nhất để xác minh.
  * Quyền: Chỉ quản trị viên.
  */
-export const listUsers = endpoint(() => adminService.listAdminUsers());
+export const listUsers = endpoint((req) =>
+  req.urlObject.search
+    ? adminService.pagedAdminList("users", req.urlObject)
+    : adminService.listAdminUsers(),
+);
 /**
  * POST /api/admin/users/:userId/verify: Xác nhận hoặc gỡ trạng thái đã xác minh thủ công của tài
  * khoản.

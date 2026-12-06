@@ -12,7 +12,9 @@ import { nearbyInput } from "../validators/location.validator.js";
 export const selectAuction = `SELECT a.*,p.name,p.description,p.condition,p.seller_id,p.category_id,p.specifications,p.story,p.shipping_info,p.location_label,p.latitude,p.longitude,
  c.name AS category,s.full_name AS seller,s.verified AS seller_verified,
  (SELECT image_url FROM product_images WHERE product_id=p.id ORDER BY sort_order LIMIT 1) AS image,
- (SELECT count(*)::int FROM bids WHERE auction_id=a.id) AS bid_count
+ (SELECT count(*)::int FROM bids WHERE auction_id=a.id) AS bid_count,
+ (SELECT count(*)::int FROM deposits WHERE auction_id=a.id) AS deposit_count,
+ (SELECT count(*)::int FROM auctions other WHERE other.product_id=a.product_id AND other.id<>a.id) AS other_auction_count
  FROM auctions a JOIN products p ON p.id=a.product_id JOIN categories c ON c.id=p.category_id JOIN users s ON s.id=p.seller_id`;
 
 /**
@@ -128,7 +130,18 @@ export async function insertCatalogAuction(userId, input) {
 export const findSellerCatalogAuctions = (userId) =>
   pool
     .query(`${selectAuction} WHERE p.seller_id=$1 ORDER BY a.created_at DESC LIMIT 100`, [userId])
-    .then((r) => r.rows);
+    .then((r) => r.rows.map((a) => ({ ...a, editable: canEditListing(a) })));
+
+/** Cờ hỗ trợ UI; quyền sửa và điều kiện vẫn được kiểm tra lại sau khóa DB khi gửi. */
+function canEditListing(a) {
+  return (
+    a.status === "SCHEDULED" &&
+    !a.other_auction_count &&
+    !a.bid_count &&
+    !a.deposit_count &&
+    (a.approval_status !== "APPROVED" || Date.parse(a.start_time) > Date.now())
+  );
+}
 export const findUserBids = (userId) =>
   pool
     .query(
@@ -222,6 +235,7 @@ export async function findCatalogDetails(id, viewer, url, historyOnly = false) {
       : null;
     return {
       ...a,
+      editable: viewer?.id === a.seller_id && canEditListing(a),
       rules: AUCTION_RULES,
       result:
         a.status === "ENDED"

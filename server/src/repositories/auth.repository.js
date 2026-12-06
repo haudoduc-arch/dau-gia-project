@@ -9,7 +9,7 @@ export const findActiveUserByEmail = (email) =>
 export const findSessionUser = (hash) =>
   one(
     pool,
-    `SELECT u.id,u.email,u.full_name,u.role,u.verified FROM users u JOIN refresh_tokens t ON t.user_id=u.id WHERE t.token_hash=$1 AND t.revoked_at IS NULL AND t.expires_at>now() AND u.status='ACTIVE'`,
+    `SELECT u.id,u.email,u.full_name,u.role,u.verified,u.auction_reminders_enabled FROM users u JOIN refresh_tokens t ON t.user_id=u.id WHERE t.token_hash=$1 AND t.revoked_at IS NULL AND t.expires_at>now() AND u.status='ACTIVE'`,
     [hash],
   );
 export const createSession = (userId, hash) =>
@@ -29,5 +29,9 @@ export const createUserWithWallet = (email, passwordHash, fullName) =>
     await db.query("INSERT INTO wallets(user_id) VALUES($1)", [u.id]);
     return u;
   });
-export const updateProfile = (id, name) =>
-  one(pool, "UPDATE users SET full_name=$2,updated_at=now() WHERE id=$1 RETURNING *", [id, name]);
+export const updateProfile = (id, name, remindersEnabled) =>
+  one(
+    pool,
+    "UPDATE users SET full_name=$2,auction_reminders_enabled=coalesce($3,auction_reminders_enabled),updated_at=now() WHERE id=$1 RETURNING *",
+    [id, name, remindersEnabled ?? null],
+  );

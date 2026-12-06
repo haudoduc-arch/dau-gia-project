@@ -41,5 +41,6 @@ export const profile = endpoint((req) =>
   service.updateAccount(
     req.user.id,
     z.object({ fullName: z.string().trim().min(2).max(150) }).parse(req.body).fullName,
+    z.object({ remindersEnabled: z.boolean().optional() }).parse(req.body).remindersEnabled,
   ),
 );

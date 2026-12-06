@@ -16,6 +16,7 @@ export const tableOrder = [
   "wallets",
   "deposits",
   "orders",
+  "order_delivery_events",
   "payments",
   "payment_events",
   "wallet_transactions",
@@ -25,6 +26,17 @@ export const tableOrder = [
 ];
 
 export const tables = {
+  order_delivery_events: {
+    label: "Lịch sử giao nhận đơn",
+    group: "Tiền và đơn hàng",
+    purpose:
+      "Ghi người thực hiện và thời điểm cung cấp địa chỉ, gửi hàng hoặc xác nhận đã nhận. Chỉ các bên của đơn và quản trị viên được phép đối chiếu xem lịch sử.",
+    important: ["status", "created_at"],
+    notes: [
+      "READY: đã có thông tin nhận; SHIPPED: người bán đã gửi; DELIVERED: người mua đã nhận.",
+      "Lịch sử không thay thế chứng từ thanh toán và không làm phát sinh chuyển tiền. Gọi lại cùng bước không ghi trùng.",
+    ],
+  },
   users: {
     label: "Tài khoản",
     group: "Tài khoản",
@@ -160,6 +172,7 @@ export const tables = {
     notes: [
       "PENDING_PAYMENT = chờ trả tiền; PAID = đã trả; EXPIRED = quá hạn. CANCELLED có trong kiểu dữ liệu dự phòng, hiện chưa có luồng hủy đơn trong UI.",
       "Đồ án cho người thắng 24 giờ để thanh toán. Một phiên có tối đa một đơn.",
+      "delivery_status độc lập với status thanh toán. Chỉ cập nhật giao nhận khi status=PAID; người mua cung cấp địa chỉ và nhận hàng, người bán gửi hàng. Không chuyển thêm tiền ở các bước giao nhận.",
     ],
   },
   payments: {
@@ -225,6 +238,22 @@ export const tables = {
 };
 
 const common = {
+  auction_reminders_enabled:
+    "Bật/tắt nhắc trong web cho phiên đã lưu hoặc đã cọc; mặc định bật. Không phải đăng ký nhận SMS/email.",
+  delivery_status:
+    "Tiến độ giao nhận: AWAITING_DETAILS chờ địa chỉ, READY sẵn sàng giao, SHIPPED đang giao, DELIVERED đã nhận; độc lập với thanh toán.",
+  recipient_name:
+    "Tên người nhận do người mua cung cấp sau thanh toán; chỉ các bên của đơn và admin được xem.",
+  recipient_phone:
+    "Số điện thoại nhận hàng, không công khai trên sản phẩm và không có nghĩa đã xác thực SMS.",
+  delivery_address:
+    "Địa chỉ nhận hàng riêng của đơn, khác địa điểm giao nhận công khai dùng lọc bán kính.",
+  carrier: "Tên đơn vị hoặc cách giao hàng do người bán nhập, có thể là giao trực tiếp.",
+  tracking_code: "Mã vận đơn do người bán cung cấp, có thể để trống nếu giao trực tiếp.",
+  shipped_at: "Thời điểm người bán xác nhận đã gửi hàng.",
+  delivered_at: "Thời điểm người mua xác nhận đã nhận hàng.",
+  actor_id: "Tài khoản thực hiện bước cập nhật giao nhận.",
+  note: "Nội dung mô tả bước giao nhận đã ghi nhận.",
   id: "Mã riêng của bản ghi.",
   user_id: "Tài khoản sở hữu hoặc nhận bản ghi này.",
   auction_id: "Phiên đấu giá liên quan.",
@@ -310,6 +339,8 @@ const common = {
  */
 export function describeColumn(table, column) {
   const specific = {
+    "order_delivery_events.order_id": "Đơn hàng có bước cập nhật giao nhận này.",
+    "order_delivery_events.status": "Trạng thái sau bước cập nhật: READY, SHIPPED hoặc DELIVERED.",
     "categories.name": "Tên danh mục, ví dụ Đồng hồ.",
     "products.name": "Tên món hàng mà người bán đăng.",
     "wallet_topups.provider": "Luôn là VNPAY_SANDBOX trong phiên bản đồ án hiện tại.",

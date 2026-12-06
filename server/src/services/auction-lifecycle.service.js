@@ -4,8 +4,10 @@
  */
 import { tick } from "../repositories/auction-lifecycle.repository.js";
 import { expireTopups } from "../repositories/topup.repository.js";
+import { sendAuctionReminders } from "../repositories/reminder.repository.js";
 
 export async function processDueAuctions() {
   await tick();
   await expireTopups();
+  await sendAuctionReminders();
 }
