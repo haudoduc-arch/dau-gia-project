@@ -143,6 +143,8 @@ FE tổ chức theo trang trong pages: home, product-detail, create-auction, das
 
 Khi trả giá đồng thời, DB khóa dòng phiên và kiểm tra lại giá/giờ trước khi ghi. Thứ tự được máy chủ ghi nhận quyết định, không phải giờ bấm ở điện thoại. Socket.IO chỉ báo cập nhật sau khi transaction thành công; FE đọc lại dữ liệu khi kết nối lại. Giữ kiểm tra phụ thuộc số dư/giá ở trong giao dịch DB khi thêm tính năng.
 
+**Bắt buộc hiểu trước khi sửa luồng trả giá:** [06 — Đấu giá realtime và xử lý đồng thời](./06-DAU-GIA-REALTIME-VA-DONG-THOI.md). Tài liệu giải thích thứ tự khóa/kiểm tra/commit, requestKey, clock_timestamp, snapshot, reconnect, các bài test và giới hạn khi chạy nhiều instance.
+
 Comment đầu file nói rõ trách nhiệm; comment trước hàm lớn giải thích luồng và điều kiện quan trọng. Tránh viết lại logic nghiệp vụ ở component hoặc sao chép các module tương thích import cũ trong lib.
 
 ## 6. Deploy và các lỗi đã gặp

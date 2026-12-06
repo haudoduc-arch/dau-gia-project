@@ -65,6 +65,8 @@ Giao diện kết nối với máy chủ bằng Socket.IO. Sau khi một giá đ
 
 Nếu mất kết nối, giao diện báo trạng thái và tự đồng bộ lại khi có mạng. Đồng hồ đếm ngược hỗ trợ người xem; nó không quyết định một giá có hợp lệ hay không. Nếu mất phản hồi lúc gửi, thử lại cùng yêu cầu sẽ không tạo thêm một lượt trả giá giống hệt.
 
+**Phần quan trọng của báo cáo:** Socket.IO báo cập nhật; PostgreSQL quyết định giá nào được nhận bằng transaction và khóa dòng phiên. “Ai trước” là lượt còn hợp lệ được DB chấp nhận theo thứ tự xử lý, không phải giờ bấm ở máy người dùng. Đọc [06 — Đấu giá realtime và đồng thời](./06-DAU-GIA-REALTIME-VA-DONG-THOI.md) để có sơ đồ, ví dụ cạnh tranh, xử lý giây cuối và cách chứng minh bằng test.
+
 ## Những màn hình đã có
 
 - **Khám phá:** tìm sản phẩm, lọc theo danh mục/trạng thái, chọn vị trí và bán kính 0,1–500 km, sắp xếp gần nhất.
