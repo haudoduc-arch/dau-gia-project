@@ -10,9 +10,11 @@ Tài liệu gồm sơ đồ quan hệ, mục đích từng bảng và chi tiết
 
 ![ERD của hệ thống Found](./assets/erd.png)
 
-Sơ đồ hiển thị khóa và một số trường chính. Phần chi tiết bên dưới liệt kê đầy đủ mọi trường.
+Sơ đồ hiển thị khóa và một số trường chính. Bố cục được thu gọn khoảng cách giữa các bảng; ảnh không có tiêu đề để dễ chèn vào báo cáo. Phần chi tiết bên dưới liệt kê đầy đủ mọi trường.
 
 **Cách đọc:** PK là khóa chính; FK là trường liên kết sang bảng khác; UNIQUE là giá trị không được trùng. “Có thể trống” nghĩa là bản ghi có thể chưa có thông tin ở trường đó. Tiền được lưu bằng số nguyên VND.
+
+**Ký hiệu quan hệ trên sơ đồ:** vòng tròn là có thể không có; vạch là một; chân quạ là nhiều. Màu tiêu đề bảng phân biệt các nhóm tài khoản, sản phẩm, đấu giá, tiền/đơn hàng và nạp tiền. Xem cột “Khóa / liên kết” bên dưới để biết chính xác trường được tham chiếu.
 
 ## Danh sách bảng
 

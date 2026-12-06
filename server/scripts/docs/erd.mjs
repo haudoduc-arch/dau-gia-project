@@ -47,7 +47,7 @@ export async function renderErd(schema, assetsDirectory) {
       })
       .join("");
     nodes.push(
-      `"${name}" [label=<<TABLE BORDER="1" COLOR="#82988d" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5"><TR><TD PORT="heading" BGCOLOR="${colors[meta.group]}"><B>${name}</B><BR/><FONT POINT-SIZE="11">${escape(meta.label)}</FONT></TD></TR>${rows}</TABLE>>];`,
+      `"${name}" [label=<<TABLE BORDER="1" COLOR="#82988d" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4"><TR><TD PORT="heading" BGCOLOR="${colors[meta.group]}"><B>${name}</B><BR/><FONT POINT-SIZE="11">${escape(meta.label)}</FONT></TD></TR>${rows}</TABLE>>];`,
     );
     for (const fk of foreign) {
       const unique = table.constraints.some(
@@ -64,8 +64,9 @@ export async function renderErd(schema, assetsDirectory) {
       );
     }
   }
+  // Thu khoảng trống giữa bảng và lề ảnh; tiêu đề/chú giải đặt trong docs để dễ chèn báo cáo.
   const dot = `digraph auction_erd {
-    graph [rankdir=LR,bgcolor="white",pad="0.18",nodesep="0.18",ranksep="0.38",splines=polyline,overlap=false,fontname="Arial",label="FOUND — SƠ ĐỒ QUAN HỆ ${schema.tables.length} BẢNG\nPK: khóa chính  |  FK: khóa ngoại  |  vòng tròn: có thể không có  |  vạch: một  |  chân quạ: nhiều",labelloc=t,fontsize=18];
+    graph [rankdir=LR,bgcolor="white",pad="0.08",nodesep="0.12",ranksep="0.26",splines=polyline,overlap=false,fontname="Arial"];
     node [shape=plain,fontname="Arial",fontsize=12];
     edge [color="#6d8278",penwidth=1.2,arrowsize=0.8];
     ${nodes.join("\n")}
@@ -75,7 +76,7 @@ export async function renderErd(schema, assetsDirectory) {
   const svg = viz.renderString(dot, { format: "svg", engine: "dot" });
   const renderer = new Resvg(svg, {
     background: "white",
-    fitTo: { mode: "width", value: 5200 },
+    fitTo: { mode: "width", value: 4600 },
     font: { loadSystemFonts: true, defaultFontFamily: "Arial" },
   });
   await fs.mkdir(assetsDirectory, { recursive: true });

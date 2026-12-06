@@ -249,6 +249,9 @@ export async function writeDatabaseWord(schema, image, destination) {
           paragraph(
             "Sơ đồ thể hiện đầy đủ quan hệ và các trường chính. Phần tiếp theo liệt kê toàn bộ trường của từng bảng.",
           ),
+          paragraph(
+            "Ký hiệu: PK là khóa chính; FK là khóa ngoại. Vòng tròn: có thể không có; vạch: một; chân quạ: nhiều. Ảnh không gắn tiêu đề để có thể dùng riêng trong báo cáo.",
+          ),
           new Paragraph({
             alignment: AlignmentType.CENTER,
             children: [
