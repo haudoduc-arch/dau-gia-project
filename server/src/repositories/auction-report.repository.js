@@ -16,7 +16,7 @@ export async function auctionReport(input, { exportAll = false } = {}) {
         CASE WHEN a.approval_status='PENDING' THEN 'PENDING' WHEN a.approval_status='REJECTED' THEN 'REJECTED'
           WHEN a.status='CANCELLED' THEN 'CANCELLED' WHEN a.end_time<=now() THEN 'ENDED'
           WHEN a.start_time>now() THEN 'SCHEDULED' ELSE 'ACTIVE' END AS phase,
-        w.full_name AS winner,o.id AS order_id,o.status AS order_status,o.total_amount,o.payment_deadline,
+        w.full_name AS winner,o.id AS order_id,o.status AS order_status,o.total_amount,o.payment_deadline,o.funds_status,o.seller_net_amount,coalesce(f.amount,0) AS collected_fee,
         (SELECT count(*)::int FROM bids WHERE auction_id=a.id) AS bid_count,
         (SELECT count(*)::int FROM deposits WHERE auction_id=a.id) AS participant_count,
         (SELECT coalesce(sum(amount),0) FROM deposits WHERE auction_id=a.id AND status='HELD') AS held,
@@ -24,7 +24,7 @@ export async function auctionReport(input, { exportAll = false } = {}) {
         (SELECT coalesce(sum(amount),0) FROM deposits WHERE auction_id=a.id AND status='APPLIED') AS applied,
         (SELECT coalesce(sum(amount),0) FROM deposits WHERE auction_id=a.id AND status='FORFEITED') AS forfeited
       FROM auctions a JOIN products p ON p.id=a.product_id JOIN categories c ON c.id=p.category_id
-      JOIN users s ON s.id=p.seller_id LEFT JOIN users w ON w.id=a.winner_id LEFT JOIN orders o ON o.auction_id=a.id
+      JOIN users s ON s.id=p.seller_id LEFT JOIN users w ON w.id=a.winner_id LEFT JOIN orders o ON o.auction_id=a.id LEFT JOIN platform_fees f ON f.order_id=o.id
       WHERE ($1::date IS NULL OR a.end_time>=($1::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'))
         AND ($2::date IS NULL OR a.end_time<(($2::date+1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'))
         AND ($3::uuid IS NULL OR p.category_id=$3)
@@ -48,6 +48,8 @@ export async function auctionReport(input, { exportAll = false } = {}) {
       count(*) FILTER(WHERE order_status='EXPIRED')::int AS expired_orders,
       coalesce(sum(current_price) FILTER(WHERE phase='ENDED' AND winner IS NOT NULL),0) AS hammer_total,
       coalesce(sum(total_amount) FILTER(WHERE order_status='PAID'),0) AS paid_total,
+      coalesce(sum(collected_fee),0) AS platform_fees,
+      coalesce(sum(seller_net_amount) FILTER(WHERE funds_status='RELEASED'),0) AS seller_received,
       coalesce(sum(held),0) AS held,coalesce(sum(refunded),0) AS refunded,
       coalesce(sum(applied),0) AS applied,coalesce(sum(forfeited),0) AS forfeited FROM filtered`,
         args,

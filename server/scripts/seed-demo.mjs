@@ -353,7 +353,7 @@ try {
           if (kind === "PAID") {
             // Phiên mẫu lịch sử đã cộng người bán ở dưới, không giải ngân lần nữa.
             await db.query(
-              "UPDATE orders SET funds_status='RELEASED',funds_released_at=$2 WHERE id=$1",
+              "UPDATE orders SET funds_status='RELEASED',platform_fee_bps=0,funds_released_at=$2 WHERE id=$1",
               [orderId, paidAt],
             );
             const funded = await one(

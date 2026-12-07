@@ -10,7 +10,7 @@ export const findWallet = async (userId) => ({
   ...(await one(pool, "SELECT * FROM wallets WHERE user_id=$1", [userId])),
   ...(await one(
     pool,
-    "SELECT coalesce(sum(total_amount) FILTER(WHERE buyer_id=$1),0) AS purchase_held,coalesce(sum(total_amount) FILTER(WHERE seller_id=$1),0) AS sales_pending FROM orders WHERE funds_status='HELD' AND (buyer_id=$1 OR seller_id=$1)",
+    "SELECT coalesce(sum(total_amount) FILTER(WHERE buyer_id=$1),0) AS purchase_held,coalesce(sum(seller_net_amount) FILTER(WHERE seller_id=$1),0) AS sales_pending,coalesce(sum(platform_fee_amount) FILTER(WHERE seller_id=$1),0) AS sales_pending_fees FROM orders WHERE funds_status='HELD' AND (buyer_id=$1 OR seller_id=$1)",
     [userId],
   )),
   transactions: (

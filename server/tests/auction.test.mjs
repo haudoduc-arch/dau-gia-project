@@ -153,7 +153,7 @@ test("settlement refunds losers exactly once and payment applies winner deposit 
   ]);
   assert.equal(
     (await one(pool, "SELECT balance FROM wallets WHERE user_id=$1", [ids.seller])).balance,
-    "11050000",
+    "10997500",
   );
   assert.equal(
     (await one(pool, "SELECT count(*)::int AS n FROM payments WHERE order_id=$1", [order.id])).n,

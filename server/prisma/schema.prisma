@@ -66,6 +66,7 @@ enum PaymentStatus {
 
 /// Tài khoản: Lưu người sử dụng hệ thống. Một người dùng thông thường có thể vừa mua vừa bán. Quản trị viên được duyệt phiên, xác minh tài khoản và xem báo cáo.
 model User {
+  platformFees                 PlatformFee[]
   walletTopups                 WalletTopup[]
   auctionRemindersEnabled      Boolean              @default(true) @map("auction_reminders_enabled")
   deliveryEvents               OrderDeliveryEvent[]
@@ -386,6 +387,11 @@ model AuctionModerationReview {
 
 /// Đơn hàng sau đấu giá: Khi phiên kết thúc có người thắng, hệ thống tạo một đơn hàng gắn với đúng phiên đó. Đơn ghi người mua, người bán, giá thắng và hạn thanh toán.
 model Order {
+  /// 500 basis points = 5%; số tiền phí/thực nhận do PostgreSQL tính, client không sửa được.
+  platformFeeBps       Int                        @default(500) @map("platform_fee_bps")
+  platformFeeAmount    Decimal                    @default(dbgenerated()) @map("platform_fee_amount") @db.Decimal(18, 0)
+  sellerNetAmount      Decimal                    @default(dbgenerated()) @map("seller_net_amount") @db.Decimal(18, 0)
+  platformFee          PlatformFee?
   /// Tiền đơn mới giữ tới khi nhận hàng; đơn PAID cũ đã cộng người bán được giữ RELEASED.
   fundsStatus          String                     @default("NOT_PAID") @map("funds_status") @db.VarChar(20)
   fundsHeldAt          DateTime?                  @map("funds_held_at") @db.Timestamptz
@@ -419,6 +425,21 @@ model Order {
   @@index([sellerId, status, createdAt])
   @@index([sellerId, fundsStatus], map: "orders_seller_funds")
   @@map("orders")
+}
+
+/// Phí sàn đã thu từ người bán lúc giải ngân; một đơn chỉ có một bản ghi, tách khỏi ví admin.
+model PlatformFee {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId   String   @unique @map("order_id") @db.Uuid
+  sellerId  String   @map("seller_id") @db.Uuid
+  amount    Decimal  @db.Decimal(18, 0)
+  rateBps   Int      @map("rate_bps")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  seller    User     @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+
+  @@index([sellerId, createdAt(sort: Desc)], map: "platform_fees_seller_time")
+  @@map("platform_fees")
 }
 
 /// Vé xác nhận từng lần thanh toán: bí mật chỉ gửi trong email, dùng một lần cho đúng người mua/đơn/số tiền.

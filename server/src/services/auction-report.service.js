@@ -52,6 +52,8 @@ export function reportCsv(items) {
     "Cọc hoàn",
     "Cọc khấu trừ",
     "Cọc mất",
+    "Phí sàn đã thu VND",
+    "Thực nhận người bán VND",
   ];
   return (
     "\uFEFF" +
@@ -73,6 +75,8 @@ export function reportCsv(items) {
         a.refunded,
         a.applied,
         a.forfeited,
+        a.collected_fee,
+        a.funds_status === "RELEASED" ? a.seller_net_amount : "Chưa giải ngân",
       ]),
     ]
       .map((row) => row.map(cell).join(","))

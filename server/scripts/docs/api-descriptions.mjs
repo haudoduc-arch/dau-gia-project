@@ -27,7 +27,7 @@ export const apiDescriptions = {
   "GET orders/:orderId/delivery":
     "Các bên của đơn và admin đọc thông tin nhận/gửi hàng cùng lịch sử; không công khai địa chỉ.",
   "POST orders/:orderId/delivery":
-    "Sau thanh toán: người mua ADDRESS/RECEIVE; người bán SHIP. RECEIVE của người mua giải ngân tiền HELD, cộng ví người bán và ghi SALE cùng transaction. Gọi lặp không cộng tiền hoặc ghi lịch sử trùng; đơn cũ RELEASED không cộng lại.",
+    "Sau thanh toán: người mua ADDRESS/RECEIVE; người bán SHIP. RECEIVE giải ngân HELD: cộng tiền thực nhận sau phí 5%, ghi SALE và platform_fees cùng transaction. Người mua không trả thêm; đơn cũ RELEASED không cộng hoặc thu lại.",
   "GET locations/reverse":
     "Tra tên khu vực gần vị trí GPS, giữ nguyên tọa độ gốc để lọc khoảng cách; không ghi DB.",
   "GET locations/search":

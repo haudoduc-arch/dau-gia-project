@@ -76,6 +76,9 @@ export async function findAdminStatistics() {
     pool,
     `SELECT (SELECT count(*)::int FROM users) AS users,(SELECT count(*)::int FROM auctions) AS auctions,(SELECT count(*)::int FROM bids) AS bids,(SELECT coalesce(sum(total_amount),0) FROM orders WHERE status='PAID') AS sales,(SELECT count(*)::int FROM auctions WHERE approval_status='PENDING') AS pending,(SELECT count(*)::int FROM auctions WHERE approval_status='APPROVED' AND start_time<=now() AND end_time>now() AND status<>'CANCELLED') AS live`,
   );
+  stats.platform_fees = (
+    await one(pool, "SELECT coalesce(sum(amount),0) AS total FROM platform_fees")
+  ).total;
   stats.daily = (
     await pool.query(`SELECT to_char(calendar.day,'DD/MM') AS day,coalesce(sum(o.total_amount),0) AS amount
     FROM generate_series(date_trunc('day',now() AT TIME ZONE 'Asia/Ho_Chi_Minh')-interval '6 days',date_trunc('day',now() AT TIME ZONE 'Asia/Ho_Chi_Minh'),interval '1 day') AS calendar(day)

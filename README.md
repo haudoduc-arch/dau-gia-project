@@ -12,6 +12,6 @@ Không cần cài Node.js/PostgreSQL trên máy hoặc tạo DB tay. Docker tự
 
 Muốn chỉ chạy DB để phát triển BE bằng npm: `docker compose stop api` rồi `docker compose up -d db`. Không chạy hai API cùng cổng.
 
-Bắt đầu đọc tại [mục lục tài liệu](./Docs/README.md). Nếu cần đưa vào báo cáo, mở [ERD và chi tiết 23 bảng](./Docs/04-CO-SO-DU-LIEU.md). Cách chạy local và tài khoản mẫu nằm trong [hướng dẫn phát triển](./Docs/02-PHAT-TRIEN.md).
+Bắt đầu đọc tại [mục lục tài liệu](./Docs/README.md). Nếu cần đưa vào báo cáo, mở [ERD và chi tiết 24 bảng](./Docs/04-CO-SO-DU-LIEU.md). Cách chạy local và tài khoản mẫu nằm trong [hướng dẫn phát triển](./Docs/02-PHAT-TRIEN.md).
 
 Trong server: npm ci; npm run db:migrate:deploy; npm run db:seed; npm run dev. Cần PostgreSQL và file .env theo hướng dẫn. Kiểm tra: npm run format:check, npm run check, npm test.

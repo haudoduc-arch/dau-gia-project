@@ -73,10 +73,16 @@ export async function updateDelivery(id, user, input) {
         const wallet = await one(
           db,
           "UPDATE wallets SET balance=balance+$2,updated_at=now() WHERE user_id=$1 RETURNING user_id",
-          [o.seller_id, o.total_amount],
+          [o.seller_id, o.seller_net_amount],
         );
         if (!wallet) fail(409, "Không tìm thấy ví người bán để giải ngân.");
-        await ledger(db, o.seller_id, o.auction_id, "SALE", o.total_amount);
+        await ledger(db, o.seller_id, o.auction_id, "SALE", o.seller_net_amount);
+        // Sổ phí riêng của hệ thống; không cộng phí vào ví admin hay trừ người mua lần nữa.
+        if (o.platform_fee_bps > 0)
+          await db.query(
+            "INSERT INTO platform_fees(order_id,seller_id,amount,rate_bps) VALUES($1,$2,$3,$4)",
+            [id, o.seller_id, o.platform_fee_amount, o.platform_fee_bps],
+          );
         await db.query(
           "UPDATE orders SET funds_status='RELEASED',funds_released_at=clock_timestamp() WHERE id=$1",
           [id],
@@ -86,7 +92,7 @@ export async function updateDelivery(id, user, input) {
           o.seller_id,
           "SALE",
           "Đã nhận tiền bán hàng",
-          `Người mua đã nhận hàng. Ví được cộng ${o.total_amount} VND.`,
+          `Người mua đã nhận hàng. Giá bán ${o.total_amount} VND, phí sàn ${o.platform_fee_bps / 100}% là ${o.platform_fee_amount} VND. Ví thực nhận ${o.seller_net_amount} VND.`,
           { orderId: id, auctionId: o.auction_id },
         );
       }

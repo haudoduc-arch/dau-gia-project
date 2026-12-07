@@ -126,13 +126,13 @@ Nếu chuyển thành hệ thống đấu giá tài sản theo quy trình pháp 
 - Đăng nhập/đăng ký có nút hiện/ẩn mật khẩu. Chi tiết sản phẩm có ảnh lớn và chuyển ảnh trong hộp thoại.
 - Ô tiền ở form đăng bán và trả giá dùng định dạng VND như ví. Giá gửi lên API vẫn là chuỗi số nguyên; ô trả giá vẫn kiểm tra mức tối thiểu và bước giá, kể cả giá khởi điểm không phải số tròn.
 
-Bộ test hiện có 47 test BE, 6 unit test FE và 23 kịch bản trình duyệt. Các kịch bản bảo vệ bố cục, số tiền, sửa/gửi duyệt lại, giao nhận và đếm ngược khi bị giới hạn đăng nhập. Kiểm thử local không thay thế việc kiểm tra cấu hình, email, kho ảnh hoặc cổng thanh toán thật trên môi trường deploy.
+Bộ test hiện có 50 test BE, 6 unit test FE và 23 kịch bản trình duyệt. Các kịch bản bảo vệ bố cục, số tiền, sửa/gửi duyệt lại, giao nhận và đếm ngược khi bị giới hạn đăng nhập. Kiểm thử local không thay thế việc kiểm tra cấu hình, email, kho ảnh hoặc cổng thanh toán thật trên môi trường deploy.
 
 ### Đối chiếu với năm nhóm yêu cầu thực hành
 
 | Nhóm yêu cầu           | Đã có trong source                                                                                                 | Phần cần tiếp tục                                                                                               |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| Phân tích và thiết kế  | Các vai trò mua/bán/quản trị, luồng nghiệp vụ, kiến trúc MVC/Duck, ERD và chi tiết 21 bảng.                        | Bổ sung đặc tả khi mở rộng email, giao nhận hoặc tranh chấp; không coi các phần này đã triển khai.              |
+| Phân tích và thiết kế  | Các vai trò mua/bán/quản trị, luồng nghiệp vụ, kiến trúc MVC/Duck, ERD và chi tiết 24 bảng.                        | Bổ sung đặc tả khi mở rộng email, giao nhận hoặc tranh chấp; không coi các phần này đã triển khai.              |
 | Sản phẩm và phiên      | Đăng sản phẩm, ảnh, địa điểm, giá/cọc, thời gian, duyệt và hủy theo điều kiện.                                     | Đã có sửa/gửi duyệt lại đầy đủ; có thể mở rộng lưu nháp và dọn ảnh không dùng.                                  |
 | Đấu giá trực tiếp      | Countdown, Socket.IO, lịch sử, kiểm tra bước giá, khóa DB, chống yêu cầu trùng và phục hồi kết nối.                | Đánh giá tải HTTP/WebSocket có đo độ trễ ở quy mô lớn hơn.                                                      |
 | Thanh toán và quản trị | Ví demo, VNPAY Sandbox, giữ/trừ/hoàn cọc, trả đơn, xét duyệt, thống kê và CSV.                                     | Đã có giao nhận và quản trị phân trang; có thể mở rộng API vận chuyển và khiếu nại.                             |
@@ -238,3 +238,9 @@ Chính sách mới áp dụng cho tài khoản đăng ký mới sau khi triển 
 Đóng/tải lại màn hình thì nhập email/mật khẩu ở Login để cấp vé mới và tiếp tục; chưa có email hợp lệ vẫn không được cấp phiên. API pending/prepare nhận verificationToken/currentPassword; pending/sync thêm idToken. Vé không dùng được tại auth/me hoặc làm bearer token. Các API email cũ có bearer vẫn phục vụ tài khoản cũ đang đăng nhập. Quên mật khẩu bằng mã email hợp lệ cũng chứng minh quyền dùng hộp thư, nhưng vẫn không cấp quyền admin.
 
 Không lưu mật khẩu hoặc vé email trong localStorage. Test BE kiểm không tạo phiên trước email, vé không được dùng như session, vé hết hiệu lực khi xong, admin không duyệt sớm và tài khoản cũ vẫn login được. E2E mô phỏng thư Google, kiểm không có session trước email và sau sync cho tới khi người dùng bấm login, rồi kiểm gate admin và được duyệt.
+
+## Phí sàn của người bán
+
+Phí người bán là **5% giá thắng**, khấu trừ khi người mua xác nhận đã nhận hàng và hệ thống giải ngân. Người mua vẫn trả đúng giá thắng, tiền cọc được khấu trừ; không trả thêm phí này. Ví dụ giá thắng 500.000₫ → phí 25.000₫ → ví người bán nhận 475.000₫. Phí làm tròn đến 1₫, phần 0,5 trở lên làm tròn lên. Đơn thua/hủy/quá hạn không thu phí thành công.
+
+Các đơn chưa giải ngân khi nâng cấp dùng mức 5%; đơn đã giải ngân giữ nguyên mức 0% cũ, không truy thu. Phiên bản này chưa hỗ trợ người bán tự sửa tỷ lệ. UI hiển thị giá bán, phí và tiền thực nhận trước giao dịch; admin xem riêng phí đã thu, không gộp với tổng người mua thanh toán.

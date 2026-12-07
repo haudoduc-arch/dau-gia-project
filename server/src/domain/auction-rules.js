@@ -12,6 +12,8 @@ export const AUCTION_RULES = Object.freeze({
   increment: "MULTIPLES_FROM_STARTING_PRICE",
   tieBreak: "FIRST_ACCEPTED_DATABASE_SEQUENCE",
   paymentWindowHours: 24,
+  sellerFeeBasisPoints: 500,
+  sellerFeeCollection: "ON_DELIVERY_CONFIRMATION",
   loserRefund: "INTERNAL_WALLET_ON_SETTLEMENT",
   unpaidWinner: "DEPOSIT_TO_SELLER",
   reserve: "STARTING_PRICE",

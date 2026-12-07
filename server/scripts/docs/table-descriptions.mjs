@@ -20,6 +20,7 @@ export const tableOrder = [
   "order_payment_confirmations",
   "order_delivery_events",
   "payments",
+  "platform_fees",
   "payment_events",
   "wallet_transactions",
   "wallet_topups",
@@ -28,6 +29,18 @@ export const tableOrder = [
 ];
 
 export const tables = {
+  platform_fees: {
+    label: "Sổ phí sàn đã thu",
+    group: "Tiền và đơn hàng",
+    purpose:
+      "Ghi phí người bán khi người mua xác nhận nhận hàng và đơn được giải ngân. Mỗi đơn chỉ một dòng; không phải ví của admin, không phải khoản phí thu thêm từ người mua.",
+    important: ["order_id", "seller_id", "amount", "rate_bps", "created_at"],
+    notes: [
+      "Mặc định 500 basis points = 5% giá thắng, làm tròn VND 0,5 lên 1. Tiền thực nhận người bán + phí = tổng tiền đơn.",
+      "Chỉ INSERT cùng transaction cộng tiền thực nhận/SALE và đổi HELD → RELEASED. Đơn chưa nhận hàng hoặc hủy/quá hạn không tạo phí; đơn đã giải ngân trước migration được giữ mức 0%, không truy thu.",
+      "order_id UNIQUE chống thu trùng. Tổng amount của bảng mới là phí sàn đã thu; số phí tính sẵn ở orders trước giải ngân chỉ là dự kiến.",
+    ],
+  },
   order_payment_confirmations: {
     label: "Xác nhận email từng đơn thanh toán",
     group: "Tiền và đơn hàng",
@@ -375,6 +388,16 @@ const common = {
  */
 export function describeColumn(table, column) {
   const specific = {
+    "orders.platform_fee_bps":
+      "Tỷ lệ phí chốt theo đơn: 500 = 5%. Mặc định 500 cho đơn mới/chưa giải ngân; đơn đã giải ngân trước migration giữ 0.",
+    "orders.platform_fee_amount":
+      "Phí dự kiến bằng 5% giá thắng theo tỷ lệ chốt của đơn; PostgreSQL tự tính, làm tròn đến 1 VND; client không ghi đè. Chỉ được thu khi có bản ghi platform_fees lúc giải ngân.",
+    "orders.seller_net_amount":
+      "Tiền thực nhận của người bán = total_amount − platform_fee_amount; DB tự tính chính xác, không chấp nhận giá trị do client gửi.",
+    "platform_fees.rate_bps":
+      "Tỷ lệ phí đã áp dụng tại lúc giải ngân: 500 basis points tương đương 5%.",
+    "platform_fees.amount":
+      "Số tiền phí sàn thực tế đã thu từ phần tiền bán, không thu thêm người mua.",
     "orders.funds_status":
       "Trạng thái tiền đơn: NOT_PAID, HELD (hệ thống giữ), RELEASED (đã cộng ví người bán). Tách biệt tiền cọc wallets.locked.",
     "orders.funds_held_at": "Thời điểm người mua thanh toán và hệ thống bắt đầu giữ tổng tiền đơn.",

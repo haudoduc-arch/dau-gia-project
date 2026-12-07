@@ -276,7 +276,8 @@ test("delivery enforces payment, roles and order transitions, protects address a
     assert.equal(after.locked, before.locked);
     assert.equal(
       BigInt(after.balance),
-      BigInt(before.balance) + (before.user_id === seller.id ? BigInt(order.total_amount) : 0n),
+      BigInt(before.balance) +
+        (before.user_id === seller.id ? BigInt(order.seller_net_amount) : 0n),
     );
   }
   assert.equal(detail.funds_status, "RELEASED");
@@ -295,7 +296,7 @@ test("legacy paid orders marked RELEASED do not credit the seller again on recei
   const { a } = await listing("legacy released delivery");
   const id = randomUUID();
   await pool.query(
-    "INSERT INTO orders(id,auction_id,buyer_id,seller_id,total_amount,status,funds_status,funds_released_at,updated_at) VALUES($1,$2,$3,$4,100000,'PAID','RELEASED',now(),now())",
+    "INSERT INTO orders(id,auction_id,buyer_id,seller_id,total_amount,status,funds_status,platform_fee_bps,funds_released_at,updated_at) VALUES($1,$2,$3,$4,100000,'PAID','RELEASED',0,now(),now())",
     [id, a.id, buyer.id, seller.id],
   );
   const before = await one(pool, "SELECT balance FROM wallets WHERE user_id=$1", [seller.id]);
