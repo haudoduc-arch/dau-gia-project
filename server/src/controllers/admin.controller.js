@@ -13,6 +13,14 @@ import { z } from "zod";
 import { endpoint } from "../utils/endpoint.js";
 import { uuid } from "../validators/common.validator.js";
 import * as adminService from "../services/admin.service.js";
+/** POST admin/auctions/:auctionId/quality: admin xác minh/thu hồi tick chất lượng, độc lập với duyệt đăng bán. */
+export const reviewQuality = endpoint((req) =>
+  adminService.reviewQuality(
+    uuid.parse(req.params.auctionId),
+    req.user.id,
+    z.object({ verified: z.boolean(), reason: z.string().trim().min(1).max(2000) }).parse(req.body),
+  ),
+);
 
 /**
  * GET /api/admin/auctions: Xem các phiên gần nhất để quản trị và xét duyệt.

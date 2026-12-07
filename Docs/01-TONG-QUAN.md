@@ -70,7 +70,7 @@ Nếu mất kết nối, giao diện báo trạng thái và tự đồng bộ l�
 ## Những màn hình đã có
 
 - **Khám phá:** tìm sản phẩm, lọc theo danh mục/trạng thái, chọn vị trí và bán kính 0,1–500 km, sắp xếp gần nhất.
-- **Đăng bán:** tạo hoặc sửa/gửi duyệt lại khi còn đủ điều kiện, tải ảnh từ máy lên Cloudinary, chọn địa điểm giao nhận và thiết lập điều kiện phiên. Sản phẩm đã duyệt có biểu tượng tick xanh trên ảnh; biểu tượng thể hiện đã duyệt đăng bán, không phải chứng nhận chất lượng.
+- **Đăng bán:** tạo hoặc sửa/gửi duyệt lại khi còn đủ điều kiện, tải ảnh từ máy lên Cloudinary, chọn địa điểm giao nhận và thiết lập điều kiện phiên. Người bán có thể yêu cầu xác minh chất lượng. Duyệt đăng bán chỉ cho phép hiển thị; admin phải xác minh chất lượng riêng thì ảnh mới có tick xanh.
 - **Chi tiết sản phẩm:** ảnh, mô tả, thông số, quy chế, đồng hồ, giá, lịch sử, kết quả và sản phẩm liên quan.
 - **Hồ sơ:** tài khoản, ví/cọc, phiên đã tham gia, phiên đã bán, đơn hàng, lịch sử trả giá và danh sách đã lưu.
 - **Quản trị:** tìm tên/email/người bán, lọc trạng thái/thời hạn và phân trang toàn DB; duyệt/xác minh, kết quả đấu giá, thống kê dòng tiền, xuất CSV và đối chiếu nạp online.
@@ -126,7 +126,7 @@ Nếu chuyển thành hệ thống đấu giá tài sản theo quy trình pháp 
 - Đăng nhập/đăng ký có nút hiện/ẩn mật khẩu. Chi tiết sản phẩm có ảnh lớn và chuyển ảnh trong hộp thoại.
 - Ô tiền ở form đăng bán và trả giá dùng định dạng VND như ví. Giá gửi lên API vẫn là chuỗi số nguyên; ô trả giá vẫn kiểm tra mức tối thiểu và bước giá, kể cả giá khởi điểm không phải số tròn.
 
-Bộ test hiện có 50 test BE, 6 unit test FE và 23 kịch bản trình duyệt. Các kịch bản bảo vệ bố cục, số tiền, sửa/gửi duyệt lại, giao nhận và đếm ngược khi bị giới hạn đăng nhập. Kiểm thử local không thay thế việc kiểm tra cấu hình, email, kho ảnh hoặc cổng thanh toán thật trên môi trường deploy.
+Bộ test hiện có 53 test BE, 6 unit test FE và 24 kịch bản trình duyệt. Các kịch bản bảo vệ bố cục, số tiền, sửa/gửi duyệt lại, giao nhận và đếm ngược khi bị giới hạn đăng nhập. Kiểm thử local không thay thế việc kiểm tra cấu hình, email, kho ảnh hoặc cổng thanh toán thật trên môi trường deploy.
 
 ### Đối chiếu với năm nhóm yêu cầu thực hành
 
@@ -168,7 +168,7 @@ Rút tiền và thanh toán tiền thật là phần mở rộng riêng. Vòng �
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Tài khoản               | Đăng ký/đăng nhập/đăng xuất, phiên dùng chung giữa tab, băm mật khẩu và token, phân quyền, giới hạn thử đăng nhập. Phiên hết hạn sau 7 ngày; chưa có cấp lại token riêng.                         |
 | Xác minh người tham gia | Admin cấp/thu hồi verified; BE kiểm lại trước cọc/bid. verified không phải xác thực email/số điện thoại/giấy tờ. Email có trạng thái riêng do Firebase và BE kiểm.                                |
-| Sản phẩm                | Đăng bán, upload Cloudinary khi có cấu hình, ảnh lớn, mô tả/thông số, vị trí, tick đã duyệt, tìm kiếm/danh mục/khoảng cách. Chưa có lưu nháp và dọn ảnh upload bị bỏ dở.                          |
+| Sản phẩm                | Đăng bán, upload Cloudinary khi có cấu hình, ảnh lớn, mô tả/thông số, vị trí, tick chất lượng đã xác minh, tìm kiếm/danh mục/khoảng cách/chất lượng. Chưa có lưu nháp và dọn ảnh upload bị bỏ dở. |
 | Phiên                   | Giá khởi điểm, bước giá, cọc, lịch bắt đầu/kết thúc; duyệt/từ chối; sửa và gửi duyệt lại trước khi có cọc/bid và trước khi mở công khai. Hủy hợp lệ có hoàn cọc.                                  |
 | Đấu giá                 | Trả tăng thủ công, kết thúc giờ cố định, chống tự trả giá, kiểm cọc/giá/giờ DB, khóa phiên và mã yêu cầu chống trùng. Không cam kết FIFO theo giờ bấm hoặc giờ tới Express.                       |
 | Realtime                | Sau commit gửi trực tiếp giá và bid công khai; FE bỏ event cũ/trùng, phát hiện khoảng thiếu, không để HTTP cũ hạ giá; reconnect và API dự phòng. Chưa có adapter nhiều instance/outbox bền vững.  |

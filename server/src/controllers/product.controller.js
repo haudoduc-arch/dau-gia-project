@@ -39,6 +39,11 @@ const parseProductInput = (body, { isCreate }) => {
   }
 
   const data = {};
+  if (isCreate || body.qualityRequested !== undefined) {
+    if (body.qualityRequested !== undefined && typeof body.qualityRequested !== "boolean")
+      return { error: "qualityRequested must be boolean." };
+    data.qualityRequested = body.qualityRequested ?? false;
+  }
   if (isCreate || body.name !== undefined) {
     if (typeof body.name !== "string" || !body.name.trim() || body.name.trim().length > 200) {
       return { error: "name must be a non-empty string of at most 200 characters." };
@@ -146,7 +151,16 @@ const parseProductFilters = (query) => {
     return { error, details: { order: error } };
   }
 
-  return { ...pagination, categoryId, search, sortBy, order };
+  if (query.qualityOnly !== undefined && !["true", "false"].includes(query.qualityOnly))
+    return { error: "qualityOnly must be true or false." };
+  return {
+    ...pagination,
+    categoryId,
+    search,
+    sortBy,
+    order,
+    qualityOnly: query.qualityOnly === "true",
+  };
 };
 
 /**

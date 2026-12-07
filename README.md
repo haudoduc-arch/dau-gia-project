@@ -15,3 +15,5 @@ Muốn chỉ chạy DB để phát triển BE bằng npm: `docker compose stop a
 Bắt đầu đọc tại [mục lục tài liệu](./Docs/README.md). Nếu cần đưa vào báo cáo, mở [ERD và chi tiết 24 bảng](./Docs/04-CO-SO-DU-LIEU.md). Cách chạy local và tài khoản mẫu nằm trong [hướng dẫn phát triển](./Docs/02-PHAT-TRIEN.md).
 
 Trong server: npm ci; npm run db:migrate:deploy; npm run db:seed; npm run dev. Cần PostgreSQL và file .env theo hướng dẫn. Kiểm tra: npm run format:check, npm run check, npm test.
+
+Phân công feature cho nhóm 3 người: [07 — Phân công công việc](./Docs/07-PHAN-CONG-CONG-VIEC.md).

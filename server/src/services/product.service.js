@@ -12,9 +12,17 @@ import {
   updateProductRecord,
 } from "../repositories/product.repository.js";
 
-export const getActiveProducts = async ({ page, limit, categoryId, search, sortBy, order }) => {
+export const getActiveProducts = async ({
+  page,
+  limit,
+  categoryId,
+  search,
+  sortBy,
+  order,
+  qualityOnly,
+}) => {
   const skip = (page - 1) * limit;
-  const filters = { categoryId, search };
+  const filters = { categoryId, search, qualityOnly };
   const [items, total] = await Promise.all([
     findActiveProducts({ ...filters, skip, take: limit, sortBy, order }),
     countActiveProducts(filters),

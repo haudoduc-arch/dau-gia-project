@@ -2,6 +2,8 @@
  * Mô tả địa chỉ API theo thao tác người dùng; dùng khi xuất danh sách API và chú thích controller.
  */
 export const apiDescriptions = {
+  "POST admin/auctions/:auctionId/quality":
+    "Admin xác minh/thu hồi chất lượng sau duyệt đăng bán, chỉ khi người bán đã yêu cầu; ghi người kiểm, thời điểm, ghi chú và thông báo. Duyệt đăng không tự cấp tick.",
   "POST orders/:orderId/payment-email":
     "Gửi link EMAIL_SIGNIN Firebase cho từng đơn chờ trả: vé 10 phút gắn người mua/email/số tiền, không trả vé bí mật qua API. Gửi lại hủy link cũ, chờ 60 giây và tối đa 5 lượt/15 phút/tài khoản.",
   "POST orders/:orderId/payment-email/details":

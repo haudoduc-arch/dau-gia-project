@@ -119,10 +119,12 @@ export const tables = {
     group: "Sản phẩm",
     purpose:
       "Mô tả món hàng được bán: tên, tình trạng, câu chuyện, thông số và cách giao nhận. Giá và lịch đấu giá nằm ở bảng auctions để tách thông tin món hàng khỏi điều kiện của phiên.",
-    important: ["name", "status"],
+    important: ["name", "status", "quality_requested", "quality_verified"],
     notes: [
       "ACTIVE là sản phẩm đang sử dụng; ARCHIVED là đã lưu trữ.",
       "specifications chứa các thông số như chất liệu, kích thước, xuất xứ và phụ kiện.",
+      "quality_requested chỉ là yêu cầu của người bán. Duyệt đăng bán không tự cấp tick; admin xác minh riêng mới đặt quality_verified=true và ghi người kiểm tra, thời điểm, ghi chú.",
+      "Sửa sản phẩm xóa kết quả chất lượng cũ để kiểm tra lại. Sản phẩm cũ mặc định chưa xác minh; bộ lọc chất lượng chỉ lấy quality_verified=true.",
     ],
   },
   product_images: {
@@ -131,7 +133,9 @@ export const tables = {
     purpose:
       "Mỗi dòng là một ảnh của sản phẩm. Một sản phẩm có thể có nhiều ảnh; số thứ tự giúp giao diện hiển thị ảnh đúng vị trí.",
     important: ["image_url", "sort_order"],
-    notes: ["Hiện lưu đường dẫn ảnh, chưa có dịch vụ tải file ảnh lên máy chủ."],
+    notes: [
+      "BE kiểm tra và ký upload ảnh lên Cloudinary; bảng lưu URL trả về và thứ tự hiển thị. Không lưu dữ liệu nhị phân hoặc khóa Cloudinary trong DB.",
+    ],
   },
   auctions: {
     label: "Phiên đấu giá",
@@ -388,6 +392,16 @@ const common = {
  */
 export function describeColumn(table, column) {
   const specific = {
+    "products.quality_requested":
+      "Người bán tích yêu cầu admin xác minh chất lượng; không chứng minh sản phẩm đã đạt chất lượng.",
+    "products.quality_verified":
+      "Chỉ true sau thao tác xác minh chất lượng riêng của admin. Duyệt đăng bán thông thường không cấp cờ này; là điều kiện hiển thị tick xanh/lọc chất lượng.",
+    "products.quality_reviewed_at":
+      "Lần admin kiểm tra chất lượng gần nhất, gồm xác minh hoặc từ chối/thu hồi; sửa sản phẩm đưa về trống.",
+    "products.quality_reviewer_id":
+      "User admin thực hiện kết quả chất lượng gần nhất; liên kết users, khác với người duyệt phiên đăng bán.",
+    "products.quality_review_note":
+      "Ghi chú kết quả xác minh chất lượng; sản phẩm được sửa phải kiểm lại, nên xóa ghi chú/kết quả cũ.",
     "orders.platform_fee_bps":
       "Tỷ lệ phí chốt theo đơn: 500 = 5%. Mặc định 500 cho đơn mới/chưa giải ngân; đơn đã giải ngân trước migration giữ 0.",
     "orders.platform_fee_amount":

@@ -66,6 +66,7 @@ enum PaymentStatus {
 
 /// Tài khoản: Lưu người sử dụng hệ thống. Một người dùng thông thường có thể vừa mua vừa bán. Quản trị viên được duyệt phiên, xác minh tài khoản và xem báo cáo.
 model User {
+  qualityReviews               Product[]            @relation("ProductQualityReviewer")
   platformFees                 PlatformFee[]
   walletTopups                 WalletTopup[]
   auctionRemindersEnabled      Boolean              @default(true) @map("auction_reminders_enabled")
@@ -169,22 +170,29 @@ model Category {
 
 /// Sản phẩm: Mô tả món hàng được bán: tên, tình trạng, câu chuyện, thông số và cách giao nhận. Giá và lịch đấu giá nằm ở bảng auctions để tách thông tin món hàng khỏi điều kiện của phiên.
 model Product {
+  /// Người bán chỉ yêu cầu; chỉ admin xác minh riêng mới có tick chất lượng.
+  qualityRequested  Boolean       @default(false) @map("quality_requested")
+  qualityVerified   Boolean       @default(false) @map("quality_verified")
+  qualityReviewedAt DateTime?     @map("quality_reviewed_at") @db.Timestamptz
+  qualityReviewerId String?       @map("quality_reviewer_id") @db.Uuid
+  qualityReviewNote String        @default("") @map("quality_review_note") @db.VarChar(2000)
+  qualityReviewer   User?         @relation("ProductQualityReviewer", fields: [qualityReviewerId], references: [id], onDelete: SetNull)
   /// Địa điểm giao nhận công khai do người bán chọn, không phải địa chỉ riêng của người mua.
-  locationLabel  String?       @map("location_label") @db.VarChar(300)
-  latitude       Float?
-  longitude      Float?
-  specifications Json          @default("{}") @db.JsonB
-  story          String        @default("") @db.Text
-  shippingInfo   String        @default("") @map("shipping_info") @db.Text
-  id             String        @id @default(uuid()) @db.Uuid
-  sellerId       String        @map("seller_id") @db.Uuid
-  categoryId     String        @map("category_id") @db.Uuid
-  name           String        @db.VarChar(200)
-  condition      String        @db.VarChar(100)
-  description    String?       @db.Text
-  status         ProductStatus @default(ACTIVE)
-  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  locationLabel     String?       @map("location_label") @db.VarChar(300)
+  latitude          Float?
+  longitude         Float?
+  specifications    Json          @default("{}") @db.JsonB
+  story             String        @default("") @db.Text
+  shippingInfo      String        @default("") @map("shipping_info") @db.Text
+  id                String        @id @default(uuid()) @db.Uuid
+  sellerId          String        @map("seller_id") @db.Uuid
+  categoryId        String        @map("category_id") @db.Uuid
+  name              String        @db.VarChar(200)
+  condition         String        @db.VarChar(100)
+  description       String?       @db.Text
+  status            ProductStatus @default(ACTIVE)
+  createdAt         DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   seller   User           @relation(fields: [sellerId], references: [id], onDelete: Restrict)
   category Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
@@ -194,6 +202,7 @@ model Product {
   @@index([sellerId, createdAt])
   @@index([categoryId, status])
   @@index([status, createdAt])
+  @@index([qualityVerified, status], map: "products_quality_verified")
   @@map("products")
 }
 

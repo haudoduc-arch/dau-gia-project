@@ -13,6 +13,7 @@ export const endpoints = [
   ["GET", "admin/auctions/pending", getPendingAuctions, "admin"],
   ["GET", "admin/auctions/:auctionId", getAdminAuction, "admin"],
   ["POST", "admin/auctions/:auctionId/review", catalog.catalogReview, "admin"],
+  ["POST", "admin/auctions/:auctionId/quality", catalog.reviewQuality, "admin"],
   ["PATCH", "admin/auctions/:auctionId/moderation", catalog.catalogReview, "admin"],
   ["GET", "admin/users", catalog.listUsers, "admin"],
   ["POST", "admin/users/:userId/verify", catalog.verifyParticipant, "admin"],

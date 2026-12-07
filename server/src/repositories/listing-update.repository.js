@@ -39,7 +39,8 @@ export async function updateListing(id, user, input) {
       fail(422, "Danh mục không tồn tại hoặc đã ngừng sử dụng.");
     await db.query(
       `UPDATE products SET category_id=$2,name=$3,condition=$4,description=$5,
-      story=$6,shipping_info=$7,specifications=$8,location_label=$9,latitude=$10,longitude=$11,updated_at=now() WHERE id=$1`,
+      story=$6,shipping_info=$7,specifications=$8,location_label=$9,latitude=$10,longitude=$11,quality_requested=$12,
+      quality_verified=false,quality_reviewed_at=NULL,quality_reviewer_id=NULL,quality_review_note='',updated_at=now() WHERE id=$1`,
       [
         a.product_id,
         input.categoryId,
@@ -52,6 +53,7 @@ export async function updateListing(id, user, input) {
         input.location?.label ?? null,
         input.location?.latitude ?? null,
         input.location?.longitude ?? null,
+        input.qualityRequested ?? false,
       ],
     );
     await db.query("DELETE FROM product_images WHERE product_id=$1", [a.product_id]);

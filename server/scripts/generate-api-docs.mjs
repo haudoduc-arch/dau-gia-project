@@ -97,10 +97,18 @@ POST /api/auth/login
 Lấy categoryId thật từ GET categories. Tài khoản tạo là người bán; phiên mới cần được quản trị viên duyệt.
 
 \`\`\`json
-{"categoryId":"<UUID danh mục>","name":"Đồng hồ đã qua sử dụng","condition":"Hoạt động tốt","description":"Mô tả tình trạng và phụ kiện","images":["https://example.com/anh.jpg"],"startingPrice":"1000000","customIncrement":"50000","depositAmount":"100000","startTime":"2026-12-10T02:00:00.000Z","endTime":"2026-12-10T03:00:00.000Z"}
+{"categoryId":"<UUID danh mục>","name":"Đồng hồ đã qua sử dụng","condition":"Hoạt động tốt","description":"Mô tả tình trạng và phụ kiện","qualityRequested":true,"images":["https://example.com/anh.jpg"],"startingPrice":"1000000","customIncrement":"50000","depositAmount":"100000","startTime":"2026-12-10T02:00:00.000Z","endTime":"2026-12-10T03:00:00.000Z"}
 \`\`\`
 
 Gửi body trên đến POST auctions. Giờ kết thúc phải ở tương lai và sau giờ bắt đầu. Có thể bổ sung story, shippingInfo và specifications. URL ảnh trong ví dụ là chỗ thay bằng URL trả về từ upload, không phải ô nhập link trên UI.
+
+### Xác minh chất lượng độc lập với duyệt đăng bán
+
+Người bán gửi qualityRequested=true nếu muốn kiểm tra chất lượng; mặc định false. Yêu cầu không tự cấp tick. Admin duyệt đăng bán qua POST admin/auctions/:auctionId/review trước; sau đó POST admin/auctions/:auctionId/quality với {"verified":true,"reason":"Đã kiểm tra tình trạng và thông tin sản phẩm"}. Chỉ admin được cấp hoặc thu hồi, không cho phép khi chưa yêu cầu, chưa duyệt hoặc đã hủy. verified=false kèm lý do thu hồi tick nhưng không hủy duyệt đăng bán.
+
+Dữ liệu catalog/detail trả quality_requested, quality_verified, quality_reviewed_at và quality_review_note. UI chỉ hiện tick khi quality_verified=true. Sửa sản phẩm/phiên sẽ xóa kết quả chất lượng cũ để kiểm tra lại; trường qualityVerified gửi từ người bán không có quyền cấp tick.
+
+GET auctions?qualityOnly=true chỉ trả sản phẩm được xác minh chất lượng, kết hợp search/category/status/latitude/longitude/radiusKm trước phân trang. false hoặc bỏ tham số giữ mọi sản phẩm được phép xem. GET products cũng nhận qualityOnly=true|false theo bộ lọc MVC hiện tại.
 
 ### Upload ảnh trước khi tạo phiên
 

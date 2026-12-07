@@ -10,10 +10,11 @@ const publicListing = {
   OR: [{ auctions: { none: {} } }, { auctions: { some: { approvalStatus: "APPROVED" } } }],
 };
 
-const buildWhere = ({ categoryId, search }) => ({
+const buildWhere = ({ categoryId, search, qualityOnly }) => ({
   status: "ACTIVE",
   category: { isActive: true },
   AND: [publicListing],
+  ...(qualityOnly ? { qualityVerified: true } : {}),
   ...(categoryId ? { categoryId } : {}),
   ...(search
     ? {
@@ -38,9 +39,17 @@ const productSelection = {
   },
 };
 
-export const findActiveProducts = ({ categoryId, search, skip, take, sortBy, order }) =>
+export const findActiveProducts = ({
+  categoryId,
+  search,
+  skip,
+  take,
+  sortBy,
+  order,
+  qualityOnly,
+}) =>
   prisma.product.findMany({
-    where: buildWhere({ categoryId, search }),
+    where: buildWhere({ categoryId, search, qualityOnly }),
     include: productSelection,
     orderBy: [{ [sortBy]: order }, { id: "asc" }],
     skip,
@@ -63,7 +72,15 @@ export const findActiveProductById = (id) =>
 
 export const findActiveProductCategory = (categoryId) => findActiveCategoryById(categoryId);
 
-export const insertProduct = ({ sellerId, categoryId, name, condition, description, imageUrls }) =>
+export const insertProduct = ({
+  sellerId,
+  categoryId,
+  name,
+  condition,
+  description,
+  imageUrls,
+  qualityRequested = false,
+}) =>
   prisma.product.create({
     data: {
       sellerId,
@@ -71,6 +88,7 @@ export const insertProduct = ({ sellerId, categoryId, name, condition, descripti
       name,
       condition,
       description,
+      qualityRequested,
       images: {
         create: imageUrls.map((imageUrl, sortOrder) => ({ imageUrl, sortOrder })),
       },
@@ -94,6 +112,13 @@ export const findProductForUpdate = (id) =>
 
 export const updateProductRecord = (id, updates) => {
   const { imageUrls, ...data } = updates;
+  // API MVC cũ cũng thu hồi xác minh khi đổi nội dung; client không tự giữ được tick xanh.
+  Object.assign(data, {
+    qualityVerified: false,
+    qualityReviewedAt: null,
+    qualityReviewerId: null,
+    qualityReviewNote: "",
+  });
   if (imageUrls !== undefined) {
     data.images = {
       deleteMany: {},

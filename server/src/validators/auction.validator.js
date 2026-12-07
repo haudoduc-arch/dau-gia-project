@@ -10,6 +10,7 @@ export const auctionInput = z
     categoryId: uuid,
     name: z.string().trim().min(3).max(200),
     condition: z.string().min(1).max(100),
+    qualityRequested: z.boolean().default(false),
     description: z.string().max(20000).default(""),
     story: z.string().max(10000).default(""),
     shippingInfo: z.string().max(4000).default(""),

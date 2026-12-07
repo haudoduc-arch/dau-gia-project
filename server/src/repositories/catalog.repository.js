@@ -9,7 +9,7 @@ import { pageOf } from "../validators/common.validator.js";
 import { auctionPhase as phase } from "../domain/auction-state.js";
 import { nearbyInput } from "../validators/location.validator.js";
 
-export const selectAuction = `SELECT a.*,p.name,p.description,p.condition,p.seller_id,p.category_id,p.specifications,p.story,p.shipping_info,p.location_label,p.latitude,p.longitude,
+export const selectAuction = `SELECT a.*,p.name,p.description,p.condition,p.seller_id,p.category_id,p.specifications,p.story,p.shipping_info,p.location_label,p.latitude,p.longitude,p.quality_requested,p.quality_verified,p.quality_reviewed_at,p.quality_review_note,
  c.name AS category,s.full_name AS seller,s.verified AS seller_verified,
  (SELECT image_url FROM product_images WHERE product_id=p.id ORDER BY sort_order LIMIT 1) AS image,
  (SELECT count(*)::int FROM bids WHERE auction_id=a.id) AS bid_count,
@@ -29,6 +29,8 @@ export async function listAuctions(url) {
     .enum(["ending", "newest", "price-low", "price-high", "bids", "nearest"])
     .parse(url.searchParams.get("sort") || "ending");
   const nearby = nearbyInput(url);
+  const qualityOnly =
+    z.enum(["true", "false"]).parse(url.searchParams.get("qualityOnly") ?? "false") === "true";
   if (sort === "nearest" && !nearby) fail(422, "Chọn vị trí trước khi sắp xếp gần nhất.");
   const distance = `CASE WHEN $4::float8 IS NOT NULL AND p.latitude IS NOT NULL AND p.longitude IS NOT NULL THEN
     6371.0088 * acos(least(1.0,greatest(-1.0,
@@ -38,7 +40,7 @@ export async function listAuctions(url) {
   const category = url.searchParams.get("category");
   if (category) z.string().uuid().parse(category);
   const search = (url.searchParams.get("search") || "").trim().slice(0, 200);
-  const where = `a.approval_status='APPROVED' AND a.status<>'CANCELLED' AND (p.name ILIKE $1 OR p.description ILIKE $1) AND ($2::uuid IS NULL OR p.category_id=$2) AND ($3='ALL' OR ($3='ACTIVE' AND a.start_time<=now() AND a.end_time>now()) OR ($3='SCHEDULED' AND a.start_time>now()) OR ($3='ENDED' AND a.end_time<=now())) AND ($6::float8 IS NULL OR (${distance}) <= $6::float8)`;
+  const where = `a.approval_status='APPROVED' AND a.status<>'CANCELLED' AND (p.name ILIKE $1 OR p.description ILIKE $1) AND ($2::uuid IS NULL OR p.category_id=$2) AND ($3='ALL' OR ($3='ACTIVE' AND a.start_time<=now() AND a.end_time>now()) OR ($3='SCHEDULED' AND a.start_time>now()) OR ($3='ENDED' AND a.end_time<=now())) AND ($6::float8 IS NULL OR (${distance}) <= $6::float8) AND (NOT $7::boolean OR p.quality_verified)`;
   const args = [
     `%${search}%`,
     category,
@@ -46,6 +48,7 @@ export async function listAuctions(url) {
     nearby?.latitude ?? null,
     nearby?.longitude ?? null,
     nearby?.radiusKm ?? null,
+    qualityOnly,
   ];
   const total = await one(
     pool,
@@ -64,7 +67,7 @@ export async function listAuctions(url) {
   }[sort];
   const rows = (
     await pool.query(
-      `${selectAuction.replace("SELECT a.*", `SELECT (${distance}) AS distance_km,a.*`)} WHERE ${where} ORDER BY ${order},a.id LIMIT $7 OFFSET $8`,
+      `${selectAuction.replace("SELECT a.*", `SELECT (${distance}) AS distance_km,a.*`)} WHERE ${where} ORDER BY ${order},a.id LIMIT $8 OFFSET $9`,
       [...args, limit, (page - 1) * limit],
     )
   ).rows;
@@ -93,7 +96,7 @@ export async function insertCatalogAuction(userId, input) {
       fail(422, "Danh mục không tồn tại.");
     const product = await one(
       db,
-      "INSERT INTO products(id,seller_id,category_id,name,condition,description,specifications,story,shipping_info,location_label,latitude,longitude,updated_at) VALUES(gen_random_uuid(),$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,now()) RETURNING *",
+      "INSERT INTO products(id,seller_id,category_id,name,condition,description,specifications,story,shipping_info,location_label,latitude,longitude,quality_requested,updated_at) VALUES(gen_random_uuid(),$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,now()) RETURNING *",
       [
         userId,
         input.categoryId,
@@ -106,6 +109,7 @@ export async function insertCatalogAuction(userId, input) {
         input.location?.label ?? null,
         input.location?.latitude ?? null,
         input.location?.longitude ?? null,
+        input.qualityRequested ?? false,
       ],
     );
     for (let i = 0; i < input.images.length; i++)
