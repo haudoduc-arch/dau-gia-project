@@ -27,7 +27,7 @@ export const apiDescriptions = {
   "GET orders/:orderId/delivery":
     "Các bên của đơn và admin đọc thông tin nhận/gửi hàng cùng lịch sử; không công khai địa chỉ.",
   "POST orders/:orderId/delivery":
-    "Sau thanh toán: người mua ADDRESS/RECEIVE; người bán SHIP. Kiểm quyền và trạng thái, gọi lặp không ghi trùng hoặc chuyển thêm tiền.",
+    "Sau thanh toán: người mua ADDRESS/RECEIVE; người bán SHIP. RECEIVE của người mua giải ngân tiền HELD, cộng ví người bán và ghi SALE cùng transaction. Gọi lặp không cộng tiền hoặc ghi lịch sử trùng; đơn cũ RELEASED không cộng lại.",
   "GET locations/reverse":
     "Tra tên khu vực gần vị trí GPS, giữ nguyên tọa độ gốc để lọc khoảng cách; không ghi DB.",
   "GET locations/search":
@@ -83,7 +83,7 @@ export const apiDescriptions = {
   "GET orders": "Xem đơn mua và đơn bán của chính tài khoản.",
   "GET orders/:orderId": "Xem một đơn hàng nếu có quyền truy cập.",
   "POST orders/:orderId/pay":
-    "Bắt buộc token vé đã xác nhận từ email của đúng đơn; khóa đơn/ví, khấu trừ cọc và số tiền còn lại, tiêu thụ vé trong một transaction. Gọi lại đơn PAID không trừ thêm.",
+    "Bắt buộc vé email đúng đơn; khóa đơn/ví, khấu trừ cọc và số tiền còn lại, tiêu thụ vé, ghi PAID/funds_status=HELD. Chưa cộng ví người bán. Gọi lại PAID không trừ thêm; RECEIVE mới giải ngân.",
   "GET notifications": "Xem thông báo của chính tài khoản, phân trang và số chưa đọc.",
   "POST notifications/read": "Đánh dấu một thông báo đã đọc; body rỗng để đánh dấu tất cả.",
   "PATCH notifications/read-all": "Đường dẫn tương thích để đánh dấu tất cả thông báo đã đọc.",

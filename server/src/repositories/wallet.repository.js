@@ -8,6 +8,11 @@ import { selectAuction } from "./catalog.repository.js";
 
 export const findWallet = async (userId) => ({
   ...(await one(pool, "SELECT * FROM wallets WHERE user_id=$1", [userId])),
+  ...(await one(
+    pool,
+    "SELECT coalesce(sum(total_amount) FILTER(WHERE buyer_id=$1),0) AS purchase_held,coalesce(sum(total_amount) FILTER(WHERE seller_id=$1),0) AS sales_pending FROM orders WHERE funds_status='HELD' AND (buyer_id=$1 OR seller_id=$1)",
+    [userId],
+  )),
   transactions: (
     await pool.query(
       "SELECT t.*,p.provider FROM wallet_transactions t LEFT JOIN wallet_topups p ON p.id=t.topup_id WHERE t.user_id=$1 ORDER BY t.created_at DESC LIMIT 100",

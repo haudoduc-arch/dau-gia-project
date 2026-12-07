@@ -1,5 +1,6 @@
-/** Giao nhận có phân quyền, lịch sử và khóa đơn; không thay đổi thanh toán hoặc chuyển thêm tiền. */
+/** Giao nhận có phân quyền, khóa đơn; người mua nhận hàng mới giải ngân tiền đang giữ đúng một lần. */
 import { pool, one, transaction, fail, notify } from "../config/database.js";
+import { ledger } from "./wallet/ledger.js";
 
 export async function findDelivery(id, user) {
   const order = await one(
@@ -65,6 +66,30 @@ export async function updateDelivery(id, user, input) {
       if (user.id !== o.buyer_id) fail(403, "Chỉ người mua được xác nhận đã nhận hàng.");
       if (o.delivery_status === "DELIVERED") return o;
       if (o.delivery_status !== "SHIPPED") fail(409, "Người bán chưa xác nhận giao hàng.");
+      if (!["HELD", "RELEASED"].includes(o.funds_status))
+        fail(409, "Tiền đơn chưa được đối soát. Vui lòng liên hệ quản trị viên.");
+      if (o.funds_status === "HELD") {
+        // Cùng khóa đơn với thanh toán: hai request RECEIVE không thể cộng tiền hai lần.
+        const wallet = await one(
+          db,
+          "UPDATE wallets SET balance=balance+$2,updated_at=now() WHERE user_id=$1 RETURNING user_id",
+          [o.seller_id, o.total_amount],
+        );
+        if (!wallet) fail(409, "Không tìm thấy ví người bán để giải ngân.");
+        await ledger(db, o.seller_id, o.auction_id, "SALE", o.total_amount);
+        await db.query(
+          "UPDATE orders SET funds_status='RELEASED',funds_released_at=clock_timestamp() WHERE id=$1",
+          [id],
+        );
+        await notify(
+          db,
+          o.seller_id,
+          "SALE",
+          "Đã nhận tiền bán hàng",
+          `Người mua đã nhận hàng. Ví được cộng ${o.total_amount} VND.`,
+          { orderId: id, auctionId: o.auction_id },
+        );
+      }
       status = "DELIVERED";
       note = "Người mua xác nhận đã nhận hàng.";
       recipient = o.seller_id;

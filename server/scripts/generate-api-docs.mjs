@@ -139,7 +139,7 @@ Mỗi thao tác mới tạo một UUID mới. Nếu mất phản hồi và kiể
 
 - Demo: POST wallet/topups với amount và requestKey, chỉ dùng khi được bật.
 - Sandbox: POST wallet/topups/online với amount và requestKey, mở checkout_url trong cùng tab. Tạo yêu cầu chưa làm tăng ví.
-- Trả đơn: POST orders/:orderId/payment-email với body rỗng để Firebase gửi link. API này không trả token/URL bí mật. Sau khi mở thư, POST orders/:orderId/payment-email/details với {token} để đọc số tiền; POST orders/:orderId/payment-email/confirm với {token,oobCode} để BE tiêu thụ mã Firebase và xác nhận vé. Cuối cùng POST orders/:orderId/pay với {token}. Cọc được khấu trừ, phần còn lại trừ từ ví và người bán được cộng tiền cùng transaction tiêu thụ vé. Không có đường trả đơn bỏ qua email; ví nạp demo/VNPAY giữ nguyên.
+- Trả đơn: POST orders/:orderId/payment-email với body rỗng để Firebase gửi link. API này không trả token/URL bí mật. Sau khi mở thư, POST orders/:orderId/payment-email/details với {token} để đọc số tiền; POST orders/:orderId/payment-email/confirm với {token,oobCode} để BE tiêu thụ mã Firebase và xác nhận vé. Cuối cùng POST orders/:orderId/pay với {token}. Cọc được khấu trừ, phần còn lại trừ ví người mua, vé được tiêu thụ và đơn chuyển HELD trong cùng transaction; chưa cộng người bán. RECEIVE của người mua mới chuyển RELEASED và ghi SALE. Không có đường trả đơn bỏ qua email; ví nạp demo/VNPAY giữ nguyên.
 
 `;
   text +=
@@ -228,7 +228,7 @@ GET orders/:orderId/delivery trả thông tin riêng của đơn và events. Ch�
 | SHIP | Người bán | carrier, trackingCode (có thể trống) | Đã có địa chỉ; chuyển SHIPPED. Có thể ghi Giao trực tiếp. |
 | RECEIVE | Người mua | Không cần | Đã SHIPPED; chuyển DELIVERED. |
 
-Tiến độ giao nhận độc lập với orders.status=PAID. Gọi lại cùng bước không thêm lịch sử hoặc chuyển tiền. Địa chỉ đã gửi hàng không được đổi; trả 409 nếu thứ tự không đúng. Không phải API tự động của hãng vận chuyển.
+Tiến độ giao nhận độc lập với orders.status=PAID. RECEIVE của người mua giải ngân đơn HELD và ghi SALE cùng transaction. Gọi lại cùng bước không thêm lịch sử hoặc chuyển tiền lần nữa; đơn cũ RELEASED không cộng lại. Địa chỉ đã gửi hàng không được đổi; trả 409 nếu thứ tự không đúng. Không phải API tự động của hãng vận chuyển.
 
 ### Nhắc lịch và giới hạn đăng nhập
 

@@ -1,5 +1,5 @@
 /**
- * Đọc/ghi PostgreSQL cho thanh toán đơn bằng ví, khấu trừ cọc và chuyển tiền người bán; giữ kiểm
+ * Đọc/ghi PostgreSQL cho thanh toán bằng ví, khấu trừ cọc và giữ tiền ở đơn tới khi nhận hàng; giữ kiểm
  * tra phụ thuộc dữ liệu ở tầng DB.
  */
 import { one, transaction, notify } from "../config/database.js";
@@ -50,14 +50,9 @@ export async function payOrder(id, user, input = {}) {
       [user.id, remaining.toString(), held.toString()],
     );
     if (!w) fail(409, "Số dư không đủ thanh toán phần còn lại.");
-    await db.query("UPDATE wallets SET balance=balance+$2,updated_at=now() WHERE user_id=$1", [
-      order.seller_id,
-      order.total_amount,
-    ]);
     if (d)
       await db.query("UPDATE deposits SET status='APPLIED',updated_at=now() WHERE id=$1", [d.id]);
     await ledger(db, user.id, order.auction_id, "PAYMENT", order.total_amount);
-    await ledger(db, order.seller_id, order.auction_id, "SALE", order.total_amount);
     await db.query(
       "INSERT INTO payments(id,order_id,payment_method,provider,amount,status,paid_at,updated_at) VALUES(gen_random_uuid(),$1,'WALLET','INTERNAL',$2,'SUCCESS',now(),now())",
       [id, order.total_amount],
@@ -71,19 +66,21 @@ export async function payOrder(id, user, input = {}) {
       user.id,
       "PAYMENT",
       "Thanh toán thành công",
-      `Đã thanh toán ${order.total_amount} VND từ ví, bao gồm tiền cọc.`,
+      `Đã thanh toán ${order.total_amount} VND từ ví, bao gồm tiền cọc. Hệ thống giữ tiền tới khi bạn xác nhận đã nhận hàng.`,
       { auctionId: order.auction_id, orderId: id },
     );
     await notify(
       db,
       order.seller_id,
-      "SALE",
-      "Đã nhận thanh toán",
-      `Ví được cộng ${order.total_amount} VND từ đơn đấu giá.`,
+      "ORDER_FUNDS_HELD",
+      "Người mua đã thanh toán, tiền đang được giữ",
+      `${order.total_amount} VND đang được hệ thống giữ. Ví được cộng khi người mua xác nhận đã nhận hàng.`,
       { auctionId: order.auction_id, orderId: id },
     );
-    return one(db, "UPDATE orders SET status='PAID',updated_at=now() WHERE id=$1 RETURNING *", [
-      id,
-    ]);
+    return one(
+      db,
+      "UPDATE orders SET status='PAID',funds_status='HELD',funds_held_at=clock_timestamp(),updated_at=now() WHERE id=$1 RETURNING *",
+      [id],
+    );
   });
 }

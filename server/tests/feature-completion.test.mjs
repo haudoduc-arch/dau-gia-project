@@ -265,16 +265,78 @@ test("delivery enforces payment, roles and order transitions, protects address a
   assert.equal(detail.status, "PAID");
   assert.equal(detail.events.length, 3);
   assert.equal(detail.recipient_phone, address.recipientPhone);
-  assert.deepEqual(
+  const afterReceive = (
+    await pool.query(
+      "SELECT user_id,balance,locked FROM wallets WHERE user_id=ANY($1::uuid[]) ORDER BY user_id",
+      [[seller.id, buyer.id]],
+    )
+  ).rows;
+  for (const before of balances) {
+    const after = afterReceive.find((w) => w.user_id === before.user_id);
+    assert.equal(after.locked, before.locked);
+    assert.equal(
+      BigInt(after.balance),
+      BigInt(before.balance) + (before.user_id === seller.id ? BigInt(order.total_amount) : 0n),
+    );
+  }
+  assert.equal(detail.funds_status, "RELEASED");
+  assert.equal(
     (
-      await pool.query(
-        "SELECT user_id,balance,locked FROM wallets WHERE user_id=ANY($1::uuid[]) ORDER BY user_id",
-        [[seller.id, buyer.id]],
+      await one(
+        pool,
+        "SELECT count(*)::int AS n FROM wallet_transactions WHERE auction_id=$1 AND kind='SALE'",
+        [a.id],
       )
-    ).rows,
-    balances,
+    ).n,
+    1,
   );
 });
+test("legacy paid orders marked RELEASED do not credit the seller again on receipt", async () => {
+  const { a } = await listing("legacy released delivery");
+  const id = randomUUID();
+  await pool.query(
+    "INSERT INTO orders(id,auction_id,buyer_id,seller_id,total_amount,status,funds_status,funds_released_at,updated_at) VALUES($1,$2,$3,$4,100000,'PAID','RELEASED',now(),now())",
+    [id, a.id, buyer.id, seller.id],
+  );
+  const before = await one(pool, "SELECT balance FROM wallets WHERE user_id=$1", [seller.id]);
+  const path = `orders/${id}/delivery`;
+  assert.equal(
+    (
+      await request(
+        path,
+        {
+          action: "ADDRESS",
+          recipientName: "Legacy test",
+          recipientPhone: "0000000000",
+          address: "Địa chỉ mô phỏng đơn cũ",
+        },
+        buyer,
+      )
+    ).status,
+    200,
+  );
+  assert.equal(
+    (await request(path, { action: "SHIP", carrier: "Demo", trackingCode: "LEGACY" }, seller))
+      .status,
+    200,
+  );
+  assert.equal((await request(path, { action: "RECEIVE" }, buyer)).status, 200);
+  assert.deepEqual(
+    await one(pool, "SELECT balance FROM wallets WHERE user_id=$1", [seller.id]),
+    before,
+  );
+  assert.equal(
+    (
+      await one(
+        pool,
+        "SELECT count(*)::int AS n FROM wallet_transactions WHERE auction_id=$1 AND kind='SALE'",
+        [a.id],
+      )
+    ).n,
+    0,
+  );
+});
+
 test("reminders deduplicate across workers, respect opt-out and use the current schedule", async () => {
   const { a } = await listing("reminder", { startTime: future(5), endTime: future(30) });
   await pool.query("UPDATE auctions SET approval_status='APPROVED' WHERE id=$1", [a.id]);

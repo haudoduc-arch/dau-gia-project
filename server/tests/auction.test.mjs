@@ -9,6 +9,7 @@ import { randomUUID } from "node:crypto";
 import { pool, one } from "../lib/db.js";
 import { joinAuction, bid, settle, payOrder, tick } from "../lib/auction.js";
 import { confirmedPayment } from "./helpers/payment-email.mjs";
+import { updateDelivery } from "../src/repositories/delivery.repository.js";
 
 const local = ["localhost", "127.0.0.1", "::1"].includes(
   new URL(process.env.DATABASE_URL).hostname,
@@ -129,6 +130,29 @@ test("settlement refunds losers exactly once and payment applies winner deposit 
   assert.equal(wallet.locked, "0");
   assert.equal(
     (await one(pool, "SELECT balance FROM wallets WHERE user_id=$1", [ids.seller])).balance,
+    "10000000",
+  );
+  assert.equal(
+    (await one(pool, "SELECT funds_status FROM orders WHERE id=$1", [order.id])).funds_status,
+    "HELD",
+  );
+  await updateDelivery(order.id, buyer, {
+    action: "ADDRESS",
+    recipientName: "Test buyer",
+    recipientPhone: "0000000000",
+    address: "Địa chỉ kiểm thử mô phỏng",
+  });
+  await updateDelivery(
+    order.id,
+    { id: ids.seller },
+    { action: "SHIP", carrier: "Test", trackingCode: "TEST" },
+  );
+  await Promise.all([
+    updateDelivery(order.id, buyer, { action: "RECEIVE" }),
+    updateDelivery(order.id, buyer, { action: "RECEIVE" }),
+  ]);
+  assert.equal(
+    (await one(pool, "SELECT balance FROM wallets WHERE user_id=$1", [ids.seller])).balance,
     "11050000",
   );
   assert.equal(
@@ -139,7 +163,7 @@ test("settlement refunds losers exactly once and payment applies winner deposit 
 test("expired unpaid order forfeits held deposit only once", async () => {
   // Reuse this test fixture to exercise expiry independently of prior paid result.
   await pool.query(
-    "UPDATE orders SET status='PENDING_PAYMENT',payment_deadline=now()-interval '1 second' WHERE auction_id=$1",
+    "UPDATE orders SET status='PENDING_PAYMENT',funds_status='NOT_PAID',funds_held_at=NULL,funds_released_at=NULL,payment_deadline=now()-interval '1 second' WHERE auction_id=$1",
     [ids.auction],
   );
   await pool.query("UPDATE deposits SET status='HELD' WHERE auction_id=$1 AND user_id=$2", [

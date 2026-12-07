@@ -17,7 +17,7 @@ Ví dụ: một chiếc đồng hồ có giá khởi điểm 1.000.000đ, bướ
 | Người bán            | Đăng sản phẩm, đặt điều kiện phiên, chờ duyệt và theo dõi đơn bán.                         |
 | Quản trị viên        | Duyệt/từ chối phiên, ghi lý do, xác minh tài khoản và xem báo cáo.                         |
 
-Sau khi trả tiền, người mua cung cấp tên/số điện thoại/địa chỉ nhận. Người bán xác nhận đã gửi, người mua xác nhận đã nhận; mỗi bước được lưu lịch sử. Địa chỉ nhận riêng của đơn không thay vị trí công khai, các bước không chuyển thêm tiền.
+Sau khi trả tiền, người mua cung cấp tên/số điện thoại/địa chỉ nhận. Người bán xác nhận đã gửi, người mua xác nhận đã nhận; mỗi bước được lưu lịch sử. Địa chỉ nhận riêng của đơn không thay vị trí công khai, chỉ bước người mua xác nhận đã nhận mới giải ngân tiền đang giữ cho người bán.
 
 Một tài khoản thông thường có thể vừa mua vừa bán. Người bán không được trả giá cho sản phẩm của chính mình.
 
@@ -28,7 +28,7 @@ Một tài khoản thông thường có thể vừa mua vừa bán. Người bá
 3. **Người mua chuẩn bị.** Tài khoản cần được xác minh. Người mua nạp ví, đọc quy chế và chọn đồng ý trước khi giữ cọc. Có thể đăng ký cọc trước giờ mở phiên.
 4. **Mọi người trả giá.** Chỉ nhận giá trong thời gian phiên diễn ra. Mỗi lần trả giá phải phù hợp với giá hiện tại và bước giá đã công bố.
 5. **Máy chủ chốt kết quả.** Khi hết giờ, hệ thống xác định người thắng, công bố kết quả và hoàn cọc cho những người còn lại. Không có lượt hợp lệ thì không có người thắng và không tạo đơn.
-6. **Người thắng trả tiền.** Có 24 giờ để thanh toán. Cọc được khấu trừ; phần còn lại lấy từ ví. Người bán nhận số tiền bán trong ví.
+6. **Người thắng trả tiền.** Có 24 giờ để thanh toán. Cọc được khấu trừ, phần còn lại lấy từ ví người mua; hệ thống giữ tổng tiền đơn. Sau khi giao hàng, người mua xác nhận đã nhận thì người bán mới được cộng ví.
 
 ## Những quy tắc người tham gia cần biết
 
@@ -126,7 +126,7 @@ Nếu chuyển thành hệ thống đấu giá tài sản theo quy trình pháp 
 - Đăng nhập/đăng ký có nút hiện/ẩn mật khẩu. Chi tiết sản phẩm có ảnh lớn và chuyển ảnh trong hộp thoại.
 - Ô tiền ở form đăng bán và trả giá dùng định dạng VND như ví. Giá gửi lên API vẫn là chuỗi số nguyên; ô trả giá vẫn kiểm tra mức tối thiểu và bước giá, kể cả giá khởi điểm không phải số tròn.
 
-Bộ test hiện có 46 test BE, 6 unit test FE và 23 kịch bản trình duyệt. Các kịch bản bảo vệ bố cục, số tiền, sửa/gửi duyệt lại, giao nhận và đếm ngược khi bị giới hạn đăng nhập. Kiểm thử local không thay thế việc kiểm tra cấu hình, email, kho ảnh hoặc cổng thanh toán thật trên môi trường deploy.
+Bộ test hiện có 47 test BE, 6 unit test FE và 23 kịch bản trình duyệt. Các kịch bản bảo vệ bố cục, số tiền, sửa/gửi duyệt lại, giao nhận và đếm ngược khi bị giới hạn đăng nhập. Kiểm thử local không thay thế việc kiểm tra cấu hình, email, kho ảnh hoặc cổng thanh toán thật trên môi trường deploy.
 
 ### Đối chiếu với năm nhóm yêu cầu thực hành
 
@@ -156,7 +156,7 @@ Bộ test hiện có 46 test BE, 6 unit test FE và 23 kịch bản trình duy�
 | 2       | Ngôn ngữ đồng bộ                  | Nhiều form nghiệp vụ còn tiếng Việt; cần đưa toàn bộ chuỗi vào từ điển trước khi coi website đa ngôn ngữ hoàn chỉnh.                                   |
 | 2       | Đánh giá tải và nhiều instance    | Có cạnh tranh 40 lượt ở tầng nghiệp vụ; cần đo HTTP/WebSocket ở tải lớn hơn. Bộ đếm đăng nhập/upload đang ở bộ nhớ từng instance, chưa dùng kho chung. |
 
-Rút tiền và thanh toán tiền thật là phần mở rộng riêng. Vòng đời hiện tại dùng ví demo/VNPAY Sandbox; giao nhận không đổi thời điểm người bán được cộng ví sau thanh toán.
+Rút tiền và thanh toán tiền thật là phần mở rộng riêng. Vòng đời hiện tại dùng ví demo/VNPAY Sandbox; đơn mới giữ tiền sau thanh toán và chỉ cộng ví người bán khi người mua xác nhận nhận hàng. Đơn cũ đã cộng tiền không bị thu hồi hoặc cộng lại.
 
 ## Rà soát chức năng đấu giá sau nâng cấp realtime — 06/12/2026
 
@@ -184,7 +184,7 @@ Không coi trả giá tự động, mua ngay hoặc tự gia hạn cuối phiên
 1. **Hoàn thiện tài khoản:** email_verified_at đã tách khỏi verified do admin cấp; đã có gửi link, giới hạn gửi lại và kiểm token Firebase. Đã có quên mật khẩu qua email; đổi mật khẩu trong hồ sơ là phần tiếp theo. Token xác thực/khôi phục chỉ lưu băm, có hạn và dùng một lần; đổi/reset mật khẩu cần thu hồi phiên theo chính sách. Không tự nâng quyền tham gia chỉ vì email đã được xác thực.
 2. **Rà chặt các đường ghi đồng thời còn lại:** API sản phẩm MVC cũ kiểm điều kiện ở product.service.js/updateSellerProduct rồi gọi product.repository.js/updateProductRecord thành hai bước không chung khóa. Có nguy cơ sản phẩm vừa được kiểm tra xong lại có phiên mới trước lúc ghi; cần gom kiểm tra và ghi dưới cùng khóa sản phẩm, thống nhất với luồng tạo phiên. Đây là phát hiện từ đọc code, chưa có test tái hiện tình huống cạnh tranh đó trong đợt này.
 3. **Chốt mốc hạn thanh toán:** order-payment.repository.js/payOrder kiểm clock_timestamp trước khi đợi khóa cọc/ví, chưa kiểm lại ngay lúc trừ ví. Cần thống nhất thời điểm chấp nhận thanh toán và thêm test giữ khóa ví qua hạn. Không nhầm với luồng bid: bid đã có kiểm giờ tại thao tác ghi.
-4. **Bảo vệ người mua/bán:** thêm báo cáo sản phẩm, khóa tài khoản có lý do/lịch sử và khiếu nại đơn. Hiện tiền được cộng ví người bán khi người mua trả đơn, chưa phải cơ chế giữ tiền đến lúc nhận hàng. Nếu thêm giữ tiền/tranh chấp phải thiết kế lại vòng đời tiền và lịch sử giao dịch; không chỉ đổi nhãn UI.
+4. **Bảo vệ người mua/bán:** thêm báo cáo sản phẩm, khóa tài khoản có lý do/lịch sử và khiếu nại đơn. Đơn mới đã giữ tiền sau thanh toán và chỉ giải ngân khi người mua nhận hàng. Chưa có luồng tranh chấp, tự hoàn tiền hoặc tự giải ngân khi người mua không xác nhận.
 5. **Hoàn thiện vận hành:** báo cáo tải HTTP/WebSocket có p95/thời gian chờ khóa, thử nhiều phiên đồng thời; sao lưu/khôi phục dữ liệu demo, dọn ảnh bỏ dở, kiểm tra worker khi hosting ngủ và cấu hình online. Bộ test hiện có không chứng minh chịu được hàng nghìn người dùng.
 
 Hai mục về cạnh tranh ở trên là việc cần harden/kiểm chứng thêm, chưa được sửa trong lần rà soát này. Không thay đổi chính sách tiền hoặc tích hợp nhà cung cấp xác thực khi chưa chốt cách dùng.

@@ -386,6 +386,10 @@ model AuctionModerationReview {
 
 /// Đơn hàng sau đấu giá: Khi phiên kết thúc có người thắng, hệ thống tạo một đơn hàng gắn với đúng phiên đó. Đơn ghi người mua, người bán, giá thắng và hạn thanh toán.
 model Order {
+  /// Tiền đơn mới giữ tới khi nhận hàng; đơn PAID cũ đã cộng người bán được giữ RELEASED.
+  fundsStatus          String                     @default("NOT_PAID") @map("funds_status") @db.VarChar(20)
+  fundsHeldAt          DateTime?                  @map("funds_held_at") @db.Timestamptz
+  fundsReleasedAt      DateTime?                  @map("funds_released_at") @db.Timestamptz
   paymentConfirmations OrderPaymentConfirmation[]
   deliveryStatus       String                     @default("AWAITING_DETAILS") @map("delivery_status") @db.VarChar(24)
   recipientName        String?                    @map("recipient_name") @db.VarChar(150)
@@ -413,6 +417,7 @@ model Order {
 
   @@index([buyerId, status, createdAt])
   @@index([sellerId, status, createdAt])
+  @@index([sellerId, fundsStatus], map: "orders_seller_funds")
   @@map("orders")
 }
 

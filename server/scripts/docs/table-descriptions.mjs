@@ -48,7 +48,7 @@ export const tables = {
     important: ["status", "created_at"],
     notes: [
       "READY: đã có thông tin nhận; SHIPPED: người bán đã gửi; DELIVERED: người mua đã nhận.",
-      "Lịch sử không thay thế chứng từ thanh toán và không làm phát sinh chuyển tiền. Gọi lại cùng bước không ghi trùng.",
+      "Lịch sử không thay chứng từ thanh toán. RECEIVE của người mua giải ngân nếu funds_status=HELD; cùng khóa đơn nên gọi lặp không cộng tiền hoặc ghi lịch sử trùng.",
     ],
   },
   email_verification_tickets: {
@@ -198,7 +198,8 @@ export const tables = {
     notes: [
       "PENDING_PAYMENT = chờ trả tiền; PAID = đã trả; EXPIRED = quá hạn. CANCELLED có trong kiểu dữ liệu dự phòng, hiện chưa có luồng hủy đơn trong UI.",
       "Đồ án cho người thắng 24 giờ để thanh toán. Một phiên có tối đa một đơn.",
-      "delivery_status độc lập với status thanh toán. Chỉ cập nhật giao nhận khi status=PAID; người mua cung cấp địa chỉ và nhận hàng, người bán gửi hàng. Không chuyển thêm tiền ở các bước giao nhận.",
+      "delivery_status độc lập với status thanh toán. Chỉ giao nhận khi PAID; người mua nhập địa chỉ và nhận hàng, người bán gửi hàng. Khi RECEIVE, HELD chuyển RELEASED và cộng đúng giá thắng vào ví người bán trong cùng transaction.",
+      "funds_status: NOT_PAID chưa trả; HELD đã trừ ví người mua nhưng hệ thống giữ; RELEASED đã cộng người bán. Đơn PAID từ trước migration được giữ RELEASED, không thu hồi hoặc cộng lần nữa.",
     ],
   },
   payments: {
@@ -374,6 +375,11 @@ const common = {
  */
 export function describeColumn(table, column) {
   const specific = {
+    "orders.funds_status":
+      "Trạng thái tiền đơn: NOT_PAID, HELD (hệ thống giữ), RELEASED (đã cộng ví người bán). Tách biệt tiền cọc wallets.locked.",
+    "orders.funds_held_at": "Thời điểm người mua thanh toán và hệ thống bắt đầu giữ tổng tiền đơn.",
+    "orders.funds_released_at":
+      "Thời điểm giải ngân khi người mua nhận hàng. Đơn cũ được chuyển trạng thái RELEASED từ dữ liệu đã trả trước migration; mốc dùng updated_at cũ.",
     "order_payment_confirmations.email":
       "Email người mua tại lúc gửi; phải vẫn khớp tài khoản lúc trả tiền.",
     "order_payment_confirmations.amount":

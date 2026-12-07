@@ -351,6 +351,11 @@ try {
             ],
           );
           if (kind === "PAID") {
+            // Phiên mẫu lịch sử đã cộng người bán ở dưới, không giải ngân lần nữa.
+            await db.query(
+              "UPDATE orders SET funds_status='RELEASED',funds_released_at=$2 WHERE id=$1",
+              [orderId, paidAt],
+            );
             const funded = await one(
               db,
               "UPDATE wallets SET balance=balance-$2,locked=locked-$3,updated_at=now() WHERE user_id=$1 AND balance>=$2 RETURNING user_id",
