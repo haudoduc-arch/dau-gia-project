@@ -27,7 +27,7 @@ export default function ProductGallery({
         >
           Phóng to ảnh sản phẩm
         </button>
-        <ApprovalMark status={a.approval_status} />
+        <ApprovalMark verified={a.quality_verified} />
         <span className="product-image-badge">
           <Badge status={phase} />
         </span>

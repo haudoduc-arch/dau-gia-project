@@ -2670,3 +2670,43 @@ select {
     box-shadow: none;
   }
 }
+
+/* Yêu cầu chất lượng không tự cấp tick: ô chọn độc lập và có giải thích ngay tại form. */
+.quality-request-panel {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  margin-bottom: 20px;
+  background: #f0f4eb;
+  border: 1px solid #dbe3d3;
+  border-radius: 6px;
+}
+.quality-request-panel .found-consent,
+.catalog-quality-filter {
+  display: flex;
+  flex-direction: row;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.65;
+  cursor: pointer;
+}
+.quality-request-panel input[type="checkbox"],
+.catalog-quality-filter input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin-top: 3px;
+  accent-color: var(--found-green);
+}
+.quality-request-panel p {
+  margin: 0;
+}
+.catalog-quality-filter {
+  margin: 18px 0;
+  color: var(--found-green);
+}
+.quality-admin-status {
+  margin-top: 8px !important;
+  color: var(--found-green) !important;
+}

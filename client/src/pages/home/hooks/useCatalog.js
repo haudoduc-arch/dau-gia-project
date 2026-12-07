@@ -18,6 +18,7 @@ export function useCatalog({
     categories: [],
     category: "",
     nearby: null,
+    qualityOnly: false,
     filterRevision: 0,
     status: "ALL",
     sort: "ending",
@@ -42,9 +43,14 @@ export function useCatalog({
     error,
     now,
     nearby,
+    qualityOnly,
   } = state;
   const setCategories = useCallback(
     (payload) => dispatch(actions.setField("categories", payload)),
+    [],
+  );
+  const setQualityOnly = useCallback(
+    (value) => dispatch(actions.setField("qualityOnly", value)),
     [],
   );
   const setCategory = useCallback((payload) => dispatch(actions.setField("category", payload)), []);
@@ -92,6 +98,7 @@ export function useCatalog({
         const filtered = all.filter(
           (a) =>
             (!category || a.category_id === category) &&
+            (!qualityOnly || a.quality_verified === true) &&
             (!query || a.name.toLowerCase().includes(query.toLowerCase())) &&
             (status === "ALL" || phaseOf(a) === status) &&
             (!nearby || (a.distance_km != null && a.distance_km <= nearby.radiusKm)),
@@ -125,6 +132,7 @@ export function useCatalog({
           sort,
           status,
           search: query,
+          ...(qualityOnly ? { qualityOnly: "true" } : {}),
           ...(category ? { category } : {}),
           ...(nearby
             ? {
@@ -154,6 +162,7 @@ export function useCatalog({
     query,
     page,
     savedOnly,
+    qualityOnly,
     userId,
     setData,
     setLoading,
@@ -198,7 +207,11 @@ export function useCatalog({
   return {
     nearby,
     setNearby,
-    hasFilters: Boolean(search || category || nearby || status !== "ALL" || sort !== "ending"),
+    qualityOnly,
+    setQualityOnly,
+    hasFilters: Boolean(
+      search || category || nearby || qualityOnly || status !== "ALL" || sort !== "ending",
+    ),
     // Xóa cả query đã gửi và ô đang nhập để lần debounce cũ không giữ kết quả rỗng.
     filterRevision: state.filterRevision,
     resetFilters: () => {
@@ -207,6 +220,7 @@ export function useCatalog({
       setQuery("");
       setCategory("");
       setStatus("ALL");
+      setQualityOnly(false);
       setSort("ending");
       setNearby(null);
       setPage(1);

@@ -4,6 +4,7 @@
 import { money } from "../../../shared/lib/format.js";
 import { Modal, MoneyInput } from "../../../components/ui/index.js";
 import ReviewModal from "./ReviewModal.jsx";
+import QualityReviewDialog from "./QualityReviewDialog.jsx";
 import PaymentEmailDialog from "./PaymentEmailDialog.jsx";
 
 export default function DashboardDialogs({
@@ -99,6 +100,23 @@ export default function DashboardDialogs({
             </button>
           </form>
         </Modal>
+      )}
+      {dialog?.type === "quality" && (
+        <QualityReviewDialog
+          key={dialog.item.id}
+          item={dialog.item}
+          busy={busy}
+          onClose={() => setDialog(null)}
+          onSubmit={(input) =>
+            act(
+              "admin/auctions/" + dialog.item.id + "/quality",
+              input,
+              input.verified
+                ? "Đã xác minh chất lượng và cấp tick xanh."
+                : "Đã lưu kết quả, sản phẩm không có tick chất lượng.",
+            )
+          }
+        />
       )}
       {dialog?.type === "review" && (
         <ReviewModal

@@ -20,6 +20,7 @@ export function useCreateAuction() {
     step: 1,
     form: {
       name: "",
+      qualityRequested: false,
       categoryId: "",
       condition: "",
       description: "",
@@ -73,6 +74,7 @@ export function useCreateAuction() {
         setForm((f) => ({
           ...f,
           name: listing.name,
+          qualityRequested: Boolean(listing.quality_requested),
           categoryId: listing.category_id,
           condition: listing.condition,
           description: listing.description,
@@ -184,6 +186,7 @@ export function useCreateAuction() {
         editing ? listingApi.update(editId, input) : listingApi.create(input);
       const result = await save({
         name: form.name.trim(),
+        qualityRequested: form.qualityRequested,
         categoryId: form.categoryId,
         condition: form.condition.trim(),
         description: form.description.trim(),

@@ -75,6 +75,7 @@ async function createAuction(
     deposit = "10000",
     step = "10000",
     location = { label: "E2E HCM", latitude: 10.77, longitude: 106.69 },
+    qualityRequested = false,
   } = {},
 ) {
   const value = await api(
@@ -82,6 +83,7 @@ async function createAuction(
     {
       categoryId: category.id,
       name: `E2E ${name} ${tag}`,
+      qualityRequested,
       condition: "Excellent",
       description: "Mô tả sản phẩm kiểm thử trình duyệt.",
       story: "Một sản phẩm dành riêng cho kiểm thử.",
@@ -814,7 +816,7 @@ test("Nearby search applies GPS radius, excludes far products, clears filter and
     await expect(page.locator(".lot-grid")).toContainText(near.name || "Nearby");
     await expect(page.locator(".lot-grid")).not.toContainText(far.name || "Far away");
     await expect(page.locator(".lot-location").first()).toContainText("km");
-    await expect(page.locator(".approval-mark").first()).toBeVisible();
+    await expect(page.locator(".approval-mark")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
@@ -1868,5 +1870,89 @@ test("Payment requires a new email link, explicit verification and explicit conf
   } finally {
     await view?.context.close();
     await db.end();
+  }
+});
+
+/** Một sản phẩm đã duyệt thường không có tick; yêu cầu từ checkbox được admin xác minh riêng rồi lọc thấy. */
+test("Quality request, separate admin verification and public quality filter control the blue badge", async ({
+  browser,
+}) => {
+  const lot = await createAuction("Quality requested", {
+    start: Date.now() + 1800000,
+    qualityRequested: true,
+  });
+  const ordinary = await createAuction("Quality ordinary", { start: Date.now() + 1800000 });
+  const selling = await contextFor(browser, seller),
+    moderating = await contextFor(browser, admin),
+    browsing = await contextFor(browser, buyerA);
+  try {
+    await selling.page.goto("/create-auction?edit=" + lot.id);
+    const checkbox = selling.page.getByRole("checkbox", {
+      name: "Sản phẩm chất lượng — yêu cầu admin xác minh",
+      exact: true,
+    });
+    await expect(checkbox).toBeChecked();
+    await checkbox.uncheck();
+    await expect(checkbox).not.toBeChecked();
+    await browsing.page.goto("/product/" + lot.id);
+    await expect(browsing.page.locator(".product-main-image .approval-mark")).toHaveCount(0);
+    await moderating.page.goto("/profile?tab=admin");
+    await moderating.page
+      .getByLabel("Tìm phiên/người bán", { exact: true })
+      .fill("E2E Quality requested " + tag);
+    await moderating.page
+      .locator(".admin-list-filters")
+      .filter({ has: moderating.page.getByLabel("Tìm phiên/người bán", { exact: true }) })
+      .getByRole("button", { name: "Lọc danh sách", exact: true })
+      .click();
+    const row = moderating.page
+      .locator(".found-moderation-row")
+      .filter({ hasText: "E2E Quality requested " + tag });
+    await row.getByRole("button", { name: "Xác minh sản phẩm chất lượng", exact: true }).click();
+    await moderating.page
+      .getByLabel("Ghi chú xác minh chất lượng", { exact: true })
+      .fill("Đã kiểm tra tình trạng và mô tả sản phẩm trong kịch bản test.");
+    await moderating.page
+      .getByRole("button", { name: "Lưu kết quả chất lượng", exact: true })
+      .click();
+    await expect(moderating.page.getByRole("dialog")).toHaveCount(0);
+    await expect.poll(async () => (await api("auctions/" + lot.id)).quality_verified).toBe(true);
+    await browsing.page.reload();
+    await expect(browsing.page.locator(".product-main-image .approval-mark")).toBeVisible();
+    await browsing.page.goto("/product/" + ordinary.id);
+    await expect(browsing.page.locator(".product-main-image .approval-mark")).toHaveCount(0);
+    await browsing.page.goto("/");
+    await browsing.page.getByLabel("Tìm sản phẩm", { exact: true }).fill("E2E Quality");
+    await browsing.page
+      .getByRole("checkbox", { name: "Chỉ sản phẩm chất lượng đã xác minh", exact: true })
+      .check();
+    await expect(browsing.page.locator(".lot-grid")).toContainText("Quality requested");
+    await expect(browsing.page.locator(".lot-grid")).not.toContainText("Quality ordinary");
+    await expect(browsing.page.locator(".lot-grid .approval-mark")).toHaveCount(1);
+    await browsing.page.getByRole("button", { name: "Xóa tất cả bộ lọc", exact: true }).click();
+    await expect(
+      browsing.page.getByRole("checkbox", {
+        name: "Chỉ sản phẩm chất lượng đã xác minh",
+        exact: true,
+      }),
+    ).not.toBeChecked();
+    await moderating.page.setViewportSize({ width: 390, height: 844 });
+    expect(
+      await moderating.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    ).toBe(true);
+    await row.getByRole("button", { name: "Thu hồi chất lượng", exact: true }).click();
+    await moderating.page
+      .getByLabel("Ghi chú xác minh chất lượng", { exact: true })
+      .fill("Thu hồi tick trong kịch bản kiểm thử.");
+    await moderating.page
+      .getByRole("button", { name: "Lưu kết quả chất lượng", exact: true })
+      .click();
+    await expect.poll(async () => (await api("auctions/" + lot.id)).quality_verified).toBe(false);
+    await browsing.page.goto("/product/" + lot.id);
+    await expect(browsing.page.locator(".product-main-image .approval-mark")).toHaveCount(0);
+  } finally {
+    await selling.context.close();
+    await moderating.context.close();
+    await browsing.context.close();
   }
 });

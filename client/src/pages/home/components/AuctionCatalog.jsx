@@ -11,6 +11,8 @@ export default function AuctionCatalog({ user, savedIds, onSave, savedOnly, setS
   const {
     filterRevision,
     hasFilters,
+    qualityOnly,
+    setQualityOnly,
     resetFilters,
     nearby,
     setNearby,
@@ -116,6 +118,14 @@ export default function AuctionCatalog({ user, savedIds, onSave, savedOnly, setS
               </select>
             </label>
           </div>
+          <label className="catalog-quality-filter">
+            <input
+              type="checkbox"
+              checked={qualityOnly}
+              onChange={(e) => filter(setQualityOnly, e.target.checked)}
+            />
+            Chỉ sản phẩm chất lượng đã xác minh
+          </label>
           <NearbyFilter key={filterRevision} value={nearby} onApply={setNearby} />
           {hasFilters && (
             <button className="found-link catalog-clear-filters" onClick={resetFilters}>

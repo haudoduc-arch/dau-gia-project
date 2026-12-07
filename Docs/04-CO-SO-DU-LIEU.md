@@ -2,7 +2,7 @@
 
 Tài liệu gồm sơ đồ quan hệ, mục đích từng bảng và chi tiết toàn bộ trường dữ liệu của hệ thống Found.
 
-**24 bảng · 208 trường · 35 quan hệ khóa ngoại.**
+**24 bảng · 213 trường · 36 quan hệ khóa ngoại.**
 
 [Tải bản Word đầy đủ](./04-CO-SO-DU-LIEU.docx) · [Mở ảnh PNG chất lượng cao](./assets/erd.png) · [Mở ảnh SVG để phóng to](./assets/erd.svg)
 
@@ -167,28 +167,35 @@ Mô tả món hàng được bán: tên, tình trạng, câu chuyện, thông s�
 
 **Khóa chính:** `id`.
 
-| Trường         | Kiểu dữ liệu             | Khóa / liên kết    | Có thể trống? | Ý nghĩa                                                                         |
-| -------------- | ------------------------ | ------------------ | ------------- | ------------------------------------------------------------------------------- |
-| id             | uuid                     | PK                 | Không         | Mã riêng của bản ghi.                                                           |
-| seller_id      | uuid                     | FK → users.id      | Không         | Tài khoản người bán.                                                            |
-| category_id    | uuid                     | FK → categories.id | Không         | Danh mục của sản phẩm.                                                          |
-| name           | character varying(200)   | —                  | Không         | Tên món hàng mà người bán đăng.                                                 |
-| condition      | character varying(100)   | —                  | Không         | Tình trạng món hàng do người bán mô tả.                                         |
-| description    | text                     | —                  | Có            | Nội dung mô tả chi tiết.                                                        |
-| status         | product_status           | —                  | Không         | Trạng thái của bản ghi; xem phần giải thích ngay dưới bảng.                     |
-| created_at     | timestamp with time zone | —                  | Không         | Thời điểm tạo bản ghi.                                                          |
-| updated_at     | timestamp with time zone | —                  | Không         | Thời điểm cập nhật gần nhất.                                                    |
-| specifications | jsonb                    | —                  | Không         | Thông số sản phẩm dưới dạng dữ liệu JSON.                                       |
-| story          | text                     | —                  | Không         | Câu chuyện hoặc nguồn gốc người bán giới thiệu.                                 |
-| shipping_info  | text                     | —                  | Không         | Cách giao nhận và các thỏa thuận liên quan.                                     |
-| location_label | character varying(300)   | —                  | Có            | Tên địa điểm giao nhận công khai do người bán chọn; sản phẩm cũ có thể chưa có. |
-| latitude       | double precision         | —                  | Có            | Vĩ độ địa điểm giao nhận, từ -90 đến 90; dùng để tìm theo bán kính.             |
-| longitude      | double precision         | —                  | Có            | Kinh độ địa điểm giao nhận, từ -180 đến 180; đi cùng vĩ độ và tên địa điểm.     |
+| Trường              | Kiểu dữ liệu             | Khóa / liên kết    | Có thể trống? | Ý nghĩa                                                                                                                                                  |
+| ------------------- | ------------------------ | ------------------ | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| id                  | uuid                     | PK                 | Không         | Mã riêng của bản ghi.                                                                                                                                    |
+| seller_id           | uuid                     | FK → users.id      | Không         | Tài khoản người bán.                                                                                                                                     |
+| category_id         | uuid                     | FK → categories.id | Không         | Danh mục của sản phẩm.                                                                                                                                   |
+| name                | character varying(200)   | —                  | Không         | Tên món hàng mà người bán đăng.                                                                                                                          |
+| condition           | character varying(100)   | —                  | Không         | Tình trạng món hàng do người bán mô tả.                                                                                                                  |
+| description         | text                     | —                  | Có            | Nội dung mô tả chi tiết.                                                                                                                                 |
+| status              | product_status           | —                  | Không         | Trạng thái của bản ghi; xem phần giải thích ngay dưới bảng.                                                                                              |
+| created_at          | timestamp with time zone | —                  | Không         | Thời điểm tạo bản ghi.                                                                                                                                   |
+| updated_at          | timestamp with time zone | —                  | Không         | Thời điểm cập nhật gần nhất.                                                                                                                             |
+| specifications      | jsonb                    | —                  | Không         | Thông số sản phẩm dưới dạng dữ liệu JSON.                                                                                                                |
+| story               | text                     | —                  | Không         | Câu chuyện hoặc nguồn gốc người bán giới thiệu.                                                                                                          |
+| shipping_info       | text                     | —                  | Không         | Cách giao nhận và các thỏa thuận liên quan.                                                                                                              |
+| location_label      | character varying(300)   | —                  | Có            | Tên địa điểm giao nhận công khai do người bán chọn; sản phẩm cũ có thể chưa có.                                                                          |
+| latitude            | double precision         | —                  | Có            | Vĩ độ địa điểm giao nhận, từ -90 đến 90; dùng để tìm theo bán kính.                                                                                      |
+| longitude           | double precision         | —                  | Có            | Kinh độ địa điểm giao nhận, từ -180 đến 180; đi cùng vĩ độ và tên địa điểm.                                                                              |
+| quality_requested   | boolean                  | —                  | Không         | Người bán tích yêu cầu admin xác minh chất lượng; không chứng minh sản phẩm đã đạt chất lượng.                                                           |
+| quality_verified    | boolean                  | —                  | Không         | Chỉ true sau thao tác xác minh chất lượng riêng của admin. Duyệt đăng bán thông thường không cấp cờ này; là điều kiện hiển thị tick xanh/lọc chất lượng. |
+| quality_reviewed_at | timestamp with time zone | —                  | Có            | Lần admin kiểm tra chất lượng gần nhất, gồm xác minh hoặc từ chối/thu hồi; sửa sản phẩm đưa về trống.                                                    |
+| quality_reviewer_id | uuid                     | FK → users.id      | Có            | User admin thực hiện kết quả chất lượng gần nhất; liên kết users, khác với người duyệt phiên đăng bán.                                                   |
+| quality_review_note | character varying(2000)  | —                  | Không         | Ghi chú kết quả xác minh chất lượng; sản phẩm được sửa phải kiểm lại, nên xóa ghi chú/kết quả cũ.                                                        |
 
 **Giải thích trạng thái và cách sử dụng:**
 
 - ACTIVE là sản phẩm đang sử dụng; ARCHIVED là đã lưu trữ.
 - specifications chứa các thông số như chất liệu, kích thước, xuất xứ và phụ kiện.
+- quality_requested chỉ là yêu cầu của người bán. Duyệt đăng bán không tự cấp tick; admin xác minh riêng mới đặt quality_verified=true và ghi người kiểm tra, thời điểm, ghi chú.
+- Sửa sản phẩm xóa kết quả chất lượng cũ để kiểm tra lại. Sản phẩm cũ mặc định chưa xác minh; bộ lọc chất lượng chỉ lấy quality_verified=true.
 
 <a id="table-product_images"></a>
 
@@ -208,7 +215,7 @@ Mỗi dòng là một ảnh của sản phẩm. Một sản phẩm có thể có
 
 **Giải thích trạng thái và cách sử dụng:**
 
-- Hiện lưu đường dẫn ảnh, chưa có dịch vụ tải file ảnh lên máy chủ.
+- BE kiểm tra và ký upload ảnh lên Cloudinary; bảng lưu URL trả về và thứ tự hiển thị. Không lưu dữ liệu nhị phân hoặc khóa Cloudinary trong DB.
 
 <a id="table-auctions"></a>
 

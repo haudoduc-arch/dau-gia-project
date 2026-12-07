@@ -29,12 +29,35 @@ export default function AdminAuctionList({ open }) {
                       {a.seller} · {money(a.starting_price)} · Cọc {money(a.deposit_amount)}
                     </p>
                     <Badge status={a.approval_status} />
+                    {a.quality_requested && (
+                      <p className="quality-admin-status">
+                        {a.quality_verified
+                          ? "Chất lượng đã xác minh — có tick xanh"
+                          : a.quality_reviewed_at
+                            ? "Đã kiểm tra chất lượng, chưa được xác minh"
+                            : "Có yêu cầu xác minh chất lượng"}
+                      </p>
+                    )}
                     <small className="found-block">
                       Kết thúc {dateTime(a.end_time)}
                       {expired ? " · Đã quá hạn, không thể xét duyệt" : ""}
                     </small>
                   </div>
                   <div className="found-actions">
+                    {a.quality_requested && (
+                      <button
+                        className="found-button secondary"
+                        disabled={a.approval_status !== "APPROVED" || a.status === "CANCELLED"}
+                        title={
+                          a.approval_status !== "APPROVED"
+                            ? "Duyệt đăng bán trước, sau đó xác minh chất lượng"
+                            : undefined
+                        }
+                        onClick={() => open("quality", a)}
+                      >
+                        {a.quality_verified ? "Thu hồi chất lượng" : "Xác minh sản phẩm chất lượng"}
+                      </button>
+                    )}
                     <Link className="found-button secondary" to={"/product/" + a.id}>
                       Xem chi tiết
                     </Link>

@@ -21,7 +21,7 @@ export default function RelatedAuctions({ a }) {
           <Link className="found-related-card" key={item.id} to={`/product/${item.id}`}>
             <div>
               <ProductImage src={item.image} alt={item.name} />
-              <ApprovalMark status={item.approval_status} />
+              <ApprovalMark verified={item.quality_verified} />
             </div>
             <small>{item.category}</small>
             <h3>{item.name}</h3>

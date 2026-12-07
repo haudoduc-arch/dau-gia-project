@@ -87,6 +87,7 @@ Lấy categoryId thật từ GET categories. Tài khoản tạo là người bá
   "name": "Đồng hồ đã qua sử dụng",
   "condition": "Hoạt động tốt",
   "description": "Mô tả tình trạng và phụ kiện",
+  "qualityRequested": true,
   "images": ["https://example.com/anh.jpg"],
   "startingPrice": "1000000",
   "customIncrement": "50000",
@@ -97,6 +98,14 @@ Lấy categoryId thật từ GET categories. Tài khoản tạo là người bá
 ```
 
 Gửi body trên đến POST auctions. Giờ kết thúc phải ở tương lai và sau giờ bắt đầu. Có thể bổ sung story, shippingInfo và specifications. URL ảnh trong ví dụ là chỗ thay bằng URL trả về từ upload, không phải ô nhập link trên UI.
+
+### Xác minh chất lượng độc lập với duyệt đăng bán
+
+Người bán gửi qualityRequested=true nếu muốn kiểm tra chất lượng; mặc định false. Yêu cầu không tự cấp tick. Admin duyệt đăng bán qua POST admin/auctions/:auctionId/review trước; sau đó POST admin/auctions/:auctionId/quality với {"verified":true,"reason":"Đã kiểm tra tình trạng và thông tin sản phẩm"}. Chỉ admin được cấp hoặc thu hồi, không cho phép khi chưa yêu cầu, chưa duyệt hoặc đã hủy. verified=false kèm lý do thu hồi tick nhưng không hủy duyệt đăng bán.
+
+Dữ liệu catalog/detail trả quality_requested, quality_verified, quality_reviewed_at và quality_review_note. UI chỉ hiện tick khi quality_verified=true. Sửa sản phẩm/phiên sẽ xóa kết quả chất lượng cũ để kiểm tra lại; trường qualityVerified gửi từ người bán không có quyền cấp tick.
+
+GET auctions?qualityOnly=true chỉ trả sản phẩm được xác minh chất lượng, kết hợp search/category/status/latitude/longitude/radiusKm trước phân trang. false hoặc bỏ tham số giữ mọi sản phẩm được phép xem. GET products cũng nhận qualityOnly=true|false theo bộ lọc MVC hiện tại.
 
 ### Upload ảnh trước khi tạo phiên
 
@@ -195,19 +204,20 @@ Danh sách được tạo từ route đang đăng ký trong source. Quyền “c
 
 ### Quản trị và báo cáo
 
-| Method | Đường dẫn sau /api                   | Quyền             | Tác dụng                                                                                                                                        |
-| ------ | ------------------------------------ | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | admin/reports/auctions               | Chỉ quản trị viên | Lọc kết quả phiên và tổng hợp giá thắng, đơn trả tiền và tình hình cọc.                                                                         |
-| GET    | admin/reports/auctions.csv           | Chỉ quản trị viên | Tải báo cáo theo bộ lọc thành CSV UTF-8, tối đa 5.000 phiên.                                                                                    |
-| GET    | admin/auctions                       | Chỉ quản trị viên | Có query page/search/approval/time: tìm/lọc/phân trang toàn DB, trả items và pagination. Không query giữ mảng 100 phiên gần nhất cho client cũ. |
-| GET    | admin/auctions/pending               | Chỉ quản trị viên | Xem danh sách phiên chờ quản trị viên duyệt.                                                                                                    |
-| GET    | admin/auctions/:auctionId            | Chỉ quản trị viên | Xem thông tin một phiên trong màn quản trị.                                                                                                     |
-| POST   | admin/auctions/:auctionId/review     | Chỉ quản trị viên | Duyệt hoặc từ chối phiên kèm lý do, thông báo cho người bán.                                                                                    |
-| PATCH  | admin/auctions/:auctionId/moderation | Chỉ quản trị viên | Đường dẫn tương thích của thao tác duyệt/từ chối phiên.                                                                                         |
-| GET    | admin/users                          | Chỉ quản trị viên | Có query page/search/verified: tìm tên/email và phân trang toàn DB. Không query giữ mảng 100 tài khoản gần nhất cho client cũ.                  |
-| POST   | admin/users/:userId/verify           | Chỉ quản trị viên | Xác nhận hoặc gỡ trạng thái đã xác minh thủ công của tài khoản.                                                                                 |
-| GET    | admin/stats                          | Chỉ quản trị viên | Xem số tài khoản/phiên/bid và doanh số các đơn đã thanh toán.                                                                                   |
-| GET    | admin/topups                         | Chỉ quản trị viên | Xem 200 yêu cầu nạp online gần nhất để đối chiếu.                                                                                               |
+| Method | Đường dẫn sau /api                   | Quyền             | Tác dụng                                                                                                                                                           |
+| ------ | ------------------------------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | admin/reports/auctions               | Chỉ quản trị viên | Lọc kết quả phiên và tổng hợp giá thắng, đơn trả tiền và tình hình cọc.                                                                                            |
+| GET    | admin/reports/auctions.csv           | Chỉ quản trị viên | Tải báo cáo theo bộ lọc thành CSV UTF-8, tối đa 5.000 phiên.                                                                                                       |
+| GET    | admin/auctions                       | Chỉ quản trị viên | Có query page/search/approval/time: tìm/lọc/phân trang toàn DB, trả items và pagination. Không query giữ mảng 100 phiên gần nhất cho client cũ.                    |
+| GET    | admin/auctions/pending               | Chỉ quản trị viên | Xem danh sách phiên chờ quản trị viên duyệt.                                                                                                                       |
+| GET    | admin/auctions/:auctionId            | Chỉ quản trị viên | Xem thông tin một phiên trong màn quản trị.                                                                                                                        |
+| POST   | admin/auctions/:auctionId/review     | Chỉ quản trị viên | Duyệt hoặc từ chối phiên kèm lý do, thông báo cho người bán.                                                                                                       |
+| POST   | admin/auctions/:auctionId/quality    | Chỉ quản trị viên | Admin xác minh/thu hồi chất lượng sau duyệt đăng bán, chỉ khi người bán đã yêu cầu; ghi người kiểm, thời điểm, ghi chú và thông báo. Duyệt đăng không tự cấp tick. |
+| PATCH  | admin/auctions/:auctionId/moderation | Chỉ quản trị viên | Đường dẫn tương thích của thao tác duyệt/từ chối phiên.                                                                                                            |
+| GET    | admin/users                          | Chỉ quản trị viên | Có query page/search/verified: tìm tên/email và phân trang toàn DB. Không query giữ mảng 100 tài khoản gần nhất cho client cũ.                                     |
+| POST   | admin/users/:userId/verify           | Chỉ quản trị viên | Xác nhận hoặc gỡ trạng thái đã xác minh thủ công của tài khoản.                                                                                                    |
+| GET    | admin/stats                          | Chỉ quản trị viên | Xem số tài khoản/phiên/bid và doanh số các đơn đã thanh toán.                                                                                                      |
+| GET    | admin/topups                         | Chỉ quản trị viên | Xem 200 yêu cầu nạp online gần nhất để đối chiếu.                                                                                                                  |
 
 ### Ví, cọc và nạp tiền
 

@@ -1,13 +1,13 @@
-/** Tick xanh chỉ biểu thị phiên đã được quản trị viên duyệt đăng bán. */
+/** Tick xanh chỉ dành cho chất lượng đã được admin xác minh riêng, không dựa vào duyệt đăng bán. */
 import { Symbol } from "./Symbol.jsx";
-export function ApprovalMark({ status }) {
-  if (status !== "APPROVED") return null;
+export function ApprovalMark({ verified }) {
+  if (verified !== true) return null;
   return (
     <span
       className="approval-mark"
       role="img"
-      title="Quản trị viên đã duyệt đăng bán; không phải chứng nhận chất lượng."
-      aria-label="Đã duyệt đăng bán"
+      title="Sản phẩm chất lượng đã được quản trị viên xác minh."
+      aria-label="Sản phẩm chất lượng đã xác minh"
     >
       <Symbol name="check" size={18} />
     </span>

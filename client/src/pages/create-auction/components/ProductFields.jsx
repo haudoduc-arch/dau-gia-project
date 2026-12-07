@@ -7,6 +7,20 @@ export default function ProductFields({ categories, form, change }) {
   return (
     <section className="found-panel">
       <h2>Thông tin sản phẩm</h2>
+      <div className="quality-request-panel">
+        <label className="found-consent">
+          <input
+            type="checkbox"
+            checked={Boolean(form.qualityRequested)}
+            onChange={(e) => change("qualityRequested", e.target.checked)}
+          />
+          Sản phẩm chất lượng — yêu cầu admin xác minh
+        </label>
+        <p className="found-muted">
+          Tích ô này để gửi yêu cầu. Sản phẩm chỉ có tick xanh sau khi admin xác minh chất lượng
+          riêng; duyệt đăng bán thông thường không cấp tick.
+        </p>
+      </div>
       {
         <ListingField
           field={"name"}

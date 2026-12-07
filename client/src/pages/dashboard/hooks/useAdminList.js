@@ -3,7 +3,7 @@ import { useCallback, useEffect, useReducer } from "react";
 import { dashboardApi } from "../api.js";
 import { actions, reducer } from "../duck.js";
 export function useAdminList(kind) {
-  const initial = { search: "", filter: kind === "users" ? "ALL" : "PENDING", time: "ALL" };
+  const initial = { search: "", filter: "ALL", time: "ALL" };
   const [state, dispatch] = useReducer(reducer, {
     draft: initial,
     filters: initial,

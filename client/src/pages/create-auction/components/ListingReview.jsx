@@ -12,6 +12,14 @@ export default function ListingReview({ categories, form, imageUrls }) {
       <p>{form.description}</p>
       <dl className="found-specs">
         <div>
+          <dt>Xác minh chất lượng</dt>
+          <dd>
+            {form.qualityRequested
+              ? "Đã yêu cầu admin kiểm tra (chưa có tick xanh)"
+              : "Đăng bán thông thường"}
+          </dd>
+        </div>
+        <div>
           <dt>Danh mục</dt>
           <dd>{categories.find((c) => c.id === form.categoryId)?.name}</dd>
         </div>

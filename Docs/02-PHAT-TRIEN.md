@@ -63,13 +63,17 @@ Chỉ điền giá trị bí mật vào .env local hoặc Environment trên Rend
 
 FE dùng VITE_API_URL là địa chỉ gốc BE, không thêm /api. VITE_API_TIMEOUT_MS cấu hình thời gian chờ, bản Render dùng 75000 ms. Đổi biến VITE_ cần build lại FE.
 
-### Upload ảnh và tick duyệt
+### Upload ảnh và xác minh chất lượng
 
 Form đăng bán chỉ nhận ảnh từ máy, đã bỏ ô nhập link ảnh. Mỗi sản phẩm tối đa 8 ảnh JPG/PNG/WebP, mỗi ảnh tối đa 5 MB. FE tải lần lượt qua POST /api/uploads/images; Multer đọc một file trong bộ nhớ, BE kiểm tra dung lượng, MIME và dấu hiệu định dạng trong nội dung rồi ký yêu cầu lên Cloudinary. DB lưu URL ảnh trả về để dùng khi tạo sản phẩm.
 
 Giới hạn tại mỗi instance: 30 lượt upload/người/10 phút và tối đa 3 lượt đang xử lý. Đây là giới hạn bộ nhớ của tiến trình, chưa phải bộ đếm dùng chung nhiều máy chủ. Thiếu cấu hình Cloudinary thì nút upload không sẵn sàng. Bỏ ảnh khỏi form không tự xóa file trên Cloudinary; ảnh chưa dùng cần được dọn trong kho ảnh. Hạn mức tài khoản xem tại trang quản lý Cloudinary.
 
-Tick xanh nằm trên ảnh của sản phẩm đã duyệt, có nhãn hỗ trợ trình đọc màn hình. Nó xác nhận đã duyệt đăng bán, không chứng nhận chất lượng hàng.
+Người bán có ô **Sản phẩm chất lượng — yêu cầu admin xác minh**. qualityRequested chỉ là yêu cầu, không tự cấp tick xanh. Admin duyệt đăng bán như trước, sau đó dùng nút riêng **Xác minh sản phẩm chất lượng**, chọn kết quả và ghi chú kiểm tra. Chỉ quality_verified=true mới hiện biểu tượng tick xanh trên ảnh, có nhãn cho trình đọc màn hình. Đây là kết quả kiểm tra nội bộ của admin, không thay chứng thư chuyên ngành.
+
+POST /api/admin/auctions/:auctionId/quality nhận {verified, reason}; chỉ admin được gọi và sản phẩm phải được yêu cầu kiểm tra, phiên đã duyệt và chưa hủy. Lưu người kiểm tra, thời điểm, kết quả và ghi chú; gửi thông báo người bán sau khi transaction thành công. Có thể thu hồi chất lượng mà vẫn giữ duyệt đăng bán. Sửa nội dung sản phẩm xóa kết quả kiểm tra cũ và yêu cầu duyệt lại; người bán không tự gửi qualityVerified=true để lấy tick.
+
+Trang khám phá có ô **Chỉ sản phẩm chất lượng đã xác minh**, kết hợp từ khóa, danh mục, trạng thái và vị trí. GET /api/auctions?qualityOnly=true lọc tại DB trước phân trang; false hoặc thiếu tham số giữ danh sách thông thường. GET /api/products cũng nhận qualityOnly với giá trị true/false để tương thích MVC. Sản phẩm cũ mặc định chưa yêu cầu/chưa xác minh chất lượng, kể cả đã được duyệt đăng bán. Migration chỉ thêm 5 trường vào products, không tự cấp tick cho dữ liệu cũ.
 
 ### Địa điểm, GPS và lọc khoảng cách
 
@@ -189,7 +193,7 @@ npm.cmd run build
 npm.cmd run test:e2e
 ```
 
-Bộ test hiện có 50 test BE, 6 unit test FE và 23 kịch bản giao diện: cạnh tranh trả giá, thời gian kết thúc, hoàn cọc, thanh toán, quản trị, upload, vị trí, nhập số tiền và phiên nhiều tab. Có kiểm tra nút quản trị/khối giá trên mobile, tablet, desktop và payload/bước giá khi nhập VND đã định dạng. BE cần DB local; test trình duyệt cần BE/DB và Chrome, có thể đặt PLAYWRIGHT_CHROME. Không chạy test với DB thật; các kịch bản tạo và dọn dữ liệu kiểm thử.
+Bộ test hiện có 53 test BE, 6 unit test FE và 24 kịch bản giao diện: cạnh tranh trả giá, thời gian kết thúc, hoàn cọc, thanh toán, quản trị, upload, vị trí, nhập số tiền và phiên nhiều tab. Có kiểm tra nút quản trị/khối giá trên mobile, tablet, desktop và payload/bước giá khi nhập VND đã định dạng. BE cần DB local; test trình duyệt cần BE/DB và Chrome, có thể đặt PLAYWRIGHT_CHROME. Không chạy test với DB thật; các kịch bản tạo và dọn dữ liệu kiểm thử.
 
 Docs gốc ở BE/auctionweb123/Docs. Khi thay API, cập nhật scripts/docs/api-descriptions.mjs và chạy docs:api. Khi đổi schema, bổ sung giải thích vào scripts/docs/table-descriptions.mjs, áp dụng migration rồi chạy db:report; lệnh đọc cấu trúc DB để tạo lại Markdown, Word và ảnh ERD. Sau đó đồng bộ sang FE:
 
