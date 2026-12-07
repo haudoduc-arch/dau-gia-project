@@ -1255,7 +1255,11 @@ test("Paid order moves through address, shipping and receipt with a visible deli
   } finally {
     await paymentDb.end();
   }
+  const sellerBeforePay = await api("wallet", undefined, seller.token);
   await api("orders/" + order.id + "/pay", { token: paymentToken }, buyerA.token);
+  const sellerAfterPay = await api("wallet", undefined, seller.token);
+  expect(sellerAfterPay.balance).toBe(sellerBeforePay.balance);
+  expect(Number(sellerAfterPay.sales_pending)).toBeGreaterThanOrEqual(Number(order.total_amount));
   const buying = await contextFor(browser, buyerA),
     selling = await contextFor(browser, seller);
   try {
@@ -1305,6 +1309,9 @@ test("Paid order moves through address, shipping and receipt with a visible deli
     await buying.page.getByRole("button", { name: "Lưu thông tin", exact: true }).click();
     await expect(checkbox).not.toBeChecked();
     expect((await api("auth/me", undefined, buyerA.token)).remindersEnabled).toBe(false);
+    await expect
+      .poll(async () => Number((await api("wallet", undefined, seller.token)).balance))
+      .toBe(Number(sellerBeforePay.balance) + Number(order.total_amount));
   } finally {
     await buying.context.close();
     await selling.context.close();

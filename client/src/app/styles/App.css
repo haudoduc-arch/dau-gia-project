@@ -684,9 +684,11 @@
     transform 180ms ease;
 }
 
-.lot-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 30px rgba(37, 51, 40, 0.09);
+@media (hover: hover) and (pointer: fine) {
+  .lot-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 30px rgba(37, 51, 40, 0.09);
+  }
 }
 
 .lot-image-wrap {
@@ -703,8 +705,10 @@
   transition: transform 450ms cubic-bezier(0.2, 0.65, 0.3, 1);
 }
 
-.lot-card:hover .lot-image {
-  transform: scale(1.045);
+@media (hover: hover) and (pointer: fine) {
+  .lot-card:hover .lot-image {
+    transform: scale(1.025);
+  }
 }
 
 .lot-badge {
@@ -751,7 +755,7 @@
     transform 150ms ease;
 }
 
-.favorite-button:hover {
+.favorite-button:hover:not(:disabled) {
   transform: scale(1.08);
   color: #bd684a;
 }
@@ -960,7 +964,7 @@
     color 150ms ease;
 }
 
-.bid-button:hover {
+.bid-button:hover:not(:disabled) {
   background: #234536;
   color: white;
 }
@@ -2356,7 +2360,7 @@
   transition: background 150ms ease;
 }
 
-.product-bid-button:hover {
+.product-bid-button:hover:not(:disabled) {
   background: #2b5546;
 }
 
@@ -2464,7 +2468,7 @@
   font-size: 9px;
 }
 
-.save-product-button:hover {
+.save-product-button:hover:not(:disabled) {
   border-color: #c1cbbd;
 }
 
@@ -2959,7 +2963,7 @@
   font-weight: 600;
 }
 
-.auth-submit:hover {
+.auth-submit:hover:not(:disabled) {
   background: #2b5546;
 }
 

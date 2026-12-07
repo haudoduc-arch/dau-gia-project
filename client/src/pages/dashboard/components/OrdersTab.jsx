@@ -4,6 +4,7 @@
 import EmailVerificationRequired from "../../../components/ui/EmailVerificationRequired.jsx";
 import { useState } from "react";
 import OrderDeliveryDialog from "./OrderDeliveryDialog.jsx";
+import OrderFundsStatus from "./OrderFundsStatus.jsx";
 import { Link } from "react-router-dom";
 import { money, dateTime, statusLabels } from "../../../shared/lib/format.js";
 import { Badge, Empty, ProductImage } from "../../../components/ui/index.js";
@@ -53,6 +54,7 @@ export default function OrdersTab({ user, data, open, refresh }) {
                   {statusLabels[o.deposit_status] || "Không có cọc"}
                 </span>
               </div>
+              <OrderFundsStatus order={o} />
               {o.status === "PAID" && (
                 <div className="found-actions">
                   <Badge status={o.delivery_status}>

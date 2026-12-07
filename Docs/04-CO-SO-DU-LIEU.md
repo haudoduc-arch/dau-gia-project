@@ -2,7 +2,7 @@
 
 Tài liệu gồm sơ đồ quan hệ, mục đích từng bảng và chi tiết toàn bộ trường dữ liệu của hệ thống Found.
 
-**23 bảng · 196 trường · 33 quan hệ khóa ngoại.**
+**23 bảng · 199 trường · 33 quan hệ khóa ngoại.**
 
 [Tải bản Word đầy đủ](./04-CO-SO-DU-LIEU.docx) · [Mở ảnh PNG chất lượng cao](./assets/erd.png) · [Mở ảnh SVG để phóng to](./assets/erd.svg)
 
@@ -367,31 +367,35 @@ Khi phiên kết thúc có người thắng, hệ thống tạo một đơn hàn
 
 **Khóa chính:** `id`.
 
-| Trường           | Kiểu dữ liệu             | Khóa / liên kết  | Có thể trống? | Ý nghĩa                                                                                                                             |
-| ---------------- | ------------------------ | ---------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| id               | uuid                     | PK               | Không         | Mã riêng của bản ghi.                                                                                                               |
-| auction_id       | uuid                     | FK → auctions.id | Không         | Phiên đấu giá liên quan.                                                                                                            |
-| buyer_id         | uuid                     | FK → users.id    | Không         | Tài khoản người mua thắng phiên.                                                                                                    |
-| seller_id        | uuid                     | FK → users.id    | Không         | Tài khoản người bán.                                                                                                                |
-| total_amount     | numeric(18,0)            | —                | Không         | Giá thắng cần trả cho đơn, đã bao gồm phần cọc được khấu trừ.                                                                       |
-| status           | order_status             | —                | Không         | Trạng thái của bản ghi; xem phần giải thích ngay dưới bảng.                                                                         |
-| payment_deadline | timestamp with time zone | —                | Có            | Hạn cuối để trả tiền đơn thắng.                                                                                                     |
-| created_at       | timestamp with time zone | —                | Không         | Thời điểm tạo bản ghi.                                                                                                              |
-| updated_at       | timestamp with time zone | —                | Không         | Thời điểm cập nhật gần nhất.                                                                                                        |
-| delivery_status  | character varying(24)    | —                | Không         | Tiến độ giao nhận: AWAITING_DETAILS chờ địa chỉ, READY sẵn sàng giao, SHIPPED đang giao, DELIVERED đã nhận; độc lập với thanh toán. |
-| recipient_name   | character varying(150)   | —                | Có            | Tên người nhận do người mua cung cấp sau thanh toán; chỉ các bên của đơn và admin được xem.                                         |
-| recipient_phone  | character varying(32)    | —                | Có            | Số điện thoại nhận hàng, không công khai trên sản phẩm và không có nghĩa đã xác thực SMS.                                           |
-| delivery_address | text                     | —                | Có            | Địa chỉ nhận hàng riêng của đơn, khác địa điểm giao nhận công khai dùng lọc bán kính.                                               |
-| carrier          | character varying(120)   | —                | Có            | Tên đơn vị hoặc cách giao hàng do người bán nhập, có thể là giao trực tiếp.                                                         |
-| tracking_code    | character varying(100)   | —                | Có            | Mã vận đơn do người bán cung cấp, có thể để trống nếu giao trực tiếp.                                                               |
-| shipped_at       | timestamp with time zone | —                | Có            | Thời điểm người bán xác nhận đã gửi hàng.                                                                                           |
-| delivered_at     | timestamp with time zone | —                | Có            | Thời điểm người mua xác nhận đã nhận hàng.                                                                                          |
+| Trường            | Kiểu dữ liệu             | Khóa / liên kết  | Có thể trống? | Ý nghĩa                                                                                                                                        |
+| ----------------- | ------------------------ | ---------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| id                | uuid                     | PK               | Không         | Mã riêng của bản ghi.                                                                                                                          |
+| auction_id        | uuid                     | FK → auctions.id | Không         | Phiên đấu giá liên quan.                                                                                                                       |
+| buyer_id          | uuid                     | FK → users.id    | Không         | Tài khoản người mua thắng phiên.                                                                                                               |
+| seller_id         | uuid                     | FK → users.id    | Không         | Tài khoản người bán.                                                                                                                           |
+| total_amount      | numeric(18,0)            | —                | Không         | Giá thắng cần trả cho đơn, đã bao gồm phần cọc được khấu trừ.                                                                                  |
+| status            | order_status             | —                | Không         | Trạng thái của bản ghi; xem phần giải thích ngay dưới bảng.                                                                                    |
+| payment_deadline  | timestamp with time zone | —                | Có            | Hạn cuối để trả tiền đơn thắng.                                                                                                                |
+| created_at        | timestamp with time zone | —                | Không         | Thời điểm tạo bản ghi.                                                                                                                         |
+| updated_at        | timestamp with time zone | —                | Không         | Thời điểm cập nhật gần nhất.                                                                                                                   |
+| delivery_status   | character varying(24)    | —                | Không         | Tiến độ giao nhận: AWAITING_DETAILS chờ địa chỉ, READY sẵn sàng giao, SHIPPED đang giao, DELIVERED đã nhận; độc lập với thanh toán.            |
+| recipient_name    | character varying(150)   | —                | Có            | Tên người nhận do người mua cung cấp sau thanh toán; chỉ các bên của đơn và admin được xem.                                                    |
+| recipient_phone   | character varying(32)    | —                | Có            | Số điện thoại nhận hàng, không công khai trên sản phẩm và không có nghĩa đã xác thực SMS.                                                      |
+| delivery_address  | text                     | —                | Có            | Địa chỉ nhận hàng riêng của đơn, khác địa điểm giao nhận công khai dùng lọc bán kính.                                                          |
+| carrier           | character varying(120)   | —                | Có            | Tên đơn vị hoặc cách giao hàng do người bán nhập, có thể là giao trực tiếp.                                                                    |
+| tracking_code     | character varying(100)   | —                | Có            | Mã vận đơn do người bán cung cấp, có thể để trống nếu giao trực tiếp.                                                                          |
+| shipped_at        | timestamp with time zone | —                | Có            | Thời điểm người bán xác nhận đã gửi hàng.                                                                                                      |
+| delivered_at      | timestamp with time zone | —                | Có            | Thời điểm người mua xác nhận đã nhận hàng.                                                                                                     |
+| funds_status      | character varying(20)    | —                | Không         | Trạng thái tiền đơn: NOT_PAID, HELD (hệ thống giữ), RELEASED (đã cộng ví người bán). Tách biệt tiền cọc wallets.locked.                        |
+| funds_held_at     | timestamp with time zone | —                | Có            | Thời điểm người mua thanh toán và hệ thống bắt đầu giữ tổng tiền đơn.                                                                          |
+| funds_released_at | timestamp with time zone | —                | Có            | Thời điểm giải ngân khi người mua nhận hàng. Đơn cũ được chuyển trạng thái RELEASED từ dữ liệu đã trả trước migration; mốc dùng updated_at cũ. |
 
 **Giải thích trạng thái và cách sử dụng:**
 
 - PENDING_PAYMENT = chờ trả tiền; PAID = đã trả; EXPIRED = quá hạn. CANCELLED có trong kiểu dữ liệu dự phòng, hiện chưa có luồng hủy đơn trong UI.
 - Đồ án cho người thắng 24 giờ để thanh toán. Một phiên có tối đa một đơn.
-- delivery_status độc lập với status thanh toán. Chỉ cập nhật giao nhận khi status=PAID; người mua cung cấp địa chỉ và nhận hàng, người bán gửi hàng. Không chuyển thêm tiền ở các bước giao nhận.
+- delivery_status độc lập với status thanh toán. Chỉ giao nhận khi PAID; người mua nhập địa chỉ và nhận hàng, người bán gửi hàng. Khi RECEIVE, HELD chuyển RELEASED và cộng đúng giá thắng vào ví người bán trong cùng transaction.
+- funds_status: NOT_PAID chưa trả; HELD đã trừ ví người mua nhưng hệ thống giữ; RELEASED đã cộng người bán. Đơn PAID từ trước migration được giữ RELEASED, không thu hồi hoặc cộng lần nữa.
 
 <a id="table-order_payment_confirmations"></a>
 
@@ -441,7 +445,7 @@ Ghi người thực hiện và thời điểm cung cấp địa chỉ, gửi hà
 **Giải thích trạng thái và cách sử dụng:**
 
 - READY: đã có thông tin nhận; SHIPPED: người bán đã gửi; DELIVERED: người mua đã nhận.
-- Lịch sử không thay thế chứng từ thanh toán và không làm phát sinh chuyển tiền. Gọi lại cùng bước không ghi trùng.
+- Lịch sử không thay chứng từ thanh toán. RECEIVE của người mua giải ngân nếu funds_status=HELD; cùng khóa đơn nên gọi lặp không cộng tiền hoặc ghi lịch sử trùng.
 
 <a id="table-payments"></a>
 

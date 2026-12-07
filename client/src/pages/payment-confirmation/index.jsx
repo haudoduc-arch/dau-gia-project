@@ -58,8 +58,9 @@ export default function PaymentConfirmation({ user, ready, raw }) {
                   </div>
                 </dl>
                 <p>
-                  Hệ thống chỉ khấu trừ ví khi bạn bấm xác nhận thanh toán. Đây là ví thử nghiệm của
-                  đồ án.
+                  Hệ thống chỉ khấu trừ ví khi bạn bấm xác nhận thanh toán. Tiền được giữ tới khi
+                  bạn xác nhận đã nhận hàng rồi mới cộng cho người bán. Đây là ví thử nghiệm của đồ
+                  án.
                 </p>
                 {s.info.emailVerified ? (
                   <button className="found-button" disabled={s.busy} onClick={s.pay}>

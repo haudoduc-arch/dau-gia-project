@@ -1,6 +1,7 @@
 /** Chi tiết giao nhận riêng của trang đơn: địa chỉ, vận chuyển và lịch sử; không yêu cầu API hãng giao hàng. */
 import { Modal, Badge, Loading, ErrorState } from "../../../components/ui/index.js";
 import { dateTime } from "../../../shared/lib/format.js";
+import OrderFundsStatus from "./OrderFundsStatus.jsx";
 import { useOrderDelivery } from "../hooks/useOrderDelivery.js";
 const labels = {
   AWAITING_DETAILS: "Chờ thông tin nhận hàng",
@@ -24,11 +25,9 @@ export default function OrderDeliveryDialog({ order, user, onClose, onChanged })
       {!o ? (
         <Loading />
       ) : (
-        <>
+        <div className="delivery-dialog-content">
           <Badge status={o.delivery_status}>{labels[o.delivery_status]}</Badge>
-          <p className="found-muted">
-            Đơn đã thanh toán. Các bước giao nhận không trừ tiền hoặc chuyển thêm tiền.
-          </p>
+          <OrderFundsStatus order={o} />
           {buyer && ["AWAITING_DETAILS", "READY"].includes(o.delivery_status) ? (
             <form className="found-form" onSubmit={(e) => state.submit("ADDRESS", e)}>
               <label>
@@ -149,7 +148,7 @@ export default function OrderDeliveryDialog({ order, user, onClose, onChanged })
           <p className="found-footnote">
             Thông tin nhận hàng chỉ dành cho các bên của đơn và quản trị viên được phép đối chiếu.
           </p>
-        </>
+        </div>
       )}
     </Modal>
   );

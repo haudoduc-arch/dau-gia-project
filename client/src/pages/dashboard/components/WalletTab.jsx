@@ -28,6 +28,18 @@ export default function WalletTab({ data, refresh, open }) {
         Ví demo phục vụ đồ án, không liên kết tài khoản ngân hàng. Tiền cọc được giữ riêng và khấu
         trừ khi thanh toán đơn thắng.
       </p>
+      <div className="found-panel wallet-funds-summary">
+        <p>
+          <strong>Tiền mua hàng đang được hệ thống giữ: {money(data.wallet.purchase_held)}</strong>
+          <br />
+          Đã trừ ví; sẽ chuyển cho người bán khi bạn xác nhận đã nhận hàng.
+        </p>
+        <p>
+          <strong>Tiền bán hàng chờ giải ngân: {money(data.wallet.sales_pending)}</strong>
+          <br />
+          Chưa thuộc số dư khả dụng; được cộng khi người mua xác nhận nhận hàng.
+        </p>
+      </div>
       <OnlineTopups methods={data.methods} onWalletChanged={refresh} />
       <div className="found-panel">
         <h2>Các khoản đặt cọc</h2>

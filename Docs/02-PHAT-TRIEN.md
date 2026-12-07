@@ -189,7 +189,7 @@ npm.cmd run build
 npm.cmd run test:e2e
 ```
 
-Bộ test hiện có 46 test BE, 6 unit test FE và 23 kịch bản giao diện: cạnh tranh trả giá, thời gian kết thúc, hoàn cọc, thanh toán, quản trị, upload, vị trí, nhập số tiền và phiên nhiều tab. Có kiểm tra nút quản trị/khối giá trên mobile, tablet, desktop và payload/bước giá khi nhập VND đã định dạng. BE cần DB local; test trình duyệt cần BE/DB và Chrome, có thể đặt PLAYWRIGHT_CHROME. Không chạy test với DB thật; các kịch bản tạo và dọn dữ liệu kiểm thử.
+Bộ test hiện có 47 test BE, 6 unit test FE và 23 kịch bản giao diện: cạnh tranh trả giá, thời gian kết thúc, hoàn cọc, thanh toán, quản trị, upload, vị trí, nhập số tiền và phiên nhiều tab. Có kiểm tra nút quản trị/khối giá trên mobile, tablet, desktop và payload/bước giá khi nhập VND đã định dạng. BE cần DB local; test trình duyệt cần BE/DB và Chrome, có thể đặt PLAYWRIGHT_CHROME. Không chạy test với DB thật; các kịch bản tạo và dọn dữ liệu kiểm thử.
 
 Docs gốc ở BE/auctionweb123/Docs. Khi thay API, cập nhật scripts/docs/api-descriptions.mjs và chạy docs:api. Khi đổi schema, bổ sung giải thích vào scripts/docs/table-descriptions.mjs, áp dụng migration rồi chạy db:report; lệnh đọc cấu trúc DB để tạo lại Markdown, Word và ảnh ERD. Sau đó đồng bộ sang FE:
 
@@ -210,7 +210,7 @@ Người bán mở Phiên của tôi → Sửa & gửi duyệt lại. Form nạp
 
 Quản trị dùng useAdminList với Duck của dashboard; AdminAuctionList, AdminUserList và AdminListFilters thuộc components của trang. FE gửi page/limit/search để lọc/đếm/phân trang toàn DB, mặc định 20 hàng/trang. API không query giữ mảng cũ cho client tương thích; không dùng dạng cũ cho bộ lọc mới.
 
-Đơn vẫn có thanh toán PAID, tiến độ giao nhận riêng: AWAITING_DETAILS → READY → SHIPPED → DELIVERED. Người mua điền tên/điện thoại/địa chỉ; người bán nhập cách giao/mã vận đơn tùy chọn; người mua xác nhận nhận. Chi tiết giao nhận có lịch sử và nút Làm mới giao nhận. Chỉ các bên của đơn và admin được đọc địa chỉ; admin không thay các bên xác nhận. Không gọi API hãng vận chuyển hoặc chuyển thêm tiền.
+Đơn vẫn có thanh toán PAID, tiến độ giao nhận riêng: AWAITING_DETAILS → READY → SHIPPED → DELIVERED. Người mua điền tên/điện thoại/địa chỉ; người bán nhập cách giao/mã vận đơn tùy chọn; người mua xác nhận nhận. Chi tiết giao nhận có lịch sử và nút Làm mới giao nhận. Chỉ các bên của đơn và admin được đọc địa chỉ; admin không thay các bên xác nhận. Không gọi API hãng vận chuyển. RECEIVE của người mua giải ngân đúng một lần cho đơn HELD; đơn cũ RELEASED không cộng lại.
 
 Worker nhắc trong web cho người đã lưu/giữ cọc trước mở 10 phút hoặc kết thúc 5 phút. Loại người bán, tài khoản ngừng hoạt động và người tắt nhắc. Đổi tùy chọn ở Tài khoản rồi Lưu thông tin. Khóa DB chống trùng qua restart/nhiều worker; đổi lịch hợp lệ có lịch nhắc mới. Hosting ngủ thì worker dừng, chỉ nhắc lịch còn trong cửa sổ hợp lệ khi thức dậy. Chưa gửi SMS/email, không cần API Brevo.
 
@@ -363,3 +363,17 @@ Chính sách mới áp dụng cho tài khoản đăng ký mới sau khi triển 
 Đóng/tải lại màn hình thì nhập email/mật khẩu ở Login để cấp vé mới và tiếp tục; chưa có email hợp lệ vẫn không được cấp phiên. API pending/prepare nhận verificationToken/currentPassword; pending/sync thêm idToken. Vé không dùng được tại auth/me hoặc làm bearer token. Các API email cũ có bearer vẫn phục vụ tài khoản cũ đang đăng nhập. Quên mật khẩu bằng mã email hợp lệ cũng chứng minh quyền dùng hộp thư, nhưng vẫn không cấp quyền admin.
 
 Không lưu mật khẩu hoặc vé email trong localStorage. Test BE kiểm không tạo phiên trước email, vé không được dùng như session, vé hết hiệu lực khi xong, admin không duyệt sớm và tài khoản cũ vẫn login được. E2E mô phỏng thư Google, kiểm không có session trước email và sau sync cho tới khi người dùng bấm login, rồi kiểm gate admin và được duyệt.
+
+## Giữ tiền đơn tới khi người mua nhận hàng
+
+Người mua thanh toán bằng ví: dùng cọc đã giữ + trừ phần còn lại từ balance, ghi PAYMENT, chuyển orders.status=PAID và funds_status=HELD. Người bán chưa có SALE hoặc số dư tăng ở bước này. Tiền giữ thuộc đơn, không cộng vào wallets.locked (chỉ giữ cọc). GET wallet có purchase_held và sales_pending để phân biệt tiền mua đã trả và tiền bán đang chờ; các số này không thuộc số dư khả dụng.
+
+Sau ADDRESS → SHIP, chỉ người mua được RECEIVE. Trong cùng khóa đơn, nếu funds_status=HELD thì cộng total_amount vào ví người bán, ghi SALE, đổi RELEASED/funds_released_at và ghi DELIVERED/lịch sử. Request trùng phải đợi khóa; thấy DELIVERED thì trả lại, không cộng lần nữa. Nếu bất kỳ bước DB nào lỗi thì rollback toàn bộ. Người bán/admin không được thay người mua xác nhận nhận hàng. PAID và HELD không tự quá hạn theo payment_deadline; worker chỉ xử lý đơn chưa thanh toán.
+
+Migration đánh dấu các đơn PAID đã tồn tại là RELEASED vì code trước đã cộng tiền người bán. Không đổi số dư hoặc thu hồi tiền cũ. Đơn cũ chưa trả khi thanh toán bằng code mới sẽ dùng HELD. Khi đối soát, tính tổng ví khả dụng + cọc locked + tổng total_amount của các đơn HELD; giải ngân chỉ chuyển tiền giữa phần giữ và ví người bán. Báo cáo paid_total/sales hiện là tổng người mua đã trả, không đồng nghĩa toàn bộ đã giải ngân. Đồ án chưa có khiếu nại/hoàn tiền, tự giải ngân theo thời gian hoặc đối soát vận chuyển; nếu người mua không xác nhận thì tiền tiếp tục HELD.
+
+### Bộ demo giao nhận hai chiều
+
+Script scripts/seed-delivery-demo.mjs tạo tài khoản giaonhan.demo@auction.local với mật khẩu demo mặc định GiaoNhanDemo2026!, nạp 2 triệu tiền demo một lần (có ledger), bốn đơn PAID/HELD ở READY hoặc SHIPPED theo hai chiều và một đơn chờ trả để người dùng email thật thử email link. Dữ liệu có nhãn DEMO GIAO NHẬN; đơn đã trả là fixture để kiểm thử, không tạo xác nhận Firebase giả. Email .local không có inbox: tài khoản demo đăng nhập như tài khoản mẫu, có thể giao/nhận và xem ví nhưng không dùng để thử thanh toán mới bắt buộc email. Có thể mở hai trình duyệt/hồ sơ riêng để giữ hai phiên.
+
+Local: node scripts/seed-delivery-demo.mjs --email=<email-tài-khoản-local>. Production: cần DATABASE_PROD External URL và IP allowlist, sau đó node scripts/seed-delivery-demo.mjs --production --email=<email-đối-ứng> --expected-commit=<SHA-40-ký-tự-của-BE-online>. Script chỉ tạo đơn khi health online đúng commit, tránh bản cũ nhận hàng mà không giải ngân. --account-only chỉ tạo tài khoản/ví, chưa tạo đơn; dùng khi chờ deploy. Không ghi đè password/tài khoản trùng, không reset ví hoặc dữ liệu cũ; id cố định chống tạo trùng. DELIVERY_DEMO_PASSWORD tùy chọn để đổi mật khẩu lần tạo đầu; không dùng mật khẩu thật cho tài khoản mẫu.
