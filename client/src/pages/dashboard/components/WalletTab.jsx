@@ -37,9 +37,14 @@ export default function WalletTab({ data, refresh, open }) {
         <p>
           <strong>Tiền bán hàng chờ giải ngân: {money(data.wallet.sales_pending)}</strong>
           <br />
-          Chưa thuộc số dư khả dụng; được cộng khi người mua xác nhận nhận hàng.
+          Tiền thực nhận sau phí sàn, chưa thuộc số dư khả dụng; được cộng khi người mua xác nhận
+          nhận hàng.
         </p>
       </div>
+      <p className="found-footnote">
+        Phí sàn dự kiến trên các đơn bán đang giữ tiền: {money(data.wallet.sales_pending_fees)}. Chỉ
+        thu khi giải ngân.
+      </p>
       <OnlineTopups methods={data.methods} onWalletChanged={refresh} />
       <div className="found-panel">
         <h2>Các khoản đặt cọc</h2>

@@ -40,6 +40,15 @@ export default function ModerationTab({ user, data, open }) {
           ))}
         </div>
       </div>
+      <div className="found-panel">
+        <div className="found-section-heading">
+          <h2>Phí sàn đã thu</h2>
+          <strong>{money(data.stats?.platform_fees)}</strong>
+        </div>
+        <p className="found-muted">
+          Chỉ tính phí đã ghi nhận khi giải ngân, không tính tiền đơn đang giữ.
+        </p>
+      </div>
       <AdminAuctionList open={open} />
       <AdminUserList user={user} open={open} />
     </>

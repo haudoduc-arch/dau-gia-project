@@ -168,7 +168,7 @@ export default {
   bidsSoFar: (count) => `${count} bids so far`,
   placeBid: "Place a bid",
   nextBid: "Next bid",
-  noFeesUntilWin: "No fees until you win",
+  noFeesUntilWin: "5% seller fee on completed sales",
   savedToFinds: "Saved to your finds",
   saveThisFind: "Save this find",
   newToFound: "New to Found?",

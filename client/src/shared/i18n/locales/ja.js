@@ -167,7 +167,7 @@ export default {
   bidsSoFar: (count) => `${count}件の入札`,
   placeBid: "入札する",
   nextBid: "次の入札額",
-  noFeesUntilWin: "落札するまで手数料はかかりません",
+  noFeesUntilWin: "取引完了時に出品者へ5%の手数料",
   savedToFinds: "お気に入りに保存済み",
   saveThisFind: "お気に入りに保存",
   newToFound: "Foundは初めてですか？",

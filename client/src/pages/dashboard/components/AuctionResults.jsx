@@ -142,6 +142,14 @@ export default function AuctionResults() {
           </div>
           <div className="found-money-summary">
             <div>
+              <span>Phí sàn đã thu</span>
+              <strong>{money(data.summary.platform_fees)}</strong>
+            </div>
+            <div>
+              <span>Đã giải ngân cho người bán</span>
+              <strong>{money(data.summary.seller_received)}</strong>
+            </div>
+            <div>
               <span>Tổng giá chốt</span>
               <strong>{money(data.summary.hammer_total)}</strong>
             </div>

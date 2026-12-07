@@ -167,7 +167,7 @@ export default {
   bidsSoFar: (count) => `${count} lượt trả giá`,
   placeBid: "Đặt giá",
   nextBid: "Giá tiếp theo",
-  noFeesUntilWin: "Chỉ tính phí khi bạn thắng",
+  noFeesUntilWin: "Phí sàn người bán 5% khi giao dịch hoàn tất",
   savedToFinds: "Đã lưu vào danh sách yêu thích",
   saveThisFind: "Lưu món đồ này",
   newToFound: "Bạn mới đến Found?",

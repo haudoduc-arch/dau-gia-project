@@ -162,7 +162,7 @@ export default {
   bidsSoFar: (count) => `已有 ${count} 次出价`,
   placeBid: "立即出价",
   nextBid: "下一次出价",
-  noFeesUntilWin: "竞拍成功后才收取费用",
+  noFeesUntilWin: "交易完成后向卖家收取5%平台费",
   savedToFinds: "已加入收藏",
   saveThisFind: "收藏这件好物",
   newToFound: "初次来到 Found？",

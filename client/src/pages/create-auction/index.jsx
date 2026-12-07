@@ -72,6 +72,11 @@ function VerifiedCreateAuction() {
         <span className={step === 1 ? "is-active" : ""}>1. Thông tin sản phẩm</span>
         <span className={step === 2 ? "is-active" : ""}>2. Xem lại & gửi duyệt</span>
       </div>
+      <p className="found-notice">
+        Phí sàn người bán: 5% giá thắng, chỉ thu khi giao dịch hoàn tất và người mua xác nhận nhận
+        hàng. Tiền thực nhận bằng giá thắng trừ phí sàn (làm tròn đến 1₫). Người mua không trả thêm
+        phí này.
+      </p>
       <form className="found-create-layout found-form" onSubmit={submit}>
         <div>
           {step === 1 ? (

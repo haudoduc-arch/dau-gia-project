@@ -1259,7 +1259,9 @@ test("Paid order moves through address, shipping and receipt with a visible deli
   await api("orders/" + order.id + "/pay", { token: paymentToken }, buyerA.token);
   const sellerAfterPay = await api("wallet", undefined, seller.token);
   expect(sellerAfterPay.balance).toBe(sellerBeforePay.balance);
-  expect(Number(sellerAfterPay.sales_pending)).toBeGreaterThanOrEqual(Number(order.total_amount));
+  expect(Number(sellerAfterPay.sales_pending)).toBeGreaterThanOrEqual(
+    Number(order.seller_net_amount),
+  );
   const buying = await contextFor(browser, buyerA),
     selling = await contextFor(browser, seller);
   try {
@@ -1311,7 +1313,7 @@ test("Paid order moves through address, shipping and receipt with a visible deli
     expect((await api("auth/me", undefined, buyerA.token)).remindersEnabled).toBe(false);
     await expect
       .poll(async () => Number((await api("wallet", undefined, seller.token)).balance))
-      .toBe(Number(sellerBeforePay.balance) + Number(order.total_amount));
+      .toBe(Number(sellerBeforePay.balance) + Number(order.seller_net_amount));
   } finally {
     await buying.context.close();
     await selling.context.close();
