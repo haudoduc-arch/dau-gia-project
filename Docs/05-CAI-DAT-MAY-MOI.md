@@ -2,13 +2,21 @@
 
 Tài liệu dành cho người chưa từng chạy dự án. Làm theo thứ tự bên dưới để có giao diện, API, PostgreSQL và dữ liệu mẫu trên máy cá nhân. Không cần cài PostgreSQL, pgAdmin hoặc tự tạo database bằng tay.
 
+**Chỉ cần chạy BE và DB:** mở Docker Desktop, mở terminal tại thư mục BE có `docker-compose.yml`, chạy:
+
+```powershell
+docker compose up -d --build --wait --wait-timeout 300
+```
+
+Docker tự cài Node/npm/package trong image, tạo PostgreSQL, tạo bảng, thêm dữ liệu mẫu nếu DB mới và mở API. Máy chỉ chạy BE theo cách này không cần cài Node.js, npm hoặc PostgreSQL. Không cần `npm install`, tạo DB tay hoặc `server/.env`. Lần đầu cần mạng để tải image/package. Sau khi xong, xem `http://127.0.0.1:5000/api/health`.
+
 ## 1. Cần cài gì?
 
-| Phần mềm          | Dùng để làm gì?                                       | Kiểm tra sau khi cài                       |
-| ----------------- | ----------------------------------------------------- | ------------------------------------------ |
-| Git               | Lấy hai nhánh source về máy.                          | `git --version`                            |
-| Node.js 24 và npm | Chạy giao diện; chạy BE ngoài Docker nếu chọn cách B. | `node --version`, `npm.cmd --version`      |
-| Docker Desktop    | Chạy PostgreSQL và có thể chạy cả BE.                 | `docker version`, `docker compose version` |
+| Phần mềm          | Dùng để làm gì?                                                         | Kiểm tra sau khi cài                       |
+| ----------------- | ----------------------------------------------------------------------- | ------------------------------------------ |
+| Git               | Lấy hai nhánh source về máy.                                            | `git --version`                            |
+| Node.js 24 và npm | Chỉ cần khi chạy FE hoặc chọn cách B; BE Docker không cần cài trên máy. | `node --version`, `npm.cmd --version`      |
+| Docker Desktop    | Chạy PostgreSQL và có thể chạy cả BE.                                   | `docker version`, `docker compose version` |
 
 Tải từ [Git](https://git-scm.com/downloads), [Node.js](https://nodejs.org/en/download) và [Docker Desktop cho Windows](https://docs.docker.com/desktop/setup/install/windows-install/). Trên macOS/Linux, xem mục cài đặt tương ứng của Docker. Các lệnh bên dưới viết cho PowerShell trên Windows; trên macOS/Linux dùng `npm` thay `npm.cmd` và điều chỉnh đường dẫn.
 
@@ -57,8 +65,8 @@ Mở terminal tại thư mục có `docker-compose.yml`:
 
 ```powershell
 cd C:\Projects\dau-gia\BE\auctionweb123
-docker compose --profile backend up -d --build --wait --wait-timeout 300
-docker compose --profile backend ps
+docker compose up -d --build --wait --wait-timeout 300
+docker compose ps
 ```
 
 Lần đầu cần mạng để tải image Node/PostgreSQL và package npm nên lâu hơn những lần sau. Chờ lệnh hoàn tất, db và api đều báo healthy. Bộ cài thực hiện:
@@ -87,6 +95,10 @@ Copy-Item .env.example .env
 ```
 
 Chỉ làm bước sao chép khi chưa có `.env`; sửa các giá trị cần thiết trong file rồi chạy lại lệnh up. `LOCAL_SEED_PASSWORD` mặc định là `AuctionDemo123!`; mật khẩu tự chọn phải có ít nhất 12 ký tự. Đổi biến này khi DB đã có người dùng không tự đổi mật khẩu các tài khoản hiện có.
+
+Compose chỉ đọc `.env` ở cạnh `docker-compose.yml` để điền các biến đã khai báo. Không tự đọc `server/.env` vào container. DATABASE_URL của API Docker luôn trỏ `db:5432` trong mạng Docker; không cần và không dùng kết nối production để cài local. Dockerfile loại `.env*`/`node_modules` máy host ra khỏi build context, cài package Linux từ package-lock và chạy API bằng user `node`.
+
+Mặc định cả `db` và `api` cùng chạy; không cần `--profile backend`. Nếu muốn chuyển từ API Docker sang BE chạy npm: `docker compose stop api`, sau đó dùng cách B. `docker compose up -d db` chỉ bật DB, không tự tắt API container nếu API đã chạy từ trước.
 
 ### Cách B: chỉ chạy DB trong Docker
 
@@ -150,7 +162,7 @@ Mở **http://127.0.0.1:5173** để sử dụng website. Không thêm `/api` v�
 
 Cách A dùng LOCAL_SEED_PASSWORD ở gốc repo BE; cách B dùng SEED_PASSWORD trong server/.env. Nếu giữ nguyên mẫu thì mật khẩu là `AuctionDemo123!`. Đây là mật khẩu demo công khai cho máy local.
 
-Ví của bốn tài khoản cơ bản bắt đầu ở 0 VND. Đăng nhập buyer → Hồ sơ → Ví & đặt cọc → nạp demo rồi thử tham gia phiên. Mở trình duyệt khác hoặc cửa sổ ẩn danh cho buyer2; hai tab cùng origin mặc định chia sẻ một phiên đăng nhập nên không dùng hai tab thường để đóng vai hai người khác nhau.
+Seed cơ bản tạo ví 0 VND; khi Docker chạy thêm seed-demo, người mua mẫu được cấp tiền demo một lần và có lịch sử cọc/đơn mô phỏng. Xem số dư tại Hồ sơ → Ví & đặt cọc; có thể nạp demo nếu cần. Mở trình duyệt khác hoặc cửa sổ ẩn danh cho buyer2; hai tab cùng origin mặc định chia sẻ một phiên đăng nhập nên không dùng hai tab thường để đóng vai hai người khác nhau.
 
 Source chỉ tạo **DB local độc lập**, không sao chép dữ liệu hoặc mật khẩu từ máy người gửi/Render. Các phiên mẫu được đặt lịch theo thời điểm seed; chạy cùng đợt seed-demo không kéo lại thời gian của phiên đã có. Có thể đăng phiên mới để demo khi dữ liệu mẫu đã hết giờ.
 
@@ -163,7 +175,7 @@ Source chỉ tạo **DB local độc lập**, không sao chép dữ liệu hoặ
 - Upload ảnh cần ba biến Cloudinary; chưa điền thì upload chưa sẵn sàng, ảnh của bộ demo vẫn có thể hiển thị khi có mạng.
 - Tra tên địa điểm ưu tiên GEOAPIFY_API_KEY; chưa điền thì dùng Nominatim, có thể bị giới hạn. Không tra được tên vẫn có thể lọc bằng GPS đã lấy được.
 - VNPAY cần merchant Sandbox và URL callback công khai khi thử IPN; không bắt buộc để nạp demo local.
-- Xác thực email chưa được triển khai; admin vẫn xác minh người tham gia thủ công.
+- Xác thực email tài khoản và xác nhận từng lần trả đơn đã dùng Firebase; đăng ký mới phải xác thực email rồi chờ admin duyệt. Email giả của tài khoản mẫu đăng nhập được nhưng không dùng để gửi thư thật hoặc trả đơn mới. Các đơn đã trả trong dữ liệu mẫu có thể dùng thử giao nhận; xem hướng dẫn Firebase bên dưới.
 
 Cách A điền khóa tùy chọn trong `.env` ở cạnh Compose rồi tạo lại container bằng lệnh up. Cách B điền `server/.env` và khởi động lại BE. Khóa bí mật chỉ nằm ở BE, không đưa vào biến VITE_ hoặc Git. Chi tiết từng biến nằm trong [02 — Phát triển](./02-PHAT-TRIEN.md).
 
@@ -172,20 +184,22 @@ Cách A điền khóa tùy chọn trong `.env` ở cạnh Compose rồi tạo l�
 Với cách A, tại gốc repo BE:
 
 ```powershell
-docker compose --profile backend stop
-docker compose --profile backend up -d --wait --wait-timeout 300
+docker compose stop
+docker compose up -d --wait --wait-timeout 300
 ```
 
 Sau khi nhận code BE mới:
 
 ```powershell
 git pull --ff-only origin Be
-docker compose --profile backend up -d --build --wait --wait-timeout 300
+docker compose up -d --build --wait --wait-timeout 300
 ```
 
 Image không tự cập nhật khi sửa file; cách A cần build lại. Script luôn áp dụng migration mới trước khi mở API, chỉ bỏ qua seed khi đã có tài khoản. Nếu muốn sửa code và tải lại liên tục thì dùng cách B. Với cách B, cập nhật source rồi chạy npm ci nếu package-lock đổi, db:migrate:deploy nếu có migration mới và npm run dev.
 
 DB lưu trong volume `auction_pg` của project Docker. `stop` hoặc `down` thông thường giữ dữ liệu. Không chọn xóa volume trong Docker Desktop hoặc thêm `-v` vào lệnh down nếu muốn giữ dữ liệu. Giữ nguyên thư mục/tên project Compose khi mở lại để dùng đúng volume cũ.
+
+Hai service dùng `restart: unless-stopped`: khi Docker Engine khởi động lại, các container đang bật sẽ tự chạy lại. Container bạn chủ động `stop` sẽ cần lệnh `up` để mở lại. Mỗi lần API khởi động đều kiểm migration; DB đã có tài khoản thì bỏ qua seed, không reset số dư/mật khẩu/dữ liệu đang có.
 
 Với FE, cập nhật đúng nhánh FE; chạy npm ci khi package-lock đổi rồi khởi động lại Vite. Nếu git pull báo có thay đổi local, xử lý các thay đổi đó trước; không xóa source hoặc reset DB để giải quyết lỗi Git.
 
@@ -221,7 +235,7 @@ Không bắt buộc cài thêm công cụ DB. Nếu đã dùng DBeaver/pgAdmin, 
 | npm.ps1 bị chặn                                | Dùng npm.cmd trên PowerShell như các ví dụ.                                                                                       |
 | API Docker unhealthy                           | Xem docker compose logs --tail 80 api; kiểm tra bước migration, mật khẩu seed đủ 12 ký tự và kết nối DB.                          |
 
-Nguồn tham khảo Docker: [thứ tự khởi động và healthcheck](https://docs.docker.com/compose/how-tos/startup-order/), [chọn service bằng profile](https://docs.docker.com/compose/how-tos/profiles/). Luồng source: [tổng quan](./01-TONG-QUAN.md), [API](./03-API.md), [DB và bản Word](./04-CO-SO-DU-LIEU.md).
+Nguồn tham khảo Docker: [thứ tự khởi động và healthcheck](https://docs.docker.com/compose/how-tos/startup-order/), [Docker Compose up](https://docs.docker.com/reference/cli/docker/compose/up/). Luồng source: [tổng quan](./01-TONG-QUAN.md), [API](./03-API.md), [DB và bản Word](./04-CO-SO-DU-LIEU.md).
 
 ### Email Firebase (tùy chọn)
 

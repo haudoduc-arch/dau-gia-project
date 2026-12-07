@@ -1,7 +1,9 @@
-# Mặc định chỉ chạy PostgreSQL. Bật --profile backend để chạy thêm API và tự chuẩn bị DB mới.
+# Một lệnh docker compose up -d --build --wait dựng cả BE và DB từ source.
+# Nếu phát triển BE bằng Node trên máy: docker compose up -d db.
 services:
   db:
     image: postgres:17-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: auction
       POSTGRES_PASSWORD: auction_local
@@ -16,10 +18,10 @@ services:
       timeout: 3s
       retries: 20
   api:
-    profiles: [backend]
     build:
       context: ./server
     init: true
+    restart: unless-stopped
     environment:
       NODE_ENV: production
       PORT: 5000
@@ -40,7 +42,7 @@ services:
       GEOAPIFY_API_KEY: ${GEOAPIFY_API_KEY:-}
       VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-}
       VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
-      VNPAY_RETURN_URL: ${VNPAY_RETURN_URL:-http://127.0.0.1:5000/api/payments/vnpay/return}
+      VNPAY_RETURN_URL: ${VNPAY_RETURN_URL:-http://127.0.0.1:${LOCAL_API_PORT:-5000}/api/payments/vnpay/return}
     ports:
       - "127.0.0.1:${LOCAL_API_PORT:-5000}:5000"
     depends_on:
